@@ -81,17 +81,50 @@ async function falaTikTok(link) {
 }
 
 const MAX_VIDEO = 20 * 1024 * 1024;
+
+/*
+ * O que o vídeo diz e mostra. Muitas receitas do TikTok vêm escritas no
+ * ecrã, com música por baixo: o Whisper só apanha a fala (logs: 6 e 25
+ * caracteres num vídeo assim). Por isso, primeiro o Gemini (plano grátis
+ * da Google, lê o texto no ecrã e ouve a fala), depois o Whisper do
+ * Cloudflare. Cada um só corre se a sua chave existir.
+ */
 async function transcreverVideo(url, headers) {
-  const { CLOUDFLARE_ACCOUNT_ID: conta, CLOUDFLARE_API_TOKEN: token } = process.env;
-  if (!conta || !token) { console.warn("receita-video: sem chaves do Cloudflare para transcrever"); return ""; }
+  const temCloudflare = process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN;
+  if (!process.env.GEMINI_API_KEY && !temCloudflare) { console.warn("receita-video: sem chaves para ver o vídeo"); return ""; }
   const v = await comTempo(url, { headers }, 15000).catch(() => null);
   const tamanho = Number(v?.headers?.get("content-length")) || 0;
   if (!v?.ok || tamanho > MAX_VIDEO) { console.warn("receita-video: vídeo", v?.status ?? "falhou", tamanho); return ""; }
   const bytes = Buffer.from(await v.arrayBuffer().catch(() => new ArrayBuffer(0)));
   if (bytes.length < 1000 || bytes.length > MAX_VIDEO) { console.warn("receita-video: vídeo com", bytes.length, "bytes"); return ""; }
+  return (await verComGemini(bytes)) || (await ouvirComWhisper(bytes));
+}
+
+const PEDIDO_GEMINI = "Este vídeo do TikTok tem uma receita. Escreve, em português de Portugal, tudo o que for da receita: o texto que aparece no ecrã e o que é dito (ingredientes com as quantidades e os passos). Só o que está no vídeo, sem inventar. Se não houver receita nenhuma, responde só NADA.";
+
+async function verComGemini(bytes) {
+  const chave = process.env.GEMINI_API_KEY;
+  if (!chave) { console.warn("receita-video: sem GEMINI_API_KEY"); return ""; }
+  const corpo = JSON.stringify({
+    contents: [{ parts: [{ inline_data: { mime_type: "video/mp4", data: bytes.toString("base64") } }, { text: PEDIDO_GEMINI }] }],
+    generationConfig: { temperature: 0, maxOutputTokens: 1500 },
+  });
+  for (const modelo of [process.env.GEMINI_MODELO, "gemini-flash-latest", "gemini-2.5-flash"].filter(Boolean)) {
+    const r = await comTempo(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": chave }, body: corpo }, 45000).catch(() => null);
+    const j = r ? await r.json().catch(() => null) : null;
+    const texto = (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join(" ").replace(/\s+/g, " ").trim().slice(0, 4000);
+    console.warn("receita-video: gemini", modelo, r?.status ?? "falhou", bytes.length, texto.length, texto.slice(0, 80), j?.error?.message?.slice(0, 120) || "");
+    if (r?.status === 404) continue;
+    return texto.length >= 30 && !/^NADA\b/i.test(texto) ? texto : "";
+  }
+  return "";
+}
+
+async function ouvirComWhisper(bytes) {
+  const { CLOUDFLARE_ACCOUNT_ID: conta, CLOUDFLARE_API_TOKEN: token } = process.env;
+  if (!conta || !token) { console.warn("receita-video: sem chaves do Cloudflare para transcrever"); return ""; }
   const base = `https://api.cloudflare.com/client/v4/accounts/${conta}/ai/run/@cf/openai/`;
   const auth = { authorization: `Bearer ${token}` };
-  // 1) whisper-large-v3-turbo (base64); 2) whisper (binário).
   const tentativas = [
     () => comTempo(`${base}whisper-large-v3-turbo`, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify({ audio: bytes.toString("base64"), language: "pt" }) }, 40000),
     () => comTempo(`${base}whisper`, { method: "POST", headers: { ...auth, "content-type": "application/octet-stream" }, body: bytes }, 40000),
@@ -100,7 +133,7 @@ async function transcreverVideo(url, headers) {
     const r = await pedir().catch(() => null);
     const j = r ? await r.json().catch(() => null) : null;
     const texto = String(j?.result?.text || "").replace(/\s+/g, " ").trim().slice(0, 4000);
-    console.warn("receita-video: whisper", i, r?.status ?? "falhou", bytes.length, texto.length, j?.errors?.[0]?.message || "");
+    console.warn("receita-video: whisper", i, r?.status ?? "falhou", bytes.length, texto.length, texto.slice(0, 80), j?.errors?.[0]?.message || "");
     if (texto.length >= 30) return texto;
   }
   return "";
