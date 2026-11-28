@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { registarCusto, custoUsd } from "../../lib/custos";
 import { orcamentoIADisponivel, somarGasto } from "../../lib/limiteIA";
 import { origemValida, excedeuLimite } from "../../lib/protecao-api";
-import { primeiroLink, fonteDoLink, linkTikTok, idVideoTikTok, dadosPaginaTikTok, tiktokDoCliente, legendasDaPagina, textoDeVtt, textoComFala, promptReceita, limparReceita, jsonDaResposta, dadosOembed, comCustos, MAX_TEXTO } from "../../lib/receitaVideo";
+import { primeiroLink, fonteDoLink, linkTikTok, idVideoTikTok, dadosPaginaTikTok, tiktokDoCliente, legendasDaPagina, textoDeVtt, textoComFala, videoDaPagina, promptReceita, limparReceita, jsonDaResposta, dadosOembed, comCustos, MAX_TEXTO } from "../../lib/receitaVideo";
 import { custoReceita } from "../../lib/seoPrecos";
 import { lerPrecosIngredientes } from "../../lib/receitasCusto";
 
@@ -21,7 +21,7 @@ const CACHE_MS = 12 * 60 * 60 * 1000;
 const MAX_CACHE = 300;
 const cache = new Map(); // chave → { ate, corpo }
 
-export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
+export const config = { api: { bodyParser: { sizeLimit: "4mb" } }, maxDuration: 60 };
 const MAX_BASE64 = 4 * 1024 * 1024;
 
 async function comTempo(url, opcoes = {}, ms = 6000) {
@@ -67,10 +67,40 @@ async function falaTikTok(link) {
   const html = r?.ok ? (await r.text().catch(() => "")).slice(0, 3_000_000) : "";
   const legendas = legendasDaPagina(html, id);
   console.warn("receita-video: legendas na página", r?.status ?? "falhou", html.length, legendas.map((l) => l.lingua).join(",") || "nenhuma");
+  const cookies = (r?.headers?.getSetCookie?.() || []).map((c) => c.split(";")[0]).join("; ");
+  const comCookies = { ...UA, referer: "https://www.tiktok.com/", ...(cookies ? { cookie: cookies } : {}) };
   for (const l of legendas.slice(0, 2)) {
-    const v = await comTempo(l.url, { headers: { ...UA, referer: "https://www.tiktok.com/" } }, 6000).catch(() => null);
+    const v = await comTempo(l.url, { headers: comCookies }, 6000).catch(() => null);
     const texto = v?.ok ? textoDeVtt((await v.text().catch(() => "")).slice(0, 500_000)) : "";
     console.warn("receita-video: legenda", l.lingua, v?.status ?? "falhou", texto.length);
+    if (texto.length >= 30) return texto;
+  }
+  // Sem legendas: o áudio do vídeo, transcrito pelo Whisper do Cloudflare Workers AI (plano grátis).
+  const video = videoDaPagina(html, id);
+  return video ? transcreverVideo(video, comCookies) : "";
+}
+
+const MAX_VIDEO = 20 * 1024 * 1024;
+async function transcreverVideo(url, headers) {
+  const { CLOUDFLARE_ACCOUNT_ID: conta, CLOUDFLARE_API_TOKEN: token } = process.env;
+  if (!conta || !token) { console.warn("receita-video: sem chaves do Cloudflare para transcrever"); return ""; }
+  const v = await comTempo(url, { headers }, 15000).catch(() => null);
+  const tamanho = Number(v?.headers?.get("content-length")) || 0;
+  if (!v?.ok || tamanho > MAX_VIDEO) { console.warn("receita-video: vídeo", v?.status ?? "falhou", tamanho); return ""; }
+  const bytes = Buffer.from(await v.arrayBuffer().catch(() => new ArrayBuffer(0)));
+  if (bytes.length < 1000 || bytes.length > MAX_VIDEO) { console.warn("receita-video: vídeo com", bytes.length, "bytes"); return ""; }
+  const base = `https://api.cloudflare.com/client/v4/accounts/${conta}/ai/run/@cf/openai/`;
+  const auth = { authorization: `Bearer ${token}` };
+  // 1) whisper-large-v3-turbo (base64); 2) whisper (binário).
+  const tentativas = [
+    () => comTempo(`${base}whisper-large-v3-turbo`, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify({ audio: bytes.toString("base64"), language: "pt" }) }, 40000),
+    () => comTempo(`${base}whisper`, { method: "POST", headers: { ...auth, "content-type": "application/octet-stream" }, body: bytes }, 40000),
+  ];
+  for (const [i, pedir] of tentativas.entries()) {
+    const r = await pedir().catch(() => null);
+    const j = r ? await r.json().catch(() => null) : null;
+    const texto = String(j?.result?.text || "").replace(/\s+/g, " ").trim().slice(0, 4000);
+    console.warn("receita-video: whisper", i, r?.status ?? "falhou", bytes.length, texto.length, j?.errors?.[0]?.message || "");
     if (texto.length >= 30) return texto;
   }
   return "";

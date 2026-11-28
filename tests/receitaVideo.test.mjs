@@ -112,3 +112,10 @@ test("importar receita: legendas automáticas do TikTok (o que é dito)", async 
   assert.match(textoComFala("Wrap fit", "três ovos"), /Wrap fit\n\nO QUE É DITO NO VÍDEO.*\ntrês ovos/);
   assert.equal(textoComFala("só legenda", ""), "só legenda");
 });
+
+test("importar receita: link do vídeo na página do TikTok (para o áudio)", async () => {
+  const { videoDaPagina } = await import("../lib/receitaVideo.js");
+  const html = '{"id":"999","video":{"playAddr":"https://outro.tiktok.com/a.mp4"}}{"id":"123456789012","video":{"playAddr":"https:\\u002F\\u002Fv16-webapp-prime.tiktok.com\\u002Fvideo\\u002Ftos\\u002Fx.mp4?a=1","downloadAddr":"https://mau.pt/v.mp4"}}';
+  assert.equal(videoDaPagina(html, "123456789012"), "https://v16-webapp-prime.tiktok.com/video/tos/x.mp4?a=1");
+  assert.equal(videoDaPagina('{"id":"1","video":{"playAddr":"https://mau.pt/x.mp4"}}', "1"), null);
+});
