@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { registarCusto, custoUsd } from "../../lib/custos";
 import { orcamentoIADisponivel, somarGasto } from "../../lib/limiteIA";
 import { origemValida, excedeuLimite } from "../../lib/protecao-api";
-import { primeiroLink, fonteDoLink, linkTikTok, idVideoTikTok, dadosPaginaTikTok, tiktokDoCliente, promptReceita, limparReceita, jsonDaResposta, dadosOembed, comCustos, MAX_TEXTO } from "../../lib/receitaVideo";
+import { primeiroLink, fonteDoLink, linkTikTok, idVideoTikTok, dadosPaginaTikTok, tiktokDoCliente, legendasDaPagina, textoDeVtt, textoComFala, promptReceita, limparReceita, jsonDaResposta, dadosOembed, comCustos, MAX_TEXTO } from "../../lib/receitaVideo";
 import { custoReceita } from "../../lib/seoPrecos";
 import { lerPrecosIngredientes } from "../../lib/receitasCusto";
 
@@ -51,6 +51,29 @@ async function seguirLink(link) {
     atual = prox;
   }
   return atual;
+}
+
+/*
+ * O que é dito no vídeo, pelas legendas automáticas do próprio TikTok
+ * (grátis, só texto: não se descarrega o vídeo). Só quando a legenda
+ * escrita não traz a receita.
+ */
+async function falaTikTok(link) {
+  const final = await seguirLink(link).catch(() => link);
+  const id = idVideoTikTok(final);
+  if (!id) return "";
+  const pagina = /\/@[^/]+\/(video|photo)\//.test(final) ? final : `https://www.tiktok.com/@/video/${id}`;
+  const r = await comTempo(pagina, { headers: { ...UA, accept: "text/html" } }, 8000).catch(() => null);
+  const html = r?.ok ? (await r.text().catch(() => "")).slice(0, 3_000_000) : "";
+  const legendas = legendasDaPagina(html, id);
+  console.warn("receita-video: legendas na página", r?.status ?? "falhou", html.length, legendas.map((l) => l.lingua).join(",") || "nenhuma");
+  for (const l of legendas.slice(0, 2)) {
+    const v = await comTempo(l.url, { headers: { ...UA, referer: "https://www.tiktok.com/" } }, 6000).catch(() => null);
+    const texto = v?.ok ? textoDeVtt((await v.text().catch(() => "")).slice(0, 500_000)) : "";
+    console.warn("receita-video: legenda", l.lingua, v?.status ?? "falhou", texto.length);
+    if (texto.length >= 30) return texto;
+  }
+  return "";
 }
 
 async function legendaTikTok(link) {
@@ -135,7 +158,12 @@ async function daLegenda(res, textoReceita, origem, chave) {
   }
 
   try {
-    const receita = await pedirReceita(promptReceita(textoReceita));
+    let receita = await pedirReceita(promptReceita(textoReceita));
+    // A legenda escrita não traz a receita: tenta o que é dito no vídeo.
+    if (!receita && origem?.fonte === "tiktok" && origem.link) {
+      const fala = await falaTikTok(origem.link).catch(() => "");
+      if (fala) receita = await pedirReceita(promptReceita(textoComFala(textoReceita, fala)));
+    }
     const corpo = receita
       ? { receita: await comPrecos(receita), origem }
       : { erro: origem ? "A descrição deste vídeo não traz a receita (às vezes só está dita no vídeo). Se a tiveres por escrito, cola-a aqui." : "Não encontrei uma receita neste texto.", pedirTexto: !!origem };
