@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { registarCusto, custoUsd } from "../../lib/custos";
 import { orcamentoIADisponivel, somarGasto } from "../../lib/limiteIA";
 import { origemValida, excedeuLimite } from "../../lib/protecao-api";
-import { primeiroLink, fonteDoLink, linkTikTok, idVideoTikTok, dadosPaginaTikTok, promptReceita, limparReceita, jsonDaResposta, dadosOembed, comCustos, MAX_TEXTO } from "../../lib/receitaVideo";
+import { primeiroLink, fonteDoLink, linkTikTok, idVideoTikTok, dadosPaginaTikTok, tiktokDoCliente, promptReceita, limparReceita, jsonDaResposta, dadosOembed, comCustos, MAX_TEXTO } from "../../lib/receitaVideo";
 import { custoReceita } from "../../lib/seoPrecos";
 import { lerPrecosIngredientes } from "../../lib/receitasCusto";
 
@@ -59,17 +59,18 @@ async function legendaTikTok(link) {
   const candidatos = [...new Set([final, link, id ? `https://www.tiktok.com/@/video/${id}` : null, id ? `https://www.tiktok.com/@tiktok/video/${id}` : null].filter(Boolean))];
   for (const c of candidatos) {
     const r = await comTempo(`https://www.tiktok.com/oembed?url=${encodeURIComponent(c)}`, { headers: { ...UA, accept: "application/json" } }).catch(() => null);
-    const dados = r?.ok ? dadosOembed(await r.json().catch(() => null)) : null;
+    const json = r?.ok ? await r.json().catch(() => null) : null;
+    const dados = dadosOembed(json);
     if (dados) return { ...dados, link: id ? final : c };
-    console.warn("receita-video: oEmbed sem dados", r?.status ?? "falhou", c.slice(0, 80));
+    console.warn("receita-video: oEmbed sem dados", r?.status ?? "falhou", c.slice(0, 80), JSON.stringify(json || {}).slice(0, 160));
   }
   if (id) {
     const pagina = /\/@[^/]+\/(video|photo)\//.test(final) ? final : `https://www.tiktok.com/@/video/${id}`;
     const r = await comTempo(pagina, { headers: { ...UA, accept: "text/html" } }, 8000).catch(() => null);
     const html = r?.ok ? (await r.text().catch(() => "")).slice(0, 3_000_000) : "";
-    const dados = dadosPaginaTikTok(html);
+    const dados = dadosPaginaTikTok(html, id);
+    console.warn("receita-video: página", r?.status ?? "falhou", html.length, dados ? `legenda ${dados.legenda.length}: ${dados.legenda.slice(0, 80)}` : "sem legenda");
     if (dados) return { ...dados, link: final };
-    console.warn("receita-video: página sem legenda", r?.status ?? "falhou", html.length);
   }
   console.warn("receita-video: TikTok sem legenda", link.slice(0, 80), "→", final.slice(0, 120));
   return null;
@@ -83,6 +84,17 @@ export default async function handler(req, res) {
   }
 
   if (typeof req.body?.imagem === "string") return daFotografia(req, res);
+
+  // Só desfazer um link curto (vm./vt.tiktok.com): o browser lê depois a legenda.
+  if (typeof req.body?.resolver === "string") {
+    const curto = linkTikTok(req.body.resolver.trim().slice(0, 600));
+    if (!curto) return res.status(400).json({ erro: "Link inválido." });
+    return res.status(200).json({ link: await seguirLink(curto).catch(() => curto) });
+  }
+
+  // A legenda já lida no browser (oEmbed do TikTok a partir do telemóvel da pessoa).
+  const doCliente = tiktokDoCliente(req.body?.tiktok);
+  if (doCliente) return daLegenda(res, doCliente.legenda, { link: doCliente.link, autor: doCliente.autor, autorUrl: doCliente.autorUrl, fonte: "tiktok" }, `l:${doCliente.link}`);
 
   const entrada = typeof req.body?.link === "string" ? req.body.link.trim().slice(0, 600)
     : typeof req.body?.texto === "string" ? req.body.texto.trim().slice(0, MAX_TEXTO + 200) : "";
@@ -111,7 +123,10 @@ export default async function handler(req, res) {
     origem = { link: dados.link, autor: dados.autor, autorUrl: dados.autorUrl, fonte: "tiktok" };
   }
 
-  const chave = origem ? `l:${linkTikTok(link)}` : `t:${textoReceita}`;
+  return daLegenda(res, textoReceita, origem, origem ? `l:${linkTikTok(link)}` : `t:${textoReceita}`);
+}
+
+async function daLegenda(res, textoReceita, origem, chave) {
   const guardado = cache.get(chave);
   if (guardado && guardado.ate > Date.now()) return res.status(200).json(guardado.corpo);
 
@@ -124,8 +139,13 @@ export default async function handler(req, res) {
     const corpo = receita
       ? { receita: await comPrecos(receita), origem }
       : { erro: origem ? "A descrição deste vídeo não traz a receita (às vezes só está dita no vídeo). Se a tiveres por escrito, cola-a aqui." : "Não encontrei uma receita neste texto.", pedirTexto: !!origem };
-    if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
-    cache.set(chave, { ate: Date.now() + CACHE_MS, corpo });
+    // Só se guarda o que correu bem: uma leitura falhada não fica presa 12 h.
+    if (receita) {
+      if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
+      cache.set(chave, { ate: Date.now() + CACHE_MS, corpo });
+    } else {
+      console.warn("receita-video: sem receita no texto", textoReceita.length, textoReceita.slice(0, 120));
+    }
     return res.status(200).json(corpo);
   } catch (err) {
     console.error("receita-video:", err?.message);

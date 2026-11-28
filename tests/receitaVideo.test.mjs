@@ -89,3 +89,15 @@ test("importar receita: id do vídeo e legenda da página do TikTok", async () =
   assert.equal(dadosPaginaTikTok('<meta property="og:description" content="Massa com atum e tomate, 20 min">').legenda, "Massa com atum e tomate, 20 min");
   assert.equal(dadosPaginaTikTok("<html></html>"), null);
 });
+
+test("importar receita: legenda do TikTok lida no browser, verificada", async () => {
+  const { tiktokDoCliente, dadosPaginaTikTok } = await import("../lib/receitaVideo.js");
+  assert.deepEqual(tiktokDoCliente({ link: "https://www.tiktok.com/@d/video/7687980430162758944?x=1", legenda: "Receita: 1 wrap, 3 ovos", autor: "d", autorUrl: "https://www.tiktok.com/@d" }),
+    { legenda: "Receita: 1 wrap, 3 ovos", autor: "d", autorUrl: "https://www.tiktok.com/@d", link: "https://www.tiktok.com/@d/video/7687980430162758944" });
+  assert.equal(tiktokDoCliente({ link: "https://mau.pt/x", legenda: "Receita: 1 wrap, 3 ovos" }), null);
+  assert.equal(tiktokDoCliente({ link: "https://www.tiktok.com/@d/video/1234567890", legenda: "curta" }), null);
+  assert.equal(tiktokDoCliente({ link: "https://www.tiktok.com/@d/video/1234567890", legenda: "Receita boa aqui", autorUrl: "https://mau.pt" }).autorUrl, null);
+  // Página com várias "desc": vale a que vem depois do id do vídeo.
+  const html = '{"desc":"Música original de alguém aqui"}...{"id":"7687980430162758944","desc":"Receita com 3 ovos e 1 wrap"}';
+  assert.equal(dadosPaginaTikTok(html, "7687980430162758944").legenda, "Receita com 3 ovos e 1 wrap");
+});

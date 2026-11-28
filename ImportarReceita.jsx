@@ -2,7 +2,36 @@ import { useEffect, useRef, useState } from "react";
 import { Link2, Type, Camera, ClipboardPaste, Sparkles, Clock, Users, ArrowRight, ExternalLink, RotateCcw, PiggyBank, Check, Loader2 } from "lucide-react";
 import IngredientesReceita from "./IngredientesReceita";
 import { formatarTempo, rendimento } from "./lib/receitas/motor";
-import { primeiroLink } from "./lib/receitaVideo";
+import { primeiroLink, linkTikTok, dadosOembed } from "./lib/receitaVideo";
+
+/*
+ * O TikTok responde aos servidores sem a legenda, mas responde ao telemóvel
+ * de quem importa. Por isso a legenda lê-se primeiro aqui, no browser
+ * (oEmbed público, com CORS); o servidor só a arruma. Se falhar, o servidor
+ * tenta pelo seu lado.
+ */
+async function oembedNoBrowser(tt) {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 6000);
+    const r = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(tt)}`, { signal: ctrl.signal });
+    clearTimeout(t);
+    const d = r.ok ? dadosOembed(await r.json()) : null;
+    return d ? { ...d, link: tt } : null;
+  } catch { return null; }
+}
+async function legendaNoBrowser(link) {
+  const tt = linkTikTok(link);
+  if (!tt) return null;
+  const direto = await oembedNoBrowser(tt);
+  if (direto || /\/(video|photo)\/\d/.test(tt)) return direto;
+  // Link curto: o servidor desfaz o redirecionamento, o browser lê a legenda.
+  try {
+    const r = await fetch("/api/receita-video", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ resolver: tt }) });
+    const { link: final } = await r.json();
+    return final && final !== tt ? await oembedNoBrowser(final) : null;
+  } catch { return null; }
+}
 import { evento } from "./lib/analytics";
 
 /*
@@ -65,6 +94,9 @@ export default function ImportarReceita({ partilhado = "" }) {
     setErro(null);
     setEstado("a-ler");
     try {
+      const link = corpo.link || (corpo.texto && corpo.texto.trim().length < 300 ? primeiroLink(corpo.texto) : null);
+      const tiktok = link ? await legendaNoBrowser(link) : null;
+      if (tiktok) corpo = { ...corpo, tiktok };
       const r = await fetch("/api/receita-video", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
       const dados = await r.json().catch(() => ({}));
       if (!r.ok || dados.erro || !dados.receita) {
