@@ -101,7 +101,7 @@ export default function ImportarReceita({ partilhado = "" }) {
       const dados = await r.json().catch(() => ({}));
       if (!r.ok || dados.erro || !dados.receita) {
         setErro(dados.erro || "Não consegui ler a receita. Tenta de novo.");
-        if (dados.pedirTexto) setModo("texto");
+        if (dados.pedirTexto) setModo("foto");
         setEstado("pronto");
         evento("receita_importar_erro", { como });
         return;
