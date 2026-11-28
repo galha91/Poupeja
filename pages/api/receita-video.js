@@ -118,7 +118,7 @@ export default async function handler(req, res) {
     const guardado = cache.get(chave);
     if (guardado && guardado.ate > Date.now()) return res.status(200).json(guardado.corpo);
     const dados = await legendaTikTok(tiktok).catch(() => null);
-    if (!dados) return res.status(200).json({ erro: "Não consegui ler esse vídeo. Se for público, tira uma captura de ecrã da descrição e usa o separador Fotografia, ou cola aqui o texto.", pedirTexto: true });
+    if (!dados) return res.status(200).json({ erro: "Não consegui ler esse vídeo. Tira uma captura de ecrã da descrição ou da receita no vídeo e escolhe-a aqui.", pedirTexto: true });
     textoReceita = dados.legenda;
     origem = { link: dados.link, autor: dados.autor, autorUrl: dados.autorUrl, fonte: "tiktok" };
   }
@@ -138,7 +138,7 @@ async function daLegenda(res, textoReceita, origem, chave) {
     const receita = await pedirReceita(promptReceita(textoReceita));
     const corpo = receita
       ? { receita: await comPrecos(receita), origem }
-      : { erro: origem ? "A descrição deste vídeo não traz a receita (às vezes só está dita no vídeo). Se a tiveres por escrito, cola-a aqui." : "Não encontrei uma receita neste texto.", pedirTexto: !!origem };
+      : { erro: origem ? "A descrição deste vídeo não traz a receita (às vezes só está dita no vídeo). Tira uma captura de ecrã da receita no vídeo e escolhe-a aqui." : "Não encontrei uma receita neste texto.", pedirTexto: !!origem };
     // Só se guarda o que correu bem: uma leitura falhada não fica presa 12 h.
     if (receita) {
       if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
