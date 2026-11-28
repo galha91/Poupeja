@@ -101,3 +101,14 @@ test("importar receita: legenda do TikTok lida no browser, verificada", async ()
   const html = '{"desc":"Música original de alguém aqui"}...{"id":"7687980430162758944","desc":"Receita com 3 ovos e 1 wrap"}';
   assert.equal(dadosPaginaTikTok(html, "7687980430162758944").legenda, "Receita com 3 ovos e 1 wrap");
 });
+
+test("importar receita: legendas automáticas do TikTok (o que é dito)", async () => {
+  const { legendasDaPagina, textoDeVtt, textoComFala } = await import("../lib/receitaVideo.js");
+  const html = '{"id":"123456789012","video":{"subtitleInfos":[{"LanguageID":"2","LanguageCodeName":"eng-US","Url":"https:\\u002F\\u002Fv16-webapp.tiktok.com\\u002Fsub\\u002Fen.vtt","Format":"webvtt","Source":"MT"},{"LanguageID":"9","LanguageCodeName":"por-PT","Url":"https://v16-webapp.tiktok.com/sub/pt.vtt","Format":"webvtt","Source":"ASR"},{"LanguageCodeName":"por-PT","Url":"https://mau.pt/x.vtt","Format":"webvtt"}]}}';
+  const l = legendasDaPagina(html, "123456789012");
+  assert.deepEqual(l.map((x) => x.url), ["https://v16-webapp.tiktok.com/sub/pt.vtt", "https://v16-webapp.tiktok.com/sub/en.vtt"]);
+  const vtt = "WEBVTT\n\n1\n00:00:00.000 --> 00:00:02.000\nBatemos três ovos\n\n2\n00:00:02.000 --> 00:00:04.000\n<c>Batemos três ovos</c>\n\n3\n00:00:04.000 --> 00:00:06.000\ne juntamos fiambre.";
+  assert.equal(textoDeVtt(vtt), "Batemos três ovos e juntamos fiambre.");
+  assert.match(textoComFala("Wrap fit", "três ovos"), /Wrap fit\n\nO QUE É DITO NO VÍDEO.*\ntrês ovos/);
+  assert.equal(textoComFala("só legenda", ""), "só legenda");
+});
