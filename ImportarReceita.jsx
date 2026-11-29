@@ -2,55 +2,25 @@ import { useEffect, useRef, useState } from "react";
 import { Link2, Type, Camera, ClipboardPaste, Sparkles, Clock, Users, ArrowRight, ExternalLink, RotateCcw, PiggyBank, Check, Loader2 } from "lucide-react";
 import IngredientesReceita from "./IngredientesReceita";
 import { formatarTempo, rendimento } from "./lib/receitas/motor";
-import { primeiroLink, linkTikTok, dadosOembed } from "./lib/receitaVideo";
-
-/*
- * O TikTok responde aos servidores sem a legenda, mas responde ao telemóvel
- * de quem importa. Por isso a legenda lê-se primeiro aqui, no browser
- * (oEmbed público, com CORS); o servidor só a arruma. Se falhar, o servidor
- * tenta pelo seu lado.
- */
-async function oembedNoBrowser(tt) {
-  try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 6000);
-    const r = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(tt)}`, { signal: ctrl.signal });
-    clearTimeout(t);
-    const d = r.ok ? dadosOembed(await r.json()) : null;
-    return d ? { ...d, link: tt } : null;
-  } catch { return null; }
-}
-async function legendaNoBrowser(link) {
-  const tt = linkTikTok(link);
-  if (!tt) return null;
-  const direto = await oembedNoBrowser(tt);
-  if (direto || /\/(video|photo)\/\d/.test(tt)) return direto;
-  // Link curto: o servidor desfaz o redirecionamento, o browser lê a legenda.
-  try {
-    const r = await fetch("/api/receita-video", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ resolver: tt }) });
-    const { link: final } = await r.json();
-    return final && final !== tt ? await oembedNoBrowser(final) : null;
-  } catch { return null; }
-}
+import { primeiroLink } from "./lib/receitaVideo";
 import { evento } from "./lib/analytics";
 
 /*
- * Importar uma receita de um vídeo (TikTok), de um texto ou de uma
- * fotografia, ver quanto custa com os preços de hoje, a versão mais
- * barata e pô-la na lista de compras. Usado em /receitas/importar, que é
- * também o destino da partilha do Android (share_target do manifest).
- *
- * As últimas receitas importadas ficam neste dispositivo (localStorage),
- * para não se pagar duas vezes a mesma leitura.
+ * Importar uma receita de um link (TikTok, Instagram, YouTube, site), de
+ * um texto ou de uma fotografia, ver quanto custa com os preços de hoje, a
+ * versão mais barata e pô-la na lista de compras. Usado em
+ * /receitas/importar, que é também o destino da partilha do Android
+ * (share_target do manifest). As últimas receitas ficam neste dispositivo.
  */
 const LS = "poupeja_receitas_importadas";
+const comArroba = (o) => (o?.fonte === "tiktok" || o?.fonte === "instagram" ? `@${String(o.autor).replace(/^@/, "")}` : String(o?.autor || ""));
 const MAX_GUARDADAS = 12;
 const MODOS = [
   { id: "link", nome: "Link", Icone: Link2 },
   { id: "texto", nome: "Texto", Icone: Type },
   { id: "foto", nome: "Fotografia", Icone: Camera },
 ];
-const ETAPAS = ["A abrir a receita…", "A arrumar os ingredientes…", "A procurar os preços de hoje…", "A procurar trocas mais baratas…"];
+const ETAPAS = ["A abrir o link…", "A ver o vídeo e a ler o ecrã…", "A tirar os ingredientes e as quantidades…", "A procurar os preços de hoje…", "A procurar trocas mais baratas…"];
 
 const lerGuardadas = () => { try { const v = JSON.parse(localStorage.getItem(LS) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
 function guardar(item) {
@@ -94,14 +64,12 @@ export default function ImportarReceita({ partilhado = "" }) {
     setErro(null);
     setEstado("a-ler");
     try {
-      const link = corpo.link || (corpo.texto && corpo.texto.trim().length < 300 ? primeiroLink(corpo.texto) : null);
-      const tiktok = link ? await legendaNoBrowser(link) : null;
-      if (tiktok) corpo = { ...corpo, tiktok };
       const r = await fetch("/api/receita-video", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
       const dados = await r.json().catch(() => ({}));
       if (!r.ok || dados.erro || !dados.receita) {
         setErro(dados.erro || "Não consegui ler a receita. Tenta de novo.");
-        if (dados.pedirTexto) setModo("texto");
+        if (dados.pedirFoto) setModo("foto");
+        else if (dados.pedirTexto) setModo("texto");
         setEstado("pronto");
         evento("receita_importar_erro", { como });
         return;
@@ -173,7 +141,7 @@ export default function ImportarReceita({ partilhado = "" }) {
           <div className="relative">
             {modo === "link" ? (
               <input id="receita-entrada" type="url" inputMode="url" autoComplete="off" value={valor} onChange={(e) => setValor(e.target.value)} disabled={a_ler}
-                placeholder="https://www.tiktok.com/@…/video/…" className="w-full rounded-2xl"
+                placeholder="Link do TikTok, Instagram, YouTube ou site" className="w-full rounded-2xl"
                 style={{ minHeight: 56, padding: "0 108px 0 16px", fontSize: 15.5, background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" }} />
             ) : (
               <textarea id="receita-entrada" value={valor} onChange={(e) => setValor(e.target.value)} disabled={a_ler} rows={7} maxLength={5000}
@@ -206,7 +174,7 @@ export default function ImportarReceita({ partilhado = "" }) {
 
       <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 12, lineHeight: 1.5 }}>
         {modo === "link"
-          ? "Links do TikTok abrem sozinhos. No Android, também podes carregar em Partilhar no vídeo e escolher o PoupeJá. Do Instagram ou do YouTube, usa o separador Texto."
+          ? "Funciona com links do TikTok, do Instagram, do YouTube e de sites de receitas. No Android, também podes carregar em Partilhar no vídeo e escolher o PoupeJá."
           : modo === "texto" ? "Funciona com a descrição de um Reel, de um vídeo do YouTube ou com uma receita de um blog."
           : "A fotografia é lida e não fica guardada."}
       </p>
@@ -221,7 +189,7 @@ export default function ImportarReceita({ partilhado = "" }) {
                 <span style={{ minWidth: 0 }}>
                   <span className="block truncate" style={{ fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)" }}>{g.receita?.titulo}</span>
                   <span style={{ fontSize: 12, color: "var(--pj-text-muted)" }}>
-                    {g.origem?.autor ? `@${g.origem.autor.replace(/^@/, "")}` : g.origem?.fonte === "foto" ? "Da fotografia" : "Do texto"}
+                    {g.origem?.autor ? comArroba(g.origem) : g.origem?.fonte === "foto" ? "Da fotografia" : "Do texto"}
                     {g.receita?.custo ? ` · ≈ ${euros(g.receita.custo.total / g.receita.porcoes)}/pessoa` : ""}
                   </span>
                 </span>
@@ -256,8 +224,8 @@ function Resultado({ receita, origem, outra, topo }) {
       {origem?.autor && (
         <p style={{ fontSize: 13.5, color: "var(--pj-text-muted)", marginTop: 6 }}>
           Receita de{" "}
-          {origem.autorUrl ? <a href={origem.autorUrl} target="_blank" rel="noopener noreferrer nofollow" style={{ color: "var(--pj-brand-ink)", fontWeight: 600 }}>@{origem.autor.replace(/^@/, "")}</a> : <strong>@{origem.autor.replace(/^@/, "")}</strong>}
-          {origem.link && <> · <a href={origem.link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center" style={{ gap: 3, color: "var(--pj-brand-ink)" }}>ver o vídeo original <ExternalLink size={12} /></a></>}
+          {origem.autorUrl ? <a href={origem.autorUrl} target="_blank" rel="noopener noreferrer nofollow" style={{ color: "var(--pj-brand-ink)", fontWeight: 600 }}>{comArroba(origem)}</a> : <strong>{comArroba(origem)}</strong>}
+          {origem.link && <> · <a href={origem.link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center" style={{ gap: 3, color: "var(--pj-brand-ink)" }}>{origem.fonte === "site" ? "ver a receita original" : "ver o original"} <ExternalLink size={12} /></a></>}
         </p>
       )}
 

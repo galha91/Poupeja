@@ -51,10 +51,15 @@ export default function IngredientesReceita({ receita }) {
             <span style={{ fontSize: 14, fontWeight: ing.despensa ? 500 : 600, color: ing.despensa ? "var(--pj-text-faint)" : "var(--pj-text)" }}>
               {emojiIngrediente(ing.nome)} {ing.nome}{ing.despensa ? " · da despensa" : ""}
             </span>
-            <span className="tabular-nums" style={{ fontSize: 13, color: "var(--pj-text-muted)" }}>{ing.qtd}</span>
+            <span className="tabular-nums" title={ing.estimado ? "Quantidade estimada: a receita não a diz" : undefined} style={{ fontSize: 13, color: "var(--pj-text-muted)", fontStyle: ing.estimado ? "italic" : "normal" }}>{ing.estimado ? `≈ ${ing.qtd}` : ing.qtd}</span>
           </div>
         ))}
       </div>
+      {ingredientes.some((i) => i.estimado) && (
+        <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 10 }}>
+          ≈ quantidade estimada: a receita não a diz. Ajusta ao teu gosto antes de comprar.
+        </p>
+      )}
       <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 10 }}>
         Os ingredientes "da despensa" são básicos que quase toda a gente tem em casa e não entram na lista.
       </p>
