@@ -112,13 +112,14 @@ async function verComGemini(bytes) {
     // no ecrã e responde muito mais depressa (logs: 45 s sem resposta).
     generationConfig: { temperature: 0, maxOutputTokens: 1500, mediaResolution: "MEDIA_RESOLUTION_LOW", thinkingConfig: { thinkingBudget: 0 } },
   });
-  for (const modelo of [process.env.GEMINI_MODELO, "gemini-2.5-flash", "gemini-flash-latest"].filter(Boolean)) {
+  for (const modelo of [process.env.GEMINI_MODELO, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-flash-lite-latest"].filter(Boolean)) {
     const t0 = Date.now();
     const r = await comTempo(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": chave }, body: corpo }, 80000).catch((e) => { console.warn("receita-video: gemini erro", modelo, e?.name || e?.message); return null; });
     const j = r ? await r.json().catch(() => null) : null;
     const texto = (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join(" ").replace(/\s+/g, " ").trim().slice(0, 4000);
     console.warn("receita-video: gemini", modelo, r?.status ?? "falhou", `${Math.round((Date.now() - t0) / 1000)} s`, bytes.length, texto.length, texto.slice(0, 80), j?.error?.message?.slice(0, 120) || "");
-    if (r?.status === 404 || (r?.status === 400 && /thinking|budget/i.test(j?.error?.message || ""))) continue;
+    // Modelo inexistente, sobrecarregado (503) ou no limite (429): tenta o seguinte.
+    if ([404, 429, 500, 503].includes(r?.status) || (r?.status === 400 && /thinking|budget/i.test(j?.error?.message || ""))) continue;
     return texto.length >= 30 && !/^NADA\b/i.test(texto) ? texto : "";
   }
   return "";
