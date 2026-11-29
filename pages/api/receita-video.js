@@ -103,24 +103,49 @@ async function transcreverVideo(url, headers) {
 
 const PEDIDO_GEMINI = "Este vídeo do TikTok tem uma receita. Escreve, em português de Portugal, tudo o que for da receita: o texto que aparece no ecrã e o que é dito (ingredientes com as quantidades e os passos). Só o que está no vídeo, sem inventar. Se não houver receita nenhuma, responde só NADA.";
 
+/*
+ * Os modelos mudam depressa (logs: "gemini-2.5-flash is no longer available
+ * to new users"). Pergunta-se à própria API que modelos "flash" há, uma vez
+ * por instância: primeiro os "lite" (mais rápidos, menos procura), do mais
+ * recente para o mais antigo.
+ */
+let modelosGemini = null; // { ate, lista }
+async function listarModelosGemini(chave) {
+  if (modelosGemini && modelosGemini.ate > Date.now()) return modelosGemini.lista;
+  const r = await comTempo("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": chave } }, 8000).catch(() => null);
+  const j = r?.ok ? await r.json().catch(() => null) : null;
+  const versao = (n) => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1]) || 0;
+  const lista = (j?.models || [])
+    .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
+    .map((m) => String(m.name || "").replace(/^models\//, ""))
+    .filter((n) => /^gemini-[\d.]+-flash/.test(n) && !/image|tts|audio|live|embed|thinking|exp/i.test(n))
+    .sort((a, b) => (/lite/.test(b) - /lite/.test(a)) || versao(b) - versao(a) || a.length - b.length);
+  console.warn("receita-video: modelos gemini", r?.status ?? "falhou", lista.slice(0, 6).join(","));
+  modelosGemini = { ate: Date.now() + (lista.length ? 6 * 3600_000 : 600_000), lista };
+  return lista;
+}
+
 async function verComGemini(bytes) {
   const chave = process.env.GEMINI_API_KEY;
   if (!chave) { console.warn("receita-video: sem GEMINI_API_KEY"); return ""; }
-  const corpo = JSON.stringify({
-    contents: [{ parts: [{ inline_data: { mime_type: "video/mp4", data: bytes.toString("base64") } }, { text: PEDIDO_GEMINI }] }],
-    // Sem "pensar" e com o vídeo em resolução baixa: chega para ler o texto
-    // no ecrã e responde muito mais depressa (logs: 45 s sem resposta).
-    generationConfig: { temperature: 0, maxOutputTokens: 1500, mediaResolution: "MEDIA_RESOLUTION_LOW", thinkingConfig: { thinkingBudget: 0 } },
-  });
-  for (const modelo of [process.env.GEMINI_MODELO, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-flash-lite-latest"].filter(Boolean)) {
-    const t0 = Date.now();
-    const r = await comTempo(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": chave }, body: corpo }, 80000).catch((e) => { console.warn("receita-video: gemini erro", modelo, e?.name || e?.message); return null; });
-    const j = r ? await r.json().catch(() => null) : null;
-    const texto = (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join(" ").replace(/\s+/g, " ").trim().slice(0, 4000);
-    console.warn("receita-video: gemini", modelo, r?.status ?? "falhou", `${Math.round((Date.now() - t0) / 1000)} s`, bytes.length, texto.length, texto.slice(0, 80), j?.error?.message?.slice(0, 120) || "");
-    // Modelo inexistente, sobrecarregado (503) ou no limite (429): tenta o seguinte.
-    if ([404, 429, 500, 503].includes(r?.status) || (r?.status === 400 && /thinking|budget/i.test(j?.error?.message || ""))) continue;
-    return texto.length >= 30 && !/^NADA\b/i.test(texto) ? texto : "";
+  const partes = [{ inline_data: { mime_type: "video/mp4", data: bytes.toString("base64") } }, { text: PEDIDO_GEMINI }];
+  const descobertos = await listarModelosGemini(chave);
+  const modelos = [...new Set([process.env.GEMINI_MODELO, ...descobertos, "gemini-flash-lite-latest", "gemini-flash-latest"].filter(Boolean))].slice(0, 6);
+  const limite = Date.now() + 85_000; // a função tem 120 s
+  for (const modelo of modelos) {
+    // Configuração simples: cada geração de modelos aceita opções diferentes (logs: 400 "invalid argument").
+    for (const generationConfig of [{ temperature: 0, maxOutputTokens: 1500, mediaResolution: "MEDIA_RESOLUTION_LOW" }, { temperature: 0, maxOutputTokens: 1500 }]) {
+      const falta = limite - Date.now();
+      if (falta < 8000) return "";
+      const t0 = Date.now();
+      const r = await comTempo(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": chave }, body: JSON.stringify({ contents: [{ parts: partes }], generationConfig }) }, Math.min(60000, falta)).catch((e) => { console.warn("receita-video: gemini erro", modelo, e?.name || e?.message); return null; });
+      const j = r ? await r.json().catch(() => null) : null;
+      const texto = (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join(" ").replace(/\s+/g, " ").trim().slice(0, 4000);
+      console.warn("receita-video: gemini", modelo, r?.status ?? "falhou", `${Math.round((Date.now() - t0) / 1000)} s`, texto.length, texto.slice(0, 80), j?.error?.message?.slice(0, 300) || "");
+      if (r?.status === 400 && generationConfig.mediaResolution) continue; // tenta sem as opções
+      if (r?.ok) return texto.length >= 30 && !/^NADA\b/i.test(texto) ? texto : "";
+      break; // 404, 429, 5xx ou tempo esgotado: modelo seguinte
+    }
   }
   return "";
 }
