@@ -21,7 +21,7 @@ const CACHE_MS = 12 * 60 * 60 * 1000;
 const MAX_CACHE = 300;
 const cache = new Map(); // chave → { ate, corpo }
 
-export const config = { api: { bodyParser: { sizeLimit: "4mb" } }, maxDuration: 60 };
+export const config = { api: { bodyParser: { sizeLimit: "4mb" } }, maxDuration: 120 };
 const MAX_BASE64 = 4 * 1024 * 1024;
 
 async function comTempo(url, opcoes = {}, ms = 6000) {
@@ -97,7 +97,8 @@ async function transcreverVideo(url, headers) {
   if (!v?.ok || tamanho > MAX_VIDEO) { console.warn("receita-video: vídeo", v?.status ?? "falhou", tamanho); return ""; }
   const bytes = Buffer.from(await v.arrayBuffer().catch(() => new ArrayBuffer(0)));
   if (bytes.length < 1000 || bytes.length > MAX_VIDEO) { console.warn("receita-video: vídeo com", bytes.length, "bytes"); return ""; }
-  return (await verComGemini(bytes)) || (await ouvirComWhisper(bytes));
+  // Com o Gemini configurado, o Whisper não acrescenta nada (só ouve, e estes vídeos são música + texto).
+  return process.env.GEMINI_API_KEY ? verComGemini(bytes) : ouvirComWhisper(bytes);
 }
 
 const PEDIDO_GEMINI = "Este vídeo do TikTok tem uma receita. Escreve, em português de Portugal, tudo o que for da receita: o texto que aparece no ecrã e o que é dito (ingredientes com as quantidades e os passos). Só o que está no vídeo, sem inventar. Se não houver receita nenhuma, responde só NADA.";
@@ -107,14 +108,17 @@ async function verComGemini(bytes) {
   if (!chave) { console.warn("receita-video: sem GEMINI_API_KEY"); return ""; }
   const corpo = JSON.stringify({
     contents: [{ parts: [{ inline_data: { mime_type: "video/mp4", data: bytes.toString("base64") } }, { text: PEDIDO_GEMINI }] }],
-    generationConfig: { temperature: 0, maxOutputTokens: 1500 },
+    // Sem "pensar" e com o vídeo em resolução baixa: chega para ler o texto
+    // no ecrã e responde muito mais depressa (logs: 45 s sem resposta).
+    generationConfig: { temperature: 0, maxOutputTokens: 1500, mediaResolution: "MEDIA_RESOLUTION_LOW", thinkingConfig: { thinkingBudget: 0 } },
   });
-  for (const modelo of [process.env.GEMINI_MODELO, "gemini-flash-latest", "gemini-2.5-flash"].filter(Boolean)) {
-    const r = await comTempo(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": chave }, body: corpo }, 45000).catch(() => null);
+  for (const modelo of [process.env.GEMINI_MODELO, "gemini-2.5-flash", "gemini-flash-latest"].filter(Boolean)) {
+    const t0 = Date.now();
+    const r = await comTempo(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": chave }, body: corpo }, 80000).catch((e) => { console.warn("receita-video: gemini erro", modelo, e?.name || e?.message); return null; });
     const j = r ? await r.json().catch(() => null) : null;
     const texto = (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join(" ").replace(/\s+/g, " ").trim().slice(0, 4000);
-    console.warn("receita-video: gemini", modelo, r?.status ?? "falhou", bytes.length, texto.length, texto.slice(0, 80), j?.error?.message?.slice(0, 120) || "");
-    if (r?.status === 404) continue;
+    console.warn("receita-video: gemini", modelo, r?.status ?? "falhou", `${Math.round((Date.now() - t0) / 1000)} s`, bytes.length, texto.length, texto.slice(0, 80), j?.error?.message?.slice(0, 120) || "");
+    if (r?.status === 404 || (r?.status === 400 && /thinking|budget/i.test(j?.error?.message || ""))) continue;
     return texto.length >= 30 && !/^NADA\b/i.test(texto) ? texto : "";
   }
   return "";
