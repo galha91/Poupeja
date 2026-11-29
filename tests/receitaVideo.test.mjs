@@ -119,3 +119,51 @@ test("importar receita: link do vídeo na página do TikTok (para o áudio)", as
   assert.equal(videoDaPagina(html, "123456789012"), "https://v16-webapp-prime.tiktok.com/video/tos/x.mp4?a=1");
   assert.equal(videoDaPagina('{"id":"1","video":{"playAddr":"https://mau.pt/x.mp4"}}', "1"), null);
 });
+
+test("emojis: todos os ingredientes do dicionário têm um, e os nomes parecidos não se trocam", async () => {
+  const { emojiIngrediente } = await import("../lib/receitas/motor.js");
+  const { INGREDIENTES } = await import("../lib/receitas/ingredientes.js");
+  const sem = Object.values(INGREDIENTES).filter((i) => emojiIngrediente(i.nome) === "🛒").map((i) => i.nome);
+  assert.deepEqual(sem, []);
+  const casos = { "Alho-francês": "🥬", Alho: "🧄", Cogumelos: "🍄", Mel: "🍯", "Broa de milho": "🍞", "Milho doce": "🌽", Salada: "🥗", Sal: "🧂",
+    "Chocolate de culinária": "🍫", Chocos: "🦑", "Esparguete à bolonhesa": "🍝", "Bolo de iogurte": "🍰", "Couve-flor": "🥦", Camarão: "🦐", Salmão: "🐟", Salsichas: "🌭" };
+  for (const [n, e] of Object.entries(casos)) assert.equal(emojiIngrediente(n), e, n);
+});
+
+test("importar receita: quantidades estimadas ficam marcadas", async () => {
+  const { limparReceita, promptReceita } = await import("../lib/receitaVideo.js");
+  const r = limparReceita({ receita: true, ingredientes: [{ key: "ovo", q: 8, est: true }, { key: "batata", q: 500 }, { key: "sal", q: 0, est: true }] });
+  assert.equal(r.ingredientes[0].estimado, true);
+  assert.equal(r.ingredientes[1].estimado, undefined);
+  assert.equal(r.ingredientes[2].estimado, undefined); // q.b. nunca é "estimado"
+  assert.match(promptReceita("x", "video"), /texto que aparece no ecrã/);
+  assert.match(promptReceita("x", "video"), /DESCRIÇÃO DA PUBLICAÇÃO/);
+  assert.match(promptReceita("x"), /"est":true/);
+});
+
+test("importar receita: YouTube, Instagram, sites e SSRF", async () => {
+  const { idYouTube, codigoInstagram, dadosEmbedInstagram, receitaJsonLd, textoDaPagina, ipPrivado, imagensDaPagina } = await import("../lib/receitaVideo.js");
+  assert.equal(idYouTube("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1"), "dQw4w9WgXcQ");
+  assert.equal(idYouTube("https://youtu.be/dQw4w9WgXcQ?si=x"), "dQw4w9WgXcQ");
+  assert.equal(idYouTube("https://youtube.com/shorts/dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+  assert.equal(idYouTube("https://m.youtube.com/watch?v=dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+  assert.equal(idYouTube("https://www.youtube.com/@canal"), null);
+  assert.equal(codigoInstagram("https://www.instagram.com/reel/C1a2B3c4D5e/?igsh=x"), "C1a2B3c4D5e");
+  assert.equal(codigoInstagram("https://instagram.com/p/C1a2B3c4D5e/"), "C1a2B3c4D5e");
+  assert.equal(codigoInstagram("https://www.instagram.com/chef/"), null);
+  const ig = dadosEmbedInstagram('<div class="Caption"><a class="CaptionUsername" href="#">chef.pt</a> Bolo de cenoura<br>3 ovos &amp; 200 g de açúcar<div class="CaptionComments"></div></div> "video_url":"https:\\/\\/scontent.cdninstagram.com\\/v\\/x.mp4"');
+  assert.equal(ig.autor, "chef.pt");
+  assert.equal(ig.legenda, "Bolo de cenoura\n3 ovos & 200 g de açúcar");
+  assert.equal(ig.video, "https://scontent.cdninstagram.com/v/x.mp4");
+  assert.equal(dadosEmbedInstagram('"video_url":"https://mau.pt/x.mp4"'), null);
+  const html = '<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage"},{"@type":"Recipe","name":"Arroz de pato","recipeYield":"4","author":{"name":"Tia Rosa"},"recipeIngredient":["500 g de arroz","1 pato"],"recipeInstructions":[{"@type":"HowToStep","text":"Coze o pato."}]}]}</script>';
+  const j = receitaJsonLd(html);
+  assert.equal(j.autor, "Tia Rosa");
+  assert.match(j.texto, /Receita: Arroz de pato[\s\S]*- 500 g de arroz[\s\S]*1\. Coze o pato\./);
+  assert.equal(receitaJsonLd("<p>sem receita</p>"), null);
+  assert.match(textoDaPagina("<nav>menu</nav><article><h1>Sopa</h1><p>2 cenouras</p></article><footer>x</footer>"), /Sopa\n2 cenouras/);
+  for (const ip of ["127.0.0.1", "10.1.2.3", "192.168.1.1", "172.20.0.1", "169.254.169.254", "0.0.0.0", "::1", "fd00::1", "::ffff:127.0.0.1", "100.64.0.1"]) assert.equal(ipPrivado(ip), true, ip);
+  for (const ip of ["8.8.8.8", "151.101.1.1", "2606:4700::1111"]) assert.equal(ipPrivado(ip), false, ip);
+  const post = '{"id":"123456789012","imagePost":{"images":[{"imageURL":{"urlList":["https:\\u002F\\u002Fp16-sign.tiktokcdn-eu.com\\u002Fa.jpeg"]}},{"imageURL":{"urlList":["https://mau.pt/b.jpeg"]}}],"cover":{}}}';
+  assert.deepEqual(imagensDaPagina(post, "123456789012"), ["https://p16-sign.tiktokcdn-eu.com/a.jpeg"]);
+});
