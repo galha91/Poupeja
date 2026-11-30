@@ -181,3 +181,9 @@ test("importar receita: Instagram pelo JSON do embed e pelas meta tags", async (
   assert.equal(m.video, "https://scontent.cdninstagram.com/v/y.mp4");
   assert.equal(dadosMetaInstagram("<html></html>"), null);
 });
+
+test("importar receita: JSON com frações e intervalos ainda se lê", async () => {
+  const { jsonDaResposta } = await import("../lib/receitaVideo.js");
+  const j = jsonDaResposta('Aqui: {"receita":true,"ingredientes":[{"key":"acucar","q":1/4},{"key":null,"nome":"Dióspiros","q":3-4,"u":"un"},{"key":"arroz","q":1 1/2},{"key":"leite","q":2,5},],}');
+  assert.deepEqual(j.ingredientes.map((i) => i.q), [0.25, 4, 1.5, 2.5]);
+});
