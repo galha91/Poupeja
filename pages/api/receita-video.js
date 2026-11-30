@@ -166,11 +166,22 @@ const videoInline = (bytes) => ({ inline_data: { mime_type: "video/mp4", data: b
 
 async function pedirReceita(conteudo) {
   if (!(await orcamentoIADisponivel(ONDE))) throw Object.assign(new Error("orçamento"), { pausa: true });
-  const msg = await client.messages.create({ model: "claude-haiku-4-5-20251001", max_tokens: 2000, messages: [{ role: "user", content: conteudo }] });
+  const msg = await client.messages.create({ model: "claude-haiku-4-5-20251001", max_tokens: 4000, messages: [{ role: "user", content: conteudo }] });
   await registarCusto(ONDE, msg.model, msg.usage);
   somarGasto(ONDE, custoUsd(msg.model, msg.usage));
-  const receita = limparReceita(jsonDaResposta(msg.content[0]?.text));
+  const resposta = msg.content[0]?.text || "";
+  let receita = limparReceita(jsonDaResposta(resposta));
   registarReceita("haiku", receita);
+  if (!receita) {
+    console.warn("receita-video: haiku respondeu", msg.stop_reason, resposta.length, resposta.slice(0, 300).replace(/\s+/g, " "));
+    // Segunda opinião grátis: o Gemini com o mesmo texto (só quando o pedido é texto).
+    const texto = typeof conteudo === "string" ? conteudo : null;
+    if (texto && process.env.GEMINI_API_KEY) {
+      const g = await chamarGemini([{ text: texto }], { limiteMs: 40_000 });
+      receita = g ? limparReceita(jsonDaResposta(g)) : null;
+      registarReceita("gemini (texto)", receita);
+    }
+  }
   return receita;
 }
 
