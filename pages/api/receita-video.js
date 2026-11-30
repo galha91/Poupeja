@@ -5,7 +5,7 @@ import { orcamentoIADisponivel, somarGasto } from "../../lib/limiteIA";
 import { origemValida, excedeuLimite } from "../../lib/protecao-api";
 import {
   primeiroLink, fonteDoLink, linkTikTok, idVideoTikTok, dadosPaginaTikTok, legendasDaPagina, textoDeVtt, textoComFala,
-  videoDaPagina, imagensDaPagina, idYouTube, codigoInstagram, dadosEmbedInstagram, receitaJsonLd, textoDaPagina, ipPrivado,
+  videoDaPagina, imagensDaPagina, idYouTube, codigoInstagram, dadosEmbedInstagram, marcasEmbedInstagram, dadosMetaInstagram, receitaJsonLd, textoDaPagina, ipPrivado,
   promptReceita, limparReceita, jsonDaResposta, dadosOembed, comCustos, MAX_TEXTO,
 } from "../../lib/receitaVideo";
 import { custoReceita } from "../../lib/seoPrecos";
@@ -149,7 +149,9 @@ async function chamarGemini(partes, { limiteMs = 85_000 } = {}) {
 /* A receita a partir de um vídeo, de imagens ou de um link do YouTube, numa só chamada ao Gemini. */
 async function receitaDoGemini(media, descricao) {
   const texto = await chamarGemini([...media, { text: promptReceita(descricao || "", "video") }]);
-  return texto ? limparReceita(jsonDaResposta(texto)) : null;
+  const receita = texto ? limparReceita(jsonDaResposta(texto)) : null;
+  registarReceita("gemini", receita);
+  return receita;
 }
 /* O tipo da imagem pelos primeiros bytes (o TikTok serve webp, heic ou jpeg). */
 function tipoImagem(b) {
@@ -167,7 +169,15 @@ async function pedirReceita(conteudo) {
   const msg = await client.messages.create({ model: "claude-haiku-4-5-20251001", max_tokens: 2000, messages: [{ role: "user", content: conteudo }] });
   await registarCusto(ONDE, msg.model, msg.usage);
   somarGasto(ONDE, custoUsd(msg.model, msg.usage));
-  return limparReceita(jsonDaResposta(msg.content[0]?.text));
+  const receita = limparReceita(jsonDaResposta(msg.content[0]?.text));
+  registarReceita("haiku", receita);
+  return receita;
+}
+
+/* Resumo da receita nos logs: porções e quantidades (para apanhar contas estranhas). */
+function registarReceita(quem, r) {
+  if (!r) return console.warn("receita-video:", quem, "sem receita");
+  console.warn("receita-video:", quem, `"${r.titulo}"`, `${r.porcoes} porções`, r.ingredientes.map((i) => `${i.key.replace(/^livre:/, "~")} ${i.q}${i.u}${i.estimado ? "≈" : ""}`).join(", ").slice(0, 400));
 }
 
 async function comPrecos(receita) {
@@ -276,8 +286,16 @@ async function deInstagram(codigo) {
   const link = `https://www.instagram.com/p/${codigo}/`;
   const r = await comTempo(`https://www.instagram.com/p/${codigo}/embed/captioned/`, { headers: { ...UA, accept: "text/html" } }, 8000).catch(() => null);
   const html = r?.ok ? (await lerAte(r, MAX_PAGINA).catch(() => Buffer.alloc(0))).toString("utf8") : "";
-  const dados = dadosEmbedInstagram(html);
-  console.warn("receita-video: instagram", r?.status ?? "falhou", html.length, `legenda ${dados?.legenda?.length || 0}`, dados?.video ? "vídeo" : "sem vídeo");
+  let dados = dadosEmbedInstagram(html);
+  console.warn("receita-video: instagram embed", r?.status ?? "falhou", html.length, marcasEmbedInstagram(html), `legenda ${dados?.legenda?.length || 0}`, dados?.video ? "vídeo" : "sem vídeo");
+  if (!dados?.legenda || !dados?.video) {
+    // A página da publicação com o agente das pré-visualizações de links: as meta tags trazem a legenda (e às vezes o vídeo).
+    const p = await comTempo(link, { headers: { "user-agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)", "accept-language": "pt-PT,pt;q=0.9" } }, 8000).catch(() => null);
+    const ph = p?.ok ? (await lerAte(p, MAX_PAGINA).catch(() => Buffer.alloc(0))).toString("utf8") : "";
+    const meta = dadosMetaInstagram(ph);
+    console.warn("receita-video: instagram meta", p?.status ?? "falhou", ph.length, `legenda ${meta?.legenda?.length || 0}`, meta?.video ? "vídeo" : "sem vídeo");
+    if (meta) dados = { legenda: dados?.legenda || meta.legenda, autor: dados?.autor || meta.autor, autorUrl: dados?.autorUrl || meta.autorUrl, video: dados?.video || meta.video };
+  }
   const origem = { link, autor: dados?.autor || "", autorUrl: dados?.autorUrl || null, fonte: "instagram" };
   if (dados?.video && process.env.GEMINI_API_KEY) {
     const bytes = await descarregar(dados.video, { ...UA, referer: "https://www.instagram.com/" });

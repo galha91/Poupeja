@@ -167,3 +167,17 @@ test("importar receita: YouTube, Instagram, sites e SSRF", async () => {
   const post = '{"id":"123456789012","imagePost":{"images":[{"imageURL":{"urlList":["https:\\u002F\\u002Fp16-sign.tiktokcdn-eu.com\\u002Fa.jpeg"]}},{"imageURL":{"urlList":["https://mau.pt/b.jpeg"]}}],"cover":{}}}';
   assert.deepEqual(imagensDaPagina(post, "123456789012"), ["https://p16-sign.tiktokcdn-eu.com/a.jpeg"]);
 });
+
+test("importar receita: Instagram pelo JSON do embed e pelas meta tags", async () => {
+  const { dadosEmbedInstagram, dadosMetaInstagram } = await import("../lib/receitaVideo.js");
+  const dupla = JSON.stringify(JSON.stringify({ shortcode_media: { owner: { id: "1", username: "chef.pt" }, edge_media_to_caption: { edges: [{ node: { text: "Bolo de cenoura\n3 ovos" } }] }, video_url: "https://scontent.cdninstagram.com/v/x.mp4" } }));
+  const d = dadosEmbedInstagram(`<script>x({"contextJSON":${dupla}})</script>`);
+  assert.equal(d.legenda, "Bolo de cenoura\n3 ovos");
+  assert.equal(d.autor, "chef.pt");
+  assert.equal(d.video, "https://scontent.cdninstagram.com/v/x.mp4");
+  const m = dadosMetaInstagram('<meta property="og:description" content="1,234 likes, 56 comments - chef.pt on November 3, 2026: &quot;Bolo de cenoura com 3 ovos e 200 g de açúcar&quot;." /><meta property="og:video" content="https://scontent.cdninstagram.com/v/y.mp4" />');
+  assert.equal(m.legenda, "Bolo de cenoura com 3 ovos e 200 g de açúcar");
+  assert.equal(m.autor, "chef.pt");
+  assert.equal(m.video, "https://scontent.cdninstagram.com/v/y.mp4");
+  assert.equal(dadosMetaInstagram("<html></html>"), null);
+});
