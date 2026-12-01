@@ -324,8 +324,16 @@ async function deInstagram(codigo) {
     console.warn("receita-video: instagram capa", bytes?.length || 0);
     if (bytes?.length > 1000) {
       const texto = await chamarGemini([{ inline_data: { mime_type: tipoImagem(bytes), data: bytes.toString("base64") } }, { text: promptReceita(dados.legenda || "", "capa") }]);
-      const daCapa = texto ? limparReceita(jsonDaResposta(texto)) : null;
+      let daCapa = texto ? limparReceita(jsonDaResposta(texto)) : null;
       registarReceita("gemini capa", daCapa);
+      if (!daCapa) {
+        // Segunda opinião: o Haiku com a mesma capa e a mesma descrição.
+        console.warn("receita-video: gemini capa respondeu", String(texto || "").slice(0, 120));
+        daCapa = await pedirReceita([
+          { type: "image", source: { type: "base64", media_type: tipoImagem(bytes) === "image/heic" ? "image/jpeg" : tipoImagem(bytes), data: bytes.toString("base64") } },
+          { type: "text", text: promptReceita(dados.legenda || "", "capa") },
+        ]);
+      }
       if (daCapa) return { receita: daCapa, origem, aviso: "O Instagram não deixou ver o vídeo: a receita foi reconstruída a partir da capa e da descrição. Confirma as quantidades no vídeo." };
     }
   }
