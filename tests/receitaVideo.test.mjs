@@ -187,3 +187,41 @@ test("importar receita: JSON com frações e intervalos ainda se lê", async () 
   const j = jsonDaResposta('Aqui: {"receita":true,"ingredientes":[{"key":"acucar","q":1/4},{"key":null,"nome":"Dióspiros","q":3-4,"u":"un"},{"key":"arroz","q":1 1/2},{"key":"leite","q":2,5},],}');
   assert.deepEqual(j.ingredientes.map((i) => i.q), [0.25, 4, 1.5, 2.5]);
 });
+
+test("importar receita: preço dos ingredientes fora do dicionário pela pesquisa", async () => {
+  const { custoPesquisa, totalReceita, precisaPesquisa } = await import("../lib/receitaPrecosPesquisa.js");
+  const prod = (loja, precoUnidade, unidade, preco = precoUnidade) => ({ loja, lojaNome: loja, relevancia: 2, unidade, precoUnidade, preco });
+  const kg = { modo: "unidade", produtos: [prod("Auchan", 2.38, "kg"), prod("Continente", 2.99, "kg")] };
+  assert.equal(custoPesquisa({ q: 500, u: "g" }, kg).valor, 1.19);
+  assert.equal(custoPesquisa({ q: 500, u: "g" }, kg).loja, "Auchan");
+  assert.equal(custoPesquisa({ q: 2, u: "c. sopa" }, kg).valor, 0.07);
+  const lata = { modo: "embalagem", produtos: [prod("Pingo Doce", 0, "un", 1.49), prod("Lidl", 0, "un", 1.19)] };
+  assert.equal(custoPesquisa({ q: 1, u: "lata" }, lata).valor, 1.19);
+  assert.equal(custoPesquisa({ q: 1, u: "q.b." }, kg), null);
+  assert.equal(custoPesquisa({ q: 2, u: "un" }, kg).valor, 0.95); // 2 un ≈ 400 g ao preço do kg
+  const ings = [{ key: "a", q: 1, u: "un", custo: 2 }, { key: "b", q: 500, u: "g" }, { key: "c", q: 0, u: "q.b." }, { key: "d", q: 1, u: "un", despensa: true }];
+  assert.deepEqual(ings.filter(precisaPesquisa).map((i) => i.key), ["b"]);
+  assert.deepEqual(totalReceita(ings, { b: { valor: 1.19 } }), { total: 3.19, comPreco: 2, contados: 2 });
+});
+
+test("termoPesquisa: o nome da prateleira, sem quantidade nem estado", async () => {
+  const { termoPesquisa, custoPesquisa } = await import("../lib/receitaPrecosPesquisa.js");
+  assert.equal(termoPesquisa("Dióspiro maduro"), "dióspiro");
+  assert.equal(termoPesquisa("400 ml leite de coco"), "leite de coco");
+  assert.equal(termoPesquisa("Arroz glutinoso"), "arroz glutinoso");
+  assert.equal(termoPesquisa("Cebola picada"), "cebola");
+  assert.equal(termoPesquisa("Amido de milho, para engrossar"), "amido de milho");
+  const dados = { modo: "unidade", produtos: [{ loja: "aldi", lojaNome: "Aldi", nome: "Diospiro", relevancia: 2, unidade: "kg", precoUnidade: 1.99, preco: 1.99 }] };
+  const c = custoPesquisa({ q: 4, u: "un" }, dados);
+  assert.equal(c.produto, "Diospiro");
+  assert.equal(c.loja, "Aldi");
+  assert.equal(c.valor, 1.59);
+});
+
+test("relevância: a farinha de arroz glutinoso não é arroz glutinoso", async () => {
+  const { relevancia, palavras } = await import("../lib/supermercados/relevancia.js");
+  const t = palavras("arroz glutinoso");
+  assert.equal(relevancia("Farinha de arroz farmer glutinoso 400g", t, "alimentação/sabores-do-mundo/cozinha-asiática/arroz-farinha-e-massas"), 1);
+  assert.equal(relevancia("Arroz Glutinoso Erawan 1kg", t, "alimentação/arroz"), 2);
+  assert.equal(relevancia("Farinha de Arroz 500g", palavras("farinha de arroz"), ""), 2);
+});

@@ -4,6 +4,7 @@ import IngredientesReceita from "./IngredientesReceita";
 import { formatarTempo, rendimento } from "./lib/receitas/motor";
 import { primeiroLink } from "./lib/receitaVideo";
 import { evento } from "./lib/analytics";
+import { custoPesquisa, precisaPesquisa, termoPesquisa, totalReceita } from "./lib/receitaPrecosPesquisa";
 
 /*
  * Importar uma receita de um link (TikTok, Instagram, YouTube, site), de
@@ -211,9 +212,13 @@ function Resultado({ receita, origem, outra, topo }) {
     return t ? { ...i, key: t.para, nome: t.nomePara, compra: t.compraPara || null } : i;
   });
   const poupado = trocas.filter((t) => aplicadas.includes(t.de)).reduce((s, t) => s + t.poupa, 0);
-  const total = receita.custo?.total ? Math.max(0, receita.custo.total - poupado) : null;
+  const pesquisa = usePrecosPesquisa(receita.ingredientes);
+  const conta = totalReceita(receita.ingredientes, pesquisa.precos);
+  const cobertura = conta.comPreco / Math.max(1, conta.contados);
+  // Menos de metade com preço não é estimativa, é palpite (o mesmo critério do custoReceita).
+  const total = conta.total > 0 && cobertura >= 0.5 ? Math.max(0, conta.total - poupado) : null;
   const porPessoa = total ? total / receita.porcoes : null;
-  const cobertura = receita.custo ? receita.custo.comPreco / Math.max(1, receita.custo.contados) : 0;
+  const receitaCusto = { comPreco: conta.comPreco, contados: conta.contados };
 
   return (
     <article ref={topo} style={{ scrollMarginTop: 16 }}>
@@ -241,12 +246,12 @@ function Resultado({ receita, origem, outra, topo }) {
             ≈ {euros(porPessoa)} <span style={{ fontSize: 16, fontWeight: 500, opacity: 0.9 }}>por pessoa</span>
           </p>
           <p style={{ fontSize: 13, opacity: 0.85, marginTop: 4 }}>
-            ≈ {euros(total)} a receita toda{cobertura < 1 ? ` · ${receita.custo.comPreco} de ${receita.custo.contados} ingredientes com preço` : ""}
+            ≈ {euros(total)} a receita toda{cobertura < 1 ? ` · ${receitaCusto.comPreco} de ${receitaCusto.contados} ingredientes com preço` : ""}
           </p>
         </div>
       ) : (
         <p className="rounded-2xl" style={{ marginTop: 16, padding: "14px 16px", fontSize: 14, background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "var(--pj-text-muted)" }}>
-          Ainda não há preços suficientes para estimar o custo. Põe os ingredientes na lista e compara os supermercados.
+          {pesquisa.aProcurar ? "A procurar os preços nos supermercados…" : "Não encontrei preços para ingredientes suficientes. Põe-nos na lista e compara os supermercados."}
         </p>
       )}
 
@@ -272,6 +277,7 @@ function Resultado({ receita, origem, outra, topo }) {
       )}
 
       <IngredientesReceita key={aplicadas.join(",")} receita={{ id: "importada", porcoes: receita.porcoes, un: receita.un, ingredientes }} />
+      <PrecosEncontrados ingredientes={receita.ingredientes} pesquisa={pesquisa} />
 
       {receita.passos?.length > 0 && (
         <>
@@ -295,6 +301,73 @@ function Resultado({ receita, origem, outra, topo }) {
         <RotateCcw size={16} /> Importar outra receita
       </button>
     </article>
+  );
+}
+
+/*
+ * Os ingredientes sem preço no dicionário (dióspiro, arroz glutinoso…)
+ * procuram-se nos supermercados, como na lista de compras. Até 10, 4 de
+ * cada vez; a CDN guarda cada pesquisa 1 h.
+ */
+function usePrecosPesquisa(ingredientes) {
+  const [estado, setEstado] = useState({ precos: {}, semMatch: [], aProcurar: false });
+  const chave = ingredientes.map((i) => i.key).join("|");
+  useEffect(() => {
+    const faltam = ingredientes.filter(precisaPesquisa).slice(0, 10);
+    if (!faltam.length) return;
+    let vivo = true;
+    setEstado({ precos: {}, semMatch: [], aProcurar: true });
+    (async () => {
+      const precos = {};
+      const semMatch = [];
+      for (let i = 0; i < faltam.length; i += 4) {
+        await Promise.all(faltam.slice(i, i + 4).map(async (ing) => {
+          const q = termoPesquisa(ing.compra || ing.nome);
+          let c = null;
+          try {
+            if (q.length >= 2) {
+              const r = await fetch(`/api/precos-supermercado?q=${encodeURIComponent(q)}`);
+              if (r.ok) c = custoPesquisa(ing, await r.json());
+            }
+          } catch {}
+          if (c) precos[ing.key] = { ...c, pesquisa: q };
+          else semMatch.push(ing.nome);
+        }));
+        if (vivo) setEstado({ precos: { ...precos }, semMatch: [...semMatch], aProcurar: i + 4 < faltam.length });
+      }
+      if (vivo) setEstado({ precos, semMatch, aProcurar: false });
+    })();
+    return () => { vivo = false; };
+  }, [chave]); // eslint-disable-line react-hooks/exhaustive-deps
+  return estado;
+}
+
+/* De onde vem cada preço da pesquisa: o produto que existe na prateleira. */
+function PrecosEncontrados({ ingredientes, pesquisa }) {
+  const achados = ingredientes.filter((i) => pesquisa.precos[i.key]);
+  if (!achados.length && !pesquisa.semMatch.length) return null;
+  const porUnidade = (c) => c.precoUnidade && c.unidade ? `${euros(c.precoUnidade)}/${c.unidade === "l" ? "L" : c.unidade}` : c.preco ? euros(c.preco) : "";
+  return (
+    <section style={{ marginTop: 14, padding: "12px 14px", borderRadius: 14, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+      <p style={{ fontSize: 13, fontWeight: 600 }}>Nos supermercados</p>
+      <ul style={{ marginTop: 6, display: "grid", gap: 6 }}>
+        {achados.map((i) => {
+          const c = pesquisa.precos[i.key];
+          return (
+            <li key={i.key} style={{ fontSize: 13, lineHeight: 1.4 }}>
+              <span style={{ fontWeight: 600 }}>{i.nome}</span>
+              <span style={{ color: "var(--pj-text-muted)" }}> → {c.produto || c.pesquisa}{c.loja ? ` · ${c.loja}` : ""}{porUnidade(c) ? ` · ${porUnidade(c)}` : ""}</span>
+              <span style={{ float: "right", fontWeight: 600 }}>≈ {euros(c.valor)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {pesquisa.semMatch.length > 0 && (
+        <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 8 }}>
+          Sem produto igual à venda online: {pesquisa.semMatch.join(", ")}. Não entra no total.
+        </p>
+      )}
+    </section>
   );
 }
 
