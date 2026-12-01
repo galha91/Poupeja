@@ -45,7 +45,11 @@ export default function ImportarReceita({ partilhado = "" }) {
   const camara = useRef(null);
   const topo = useRef(null);
 
-  useEffect(() => { setGuardadas(lerGuardadas()); }, []);
+  const [iPhone, setIPhone] = useState(false);
+  useEffect(() => {
+    setGuardadas(lerGuardadas());
+    setIPhone(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+  }, []);
 
   // Veio de "Partilhar → PoupeJá": começa logo.
   useEffect(() => {
@@ -65,6 +69,7 @@ export default function ImportarReceita({ partilhado = "" }) {
   async function importar(corpo, como) {
     setErro(null);
     setEstado("a-ler");
+    evento("receita_importar_tentativa", { como });
     try {
       const r = await fetch("/api/receita-video", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
       const dados = await r.json().catch(() => ({}));
@@ -184,7 +189,9 @@ export default function ImportarReceita({ partilhado = "" }) {
 
       <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 12, lineHeight: 1.5 }}>
         {modo === "link"
-          ? "Funciona com links do TikTok, do Instagram, do YouTube e de sites de receitas. No Android, também podes carregar em Partilhar no vídeo e escolher o PoupeJá."
+          ? (iPhone
+            ? "No iPhone: no vídeo, toca em Partilhar → Copiar link e volta aqui; o botão Colar põe o link no campo. Funciona com TikTok, Instagram, YouTube e sites de receitas."
+            : "Funciona com links do TikTok, do Instagram, do YouTube e de sites de receitas. No Android, também podes carregar em Partilhar no vídeo e escolher o PoupeJá.")
           : modo === "texto" ? "Funciona com a descrição de um Reel, de um vídeo do YouTube ou com uma receita de um blog."
           : "A fotografia é lida e não fica guardada. De um vídeo, o link dá a receita mais certa: no vídeo, Partilhar → Copiar link."}
       </p>
@@ -192,6 +199,7 @@ export default function ImportarReceita({ partilhado = "" }) {
       {guardadas.length > 0 && (
         <section style={{ marginTop: 26 }}>
           <h2 style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--pj-text-faint)", marginBottom: 8 }}>As tuas receitas importadas</h2>
+          <p style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: -4, marginBottom: 8 }}>Ficam guardadas só neste telemóvel, sem conta. Põe na lista as que queres fazer.</p>
           <div className="rounded-2xl overflow-hidden" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
             {guardadas.map((g, i) => (
               <button key={i} type="button" onClick={() => { setResultado({ receita: g.receita, origem: g.origem }); setEstado("feito"); }}
@@ -227,7 +235,18 @@ function Resultado({ receita, origem, outra, topo }) {
   // Menos de metade com preço não é estimativa, é palpite (o mesmo critério do custoReceita).
   const total = conta.total > 0 && cobertura >= 0.5 ? Math.max(0, conta.total - poupado) : null;
   const porPessoa = total ? total / receita.porcoes : null;
+  // Entre 50 % e 80 % com preço, um número só seria barato demais: mostra-se
+  // um intervalo, do que se sabe até ao que daria com os que faltam ao mesmo ritmo.
+  const certo = cobertura >= 0.8;
+  const ate = porPessoa && !certo ? porPessoa * (conta.contados / Math.max(1, conta.comPreco)) : null;
+  const daDespensa = receita.ingredientes.filter((i) => i.despensa).map((i) => i.nome.toLowerCase());
   const receitaCusto = { comPreco: conta.comPreco, contados: conta.contados };
+  const viuPreco = useRef(false);
+  useEffect(() => {
+    if (viuPreco.current || pesquisa.aProcurar) return;
+    viuPreco.current = true;
+    evento("receita_preco", { cobertura: !porPessoa ? "sem" : certo ? "80+" : "50-80" });
+  }, [pesquisa.aProcurar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <article ref={topo} style={{ scrollMarginTop: 16 }}>
@@ -251,12 +270,18 @@ function Resultado({ receita, origem, outra, topo }) {
       {porPessoa ? (
         <div className="rounded-2xl" style={{ marginTop: 16, padding: "18px 20px", background: "var(--pj-brand)", color: "#fff" }}>
           <p style={{ fontSize: 13, opacity: 0.85 }}>Com os preços de hoje</p>
-          <p className="font-display tabular-nums" style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.1, marginTop: 2 }}>
-            ≈ {euros(porPessoa)} <span style={{ fontSize: 16, fontWeight: 500, opacity: 0.9 }}>por pessoa</span>
+          <p className="font-display tabular-nums" style={{ fontSize: certo ? 34 : 28, fontWeight: 700, lineHeight: 1.1, marginTop: 2 }}>
+            {certo ? <>≈ {euros(porPessoa)}</> : <>{euros(porPessoa)} a {euros(ate)}</>} <span style={{ fontSize: 16, fontWeight: 500, opacity: 0.9 }}>por pessoa</span>
           </p>
           <p style={{ fontSize: 13, opacity: 0.85, marginTop: 4 }}>
-            ≈ {euros(total)} a receita toda{cobertura < 1 ? ` · ${receitaCusto.comPreco} de ${receitaCusto.contados} ingredientes com preço` : ""}
+            {certo ? `≈ ${euros(total)} a receita toda` : `faltam os preços de ${receitaCusto.contados - receitaCusto.comPreco} ingredientes`}
+            {certo && cobertura < 1 ? ` · ${receitaCusto.comPreco} de ${receitaCusto.contados} ingredientes com preço` : ""}
           </p>
+          {daDespensa.length > 0 && (
+            <p style={{ fontSize: 12.5, opacity: 0.8, marginTop: 6 }}>
+              Sem contar com o que quase todos têm em casa: {daDespensa.slice(0, 3).join(", ")}{daDespensa.length > 3 ? "…" : ""}.
+            </p>
+          )}
         </div>
       ) : (
         <p className="rounded-2xl" style={{ marginTop: 16, padding: "14px 16px", fontSize: 14, background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "var(--pj-text-muted)" }}>
@@ -264,9 +289,18 @@ function Resultado({ receita, origem, outra, topo }) {
         </p>
       )}
 
+      <PrecosEncontrados ingredientes={receita.ingredientes} pesquisa={pesquisa} porcoes={receita.porcoes} />
       {trocas.length > 0 && (
         <section className="rounded-2xl" style={{ marginTop: 14, padding: "16px 18px", background: "var(--pj-accent-wash)", border: "1px solid var(--pj-border)" }}>
-          <h3 className="flex items-center" style={{ gap: 8, fontSize: 15.5, fontWeight: 700, color: "var(--pj-accent)" }}><PiggyBank size={18} /> Versão mais barata</h3>
+          <div className="flex items-center justify-between" style={{ gap: 10 }}>
+            <h3 className="flex items-center" style={{ gap: 8, fontSize: 15.5, fontWeight: 700, color: "var(--pj-accent)" }}><PiggyBank size={18} /> Versão mais barata</h3>
+            {trocas.length > 1 && aplicadas.length < trocas.length && (
+              <button type="button" onClick={() => { setAplicadas(trocas.map((t) => t.de)); evento("receita_troca", { todas: "sim" }); }}
+                className="pj-tap rounded-xl" style={{ flexShrink: 0, whiteSpace: "nowrap", minHeight: 34, padding: "0 12px", fontSize: 13, fontWeight: 700, border: 0, background: "var(--pj-accent)", color: "#fff" }}>
+                Poupar {euros(trocas.reduce((s, t) => s + t.poupa, 0))}
+              </button>
+            )}
+          </div>
           {trocas.map((t) => {
             const on = aplicadas.includes(t.de);
             return (
@@ -275,7 +309,7 @@ function Resultado({ receita, origem, outra, topo }) {
                   {t.nomeDe} → <strong>{t.nomePara}</strong>
                   <span className="block tabular-nums" style={{ fontSize: 12.5, color: "var(--pj-text-muted)" }}>poupas ≈ {euros(t.poupa)}</span>
                 </span>
-                <button type="button" aria-pressed={on} onClick={() => setAplicadas((a) => (on ? a.filter((x) => x !== t.de) : [...a, t.de]))}
+                <button type="button" aria-pressed={on} onClick={() => { setAplicadas((a) => (on ? a.filter((x) => x !== t.de) : [...a, t.de])); if (!on) evento("receita_troca", { todas: "nao" }); }}
                   className="pj-tap rounded-xl" style={{ flexShrink: 0, minHeight: 38, padding: "0 14px", fontSize: 13.5, fontWeight: 600, border: on ? 0 : "1px solid var(--pj-border)", background: on ? "var(--pj-accent)" : "var(--pj-card)", color: on ? "#fff" : "var(--pj-text)" }}>
                   {on ? "Trocado" : "Trocar"}
                 </button>
@@ -286,7 +320,6 @@ function Resultado({ receita, origem, outra, topo }) {
       )}
 
       <IngredientesReceita key={aplicadas.join(",")} receita={{ id: "importada", porcoes: receita.porcoes, un: receita.un, ingredientes }} />
-      <PrecosEncontrados ingredientes={receita.ingredientes} pesquisa={pesquisa} />
 
       {receita.passos?.length > 0 && (
         <>
@@ -335,7 +368,7 @@ function usePrecosPesquisa(ingredientes) {
           let c = null;
           try {
             if (q.length >= 2) {
-              const r = await fetch(`/api/precos-supermercado?q=${encodeURIComponent(q)}`);
+              const r = await fetch(`/api/preco-ingrediente?q=${encodeURIComponent(q)}`);
               if (r.ok) c = custoPesquisa(ing, await r.json());
             }
           } catch {}
@@ -352,13 +385,16 @@ function usePrecosPesquisa(ingredientes) {
 }
 
 /* De onde vem cada preço da pesquisa: o produto que existe na prateleira. */
-function PrecosEncontrados({ ingredientes, pesquisa }) {
+function PrecosEncontrados({ ingredientes, pesquisa, porcoes }) {
   const achados = ingredientes.filter((i) => pesquisa.precos[i.key]);
   if (!achados.length && !pesquisa.semMatch.length) return null;
   const porUnidade = (c) => c.precoUnidade && c.unidade ? `${euros(c.precoUnidade)}/${c.unidade === "l" ? "L" : c.unidade}` : c.preco ? euros(c.preco) : "";
   return (
-    <section style={{ marginTop: 14, padding: "12px 14px", borderRadius: 14, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-      <p style={{ fontSize: 13, fontWeight: 600 }}>Nos supermercados</p>
+    <details style={{ marginTop: 10, padding: "10px 14px", borderRadius: 14, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+      <summary className="pj-tap" style={{ fontSize: 13.5, fontWeight: 600, cursor: "pointer", color: "var(--pj-brand-ink)" }}>
+        De onde vêm os preços{achados.length ? ` (${achados.length} nos supermercados)` : ""}
+      </summary>
+      <p style={{ fontSize: 12, color: "var(--pj-text-muted)", marginTop: 6 }}>O mais barato de hoje para cada ingrediente, para {porcoes} {porcoes === 1 ? "pessoa" : "pessoas"}. Os restantes vêm dos preços das receitas do PoupeJá.</p>
       <ul style={{ marginTop: 6, display: "grid", gap: 6 }}>
         {achados.map((i) => {
           const c = pesquisa.precos[i.key];
@@ -376,7 +412,7 @@ function PrecosEncontrados({ ingredientes, pesquisa }) {
           Sem produto igual à venda online: {pesquisa.semMatch.join(", ")}. Não entra no total.
         </p>
       )}
-    </section>
+    </details>
   );
 }
 

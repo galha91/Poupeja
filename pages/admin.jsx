@@ -1359,6 +1359,23 @@ function Qualidade({ cresc }) {
   const comDados = m?.vitais?.some(v => v.n > 0);
   return (
     <div className="space-y-4">
+      <Grupo Icone={Timer} titulo="Importar receitas" nota="Quantas importações deram receita, por origem. As páginas do TikTok e do Instagram mudam sem aviso: uma taxa a cair é o sinal de que partiu.">
+        {!cresc.importacoes ? <EmRecolha>Precisa da migração receitas_importacoes (supabase/setup.sql).</EmRecolha> : !cresc.importacoes.length ? <EmRecolha>Ainda sem importações registadas neste período.</EmRecolha> : (
+          <Painel titulo="Taxa de sucesso" csv={() => [["Origem", "Tentativas", "Com receita", "Taxa", "Tempo médio (ms)"], ...cresc.importacoes.map(f => [f.fonte, f.total, f.ok, f.taxa == null ? "" : Math.round(f.taxa * 100) + "%", f.msMedio ?? ""])]} nomeCsv="importar-receitas">
+            <ul className="divide-y divide-slate-100">
+              {cresc.importacoes.map(f => (
+                <li key={f.fonte} className="py-2.5 first:pt-0 last:pb-0 flex items-center gap-3">
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${f.total >= 10 && f.taxa < 0.6 ? "bg-[color:var(--pj-danger)]" : f.taxa < 0.8 ? "bg-[#c8a26a]" : "bg-emerald-500"}`} />
+                  <p className="text-sm font-semibold text-slate-800 flex-1 capitalize">{f.fonte}</p>
+                  <span className="text-xs text-slate-500 tabular-nums text-right">
+                    {Math.round((f.taxa || 0) * 100)}% · {f.ok} de {f.total}{f.msMedio != null && <> · {(f.msMedio / 1000).toLocaleString("pt-PT", { maximumFractionDigits: 1 })} s</>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Painel>
+        )}
+      </Grupo>
       <Grupo Icone={Timer} titulo="Tarefas automáticas" nota="O que corre sozinho todos os dias: preços, emails, notificações. Vermelho = falhou; âmbar = não correu quando devia.">
         {!cresc.tarefas ? <EmRecolha>Precisa da migração tarefas_feedback.</EmRecolha> : (
           <Painel titulo="Última execução" csv={() => [["Tarefa", "Horário", "Última", "Estado", "Duração (ms)", "Falhas seguidas", "Resumo / erro"], ...cresc.tarefas.map(t => [NOMES_TAREFA[t.nome] || t.nome, t.horario, t.ultima_em || "", !t.registada ? "sem registo" : t.ok ? "ok" : "falhou", t.duracao_ms ?? "", t.falhas_seguidas ?? "", t.erro || t.resumo || ""])]} nomeCsv="tarefas">

@@ -7,6 +7,7 @@ import { garantirWebhook } from "../../lib/resendWebhook";
 import { trafegoProprio, metricas, retencao, emails, saude, lerMetas, DIA } from "../../lib/adminDados";
 import { comRegisto } from "../../lib/cronRegisto";
 import { avaliarConsumo } from "../../lib/consumoSupabase";
+import { resumirImportacoes, origensEmFalha } from "../../lib/receitasImportacoes";
 
 /*
  * Resumo do /admin por email (Vercel Cron, todos os dias de manhã).
@@ -111,6 +112,14 @@ async function handler(req, res) {
     const desde = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
     const { data } = await admin.from("consumo_supabase").select("dia, tabela, bytes").gte("dia", desde);
     alertas.push(...avaliarConsumo(data, ontem));
+  } catch (_) {}
+  // Importar receitas: uma origem (TikTok, Instagram…) que deixou de dar receita.
+  try {
+    const ontem = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    const { data } = await admin.from("receitas_importacoes").select("fonte, resultado, total, ms_total").eq("dia", ontem);
+    for (const f of origensEmFalha(resumirImportacoes(data))) {
+      alertas.push(`Importar receitas do ${f.fonte}: só ${f.ok} de ${f.total} deram receita ontem (${Math.round(f.taxa * 100)}%). A página pode ter mudado.`);
+    }
   } catch (_) {}
   await garantirWebhook(admin).catch(() => null); // estatísticas dos emails (uma vez)
 
