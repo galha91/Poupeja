@@ -263,3 +263,13 @@ test("compactarPesquisa: o melhor de cada loja, só comida, ~1 KB", async () => 
   assert.ok(JSON.stringify(c).length < 400);
   assert.equal(custoPesquisa({ q: 100, u: "g" }, c, "2026-12-01").valor, 0.31);
 });
+
+test("instagram: a capa do reel quando o vídeo não vem", async () => {
+  const { dadosEmbedInstagram, dadosMetaInstagram } = await import("../lib/receitaVideo.js");
+  const embed = '<div class="Caption"><a class="CaptionUsername">cozinharcomestilo_</a> SOBREMESA COM 2 INGREDIENTES<div class="CaptionComments"></div></div><img class="EmbeddedMediaImage" alt="" src="https://scontent-lis1-1.cdninstagram.com/v/t51/123.jpg?a=1&amp;b=2" />';
+  const d = dadosEmbedInstagram(embed);
+  assert.equal(d.video, null);
+  assert.equal(d.capa, "https://scontent-lis1-1.cdninstagram.com/v/t51/123.jpg?a=1&b=2");
+  const m = dadosMetaInstagram('<meta property="og:image" content="https://evil.example.com/x.jpg" /><meta property="og:description" content="5 likes - x on October 20, 2026: &quot;Receita&quot;" />');
+  assert.equal(m?.capa ?? null, null);
+});

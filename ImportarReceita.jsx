@@ -81,7 +81,7 @@ export default function ImportarReceita({ partilhado = "" }) {
         evento("receita_importar_erro", { como });
         return;
       }
-      setResultado({ receita: dados.receita, origem: dados.origem || null });
+      setResultado({ receita: dados.receita, origem: dados.origem || null, aviso: dados.aviso || null });
       setGuardadas(guardar({ receita: dados.receita, origem: dados.origem || null, em: Date.now() }));
       setEstado("feito");
       evento("receita_importada", { como, fonte: dados.origem?.fonte || "texto", custo: dados.receita.custo ? "sim" : "nao" });
@@ -221,7 +221,7 @@ export default function ImportarReceita({ partilhado = "" }) {
   );
 }
 
-function Resultado({ receita, origem, outra, topo }) {
+function Resultado({ receita, origem, aviso, outra, topo }) {
   const [aplicadas, setAplicadas] = useState([]); // chaves "de" das trocas aplicadas
   const trocas = receita.trocas || [];
   const ingredientes = receita.ingredientes.map((i) => {
@@ -262,6 +262,9 @@ function Resultado({ receita, origem, outra, topo }) {
         </p>
       )}
 
+      {aviso && (
+        <p className="rounded-xl" style={{ marginTop: 12, padding: "10px 14px", fontSize: 13.5, lineHeight: 1.45, background: "var(--pj-warn-wash)", border: "1px solid var(--pj-warn-border)", color: "var(--pj-warn)" }}>{aviso}</p>
+      )}
       <div className="flex flex-wrap" style={{ gap: 8, marginTop: 14 }}>
         {receita.tempoMin && <Chip><Clock size={13} /> {formatarTempo(receita.tempoMin)}</Chip>}
         <Chip><Users size={13} /> {rendimento(receita.porcoes, receita.un)}</Chip>
@@ -274,7 +277,7 @@ function Resultado({ receita, origem, outra, topo }) {
             {certo ? <>≈ {euros(porPessoa)}</> : <>{euros(porPessoa)} a {euros(ate)}</>} <span style={{ fontSize: 16, fontWeight: 500, opacity: 0.9 }}>por pessoa</span>
           </p>
           <p style={{ fontSize: 13, opacity: 0.85, marginTop: 4 }}>
-            {certo ? `≈ ${euros(total)} a receita toda` : `faltam os preços de ${receitaCusto.contados - receitaCusto.comPreco} ingredientes`}
+            {certo ? `≈ ${euros(total)} a receita toda` : (receitaCusto.contados - receitaCusto.comPreco === 1 ? "falta o preço de 1 ingrediente" : `faltam os preços de ${receitaCusto.contados - receitaCusto.comPreco} ingredientes`)}
             {certo && cobertura < 1 ? ` · ${receitaCusto.comPreco} de ${receitaCusto.contados} ingredientes com preço` : ""}
           </p>
           {daDespensa.length > 0 && (

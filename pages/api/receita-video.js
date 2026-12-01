@@ -306,7 +306,7 @@ async function deInstagram(codigo) {
     const ph = p?.ok ? (await lerAte(p, MAX_PAGINA).catch(() => Buffer.alloc(0))).toString("utf8") : "";
     const meta = dadosMetaInstagram(ph);
     console.warn("receita-video: instagram meta", p?.status ?? "falhou", ph.length, `legenda ${meta?.legenda?.length || 0}`, meta?.video ? "vídeo" : "sem vídeo");
-    if (meta) dados = { legenda: dados?.legenda || meta.legenda, autor: dados?.autor || meta.autor, autorUrl: dados?.autorUrl || meta.autorUrl, video: dados?.video || meta.video };
+    if (meta) dados = { legenda: dados?.legenda || meta.legenda, autor: dados?.autor || meta.autor, autorUrl: dados?.autorUrl || meta.autorUrl, video: dados?.video || meta.video, capa: dados?.capa || meta.capa };
   }
   const origem = { link, autor: dados?.autor || "", autorUrl: dados?.autorUrl || null, fonte: "instagram" };
   if (dados?.video && process.env.GEMINI_API_KEY) {
@@ -317,7 +317,19 @@ async function deInstagram(codigo) {
     }
   }
   const receita = dados?.legenda ? await pedirReceita(promptReceita(dados.legenda)) : null;
-  return receita ? { receita, origem } : { erro: "Não consegui ler esta publicação do Instagram. Tira uma captura de ecrã da receita e escolhe-a aqui.", pedirFoto: true };
+  if (receita) return { receita, origem };
+  // Sem vídeo e a legenda não traz a receita («2 ingredientes, vê o vídeo»): a capa mostra o prato.
+  if (dados?.capa && process.env.GEMINI_API_KEY) {
+    const bytes = await descarregar(dados.capa, { ...UA, referer: "https://www.instagram.com/" }, 4 * 1024 * 1024, 8000);
+    console.warn("receita-video: instagram capa", bytes?.length || 0);
+    if (bytes?.length > 1000) {
+      const texto = await chamarGemini([{ inline_data: { mime_type: tipoImagem(bytes), data: bytes.toString("base64") } }, { text: promptReceita(dados.legenda || "", "capa") }]);
+      const daCapa = texto ? limparReceita(jsonDaResposta(texto)) : null;
+      registarReceita("gemini capa", daCapa);
+      if (daCapa) return { receita: daCapa, origem, aviso: "O Instagram não deixou ver o vídeo: a receita foi reconstruída a partir da capa e da descrição. Confirma as quantidades no vídeo." };
+    }
+  }
+  return { erro: "Não consegui ler esta publicação do Instagram. Tira uma captura de ecrã da receita e escolhe-a aqui.", pedirFoto: true };
 }
 
 async function deSite(link) {
@@ -391,7 +403,7 @@ async function tratar(req, res) {
       resultado = receita ? { receita, origem: null } : { erro: "Não encontrei uma receita neste texto." };
     }
     if (!resultado.receita) return res.status(200).json(resultado);
-    const corpo = { receita: await comPrecos(resultado.receita), origem: resultado.origem };
+    const corpo = { receita: await comPrecos(resultado.receita), origem: resultado.origem, ...(resultado.aviso ? { aviso: resultado.aviso } : {}) };
     if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
     cache.set(chave, { ate: Date.now() + CACHE_MS, corpo });
     return res.status(200).json(corpo);
