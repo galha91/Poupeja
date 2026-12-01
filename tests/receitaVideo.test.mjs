@@ -187,3 +187,18 @@ test("importar receita: JSON com frações e intervalos ainda se lê", async () 
   const j = jsonDaResposta('Aqui: {"receita":true,"ingredientes":[{"key":"acucar","q":1/4},{"key":null,"nome":"Dióspiros","q":3-4,"u":"un"},{"key":"arroz","q":1 1/2},{"key":"leite","q":2,5},],}');
   assert.deepEqual(j.ingredientes.map((i) => i.q), [0.25, 4, 1.5, 2.5]);
 });
+
+test("importar receita: preço dos ingredientes fora do dicionário pela pesquisa", async () => {
+  const { custoPesquisa, totalReceita, precisaPesquisa } = await import("../lib/receitaPrecosPesquisa.js");
+  const prod = (loja, precoUnidade, unidade, preco = precoUnidade) => ({ loja, lojaNome: loja, relevancia: 2, unidade, precoUnidade, preco });
+  const kg = { modo: "unidade", produtos: [prod("Auchan", 2.38, "kg"), prod("Continente", 2.99, "kg")] };
+  assert.deepEqual(custoPesquisa({ q: 500, u: "g" }, kg), { valor: 1.19, loja: "Auchan" });
+  assert.deepEqual(custoPesquisa({ q: 2, u: "c. sopa" }, kg), { valor: 0.07, loja: "Auchan" });
+  const lata = { modo: "embalagem", produtos: [prod("Pingo Doce", 0, "un", 1.49), prod("Lidl", 0, "un", 1.19)] };
+  assert.equal(custoPesquisa({ q: 1, u: "lata" }, lata).valor, 1.19);
+  assert.equal(custoPesquisa({ q: 1, u: "q.b." }, kg), null);
+  assert.equal(custoPesquisa({ q: 2, u: "un" }, kg).valor, 0.95); // 2 un ≈ 400 g ao preço do kg
+  const ings = [{ key: "a", q: 1, u: "un", custo: 2 }, { key: "b", q: 500, u: "g" }, { key: "c", q: 0, u: "q.b." }, { key: "d", q: 1, u: "un", despensa: true }];
+  assert.deepEqual(ings.filter(precisaPesquisa).map((i) => i.key), ["b"]);
+  assert.deepEqual(totalReceita(ings, { b: { valor: 1.19 } }), { total: 3.19, comPreco: 2, contados: 2 });
+});
