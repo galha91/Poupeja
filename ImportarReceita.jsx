@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link2, Type, Camera, ClipboardPaste, Sparkles, Clock, Users, ArrowRight, ExternalLink, RotateCcw, PiggyBank, Check, Loader2 } from "lucide-react";
+import { Link2, Type, Camera, Image as ImageIcon, ClipboardPaste, Sparkles, Clock, Users, ArrowRight, ExternalLink, RotateCcw, PiggyBank, Check, Loader2 } from "lucide-react";
 import IngredientesReceita from "./IngredientesReceita";
 import { formatarTempo, rendimento } from "./lib/receitas/motor";
 import { primeiroLink } from "./lib/receitaVideo";
@@ -42,6 +42,7 @@ export default function ImportarReceita({ partilhado = "" }) {
   const [resultado, setResultado] = useState(null); // { receita, origem }
   const [guardadas, setGuardadas] = useState([]);
   const ficheiro = useRef(null);
+  const camara = useRef(null);
   const topo = useRef(null);
 
   useEffect(() => { setGuardadas(lerGuardadas()); }, []);
@@ -128,12 +129,20 @@ export default function ImportarReceita({ partilhado = "" }) {
 
       {modo === "foto" ? (
         <div style={{ marginTop: 14 }}>
-          <input ref={ficheiro} type="file" accept="image/*" capture="environment" onChange={escolherFoto} hidden />
+          {/* Dois inputs: com «capture» o iPhone só abre a câmara, sem a galeria
+              (e as capturas de ecrã do TikTok/Instagram estão na galeria). */}
+          <input ref={ficheiro} type="file" accept="image/*" onChange={escolherFoto} hidden />
+          <input ref={camara} type="file" accept="image/*" capture="environment" onChange={escolherFoto} hidden />
           <button type="button" disabled={a_ler} onClick={() => ficheiro.current?.click()} className="pj-tap press w-full flex flex-col items-center justify-center rounded-2xl"
             style={{ minHeight: 150, gap: 8, background: "var(--pj-card)", border: "2px dashed var(--pj-border)", color: "var(--pj-text)" }}>
-            <Camera size={30} color="var(--pj-brand-ink)" />
-            <span style={{ fontSize: 15.5, fontWeight: 600 }}>Fotografar ou escolher imagem</span>
-            <span style={{ fontSize: 13, color: "var(--pj-text-muted)" }}>Um livro de receitas, uma revista, um caderno ou uma captura de ecrã</span>
+            <ImageIcon size={30} color="var(--pj-brand-ink)" />
+            <span style={{ fontSize: 15.5, fontWeight: 600 }}>Escolher da galeria</span>
+            <span style={{ fontSize: 13, color: "var(--pj-text-muted)" }}>Uma captura de ecrã do vídeo ou da descrição</span>
+          </button>
+          <button type="button" disabled={a_ler} onClick={() => camara.current?.click()} className="pj-tap press w-full flex items-center justify-center rounded-2xl"
+            style={{ minHeight: 50, gap: 8, marginTop: 10, background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "var(--pj-text)", fontSize: 15, fontWeight: 600 }}>
+            <Camera size={18} color="var(--pj-brand-ink)" /> Tirar fotografia
+            <span style={{ fontSize: 13, fontWeight: 400, color: "var(--pj-text-muted)" }}>· livro, revista, caderno</span>
           </button>
         </div>
       ) : (
@@ -177,7 +186,7 @@ export default function ImportarReceita({ partilhado = "" }) {
         {modo === "link"
           ? "Funciona com links do TikTok, do Instagram, do YouTube e de sites de receitas. No Android, também podes carregar em Partilhar no vídeo e escolher o PoupeJá."
           : modo === "texto" ? "Funciona com a descrição de um Reel, de um vídeo do YouTube ou com uma receita de um blog."
-          : "A fotografia é lida e não fica guardada."}
+          : "A fotografia é lida e não fica guardada. De um vídeo, o link dá a receita mais certa: no vídeo, Partilhar → Copiar link."}
       </p>
 
       {guardadas.length > 0 && (
