@@ -4,7 +4,7 @@ import IngredientesReceita from "./IngredientesReceita";
 import { formatarTempo, rendimento } from "./lib/receitas/motor";
 import { primeiroLink } from "./lib/receitaVideo";
 import { evento } from "./lib/analytics";
-import { custoPesquisa, precisaPesquisa, totalReceita } from "./lib/receitaPrecosPesquisa";
+import { custoPesquisa, precisaPesquisa, termoPesquisa, totalReceita } from "./lib/receitaPrecosPesquisa";
 
 /*
  * Importar uma receita de um link (TikTok, Instagram, YouTube, site), de
@@ -277,6 +277,7 @@ function Resultado({ receita, origem, outra, topo }) {
       )}
 
       <IngredientesReceita key={aplicadas.join(",")} receita={{ id: "importada", porcoes: receita.porcoes, un: receita.un, ingredientes }} />
+      <PrecosEncontrados ingredientes={receita.ingredientes} pesquisa={pesquisa} />
 
       {receita.passos?.length > 0 && (
         <>
@@ -309,32 +310,65 @@ function Resultado({ receita, origem, outra, topo }) {
  * cada vez; a CDN guarda cada pesquisa 1 h.
  */
 function usePrecosPesquisa(ingredientes) {
-  const [estado, setEstado] = useState({ precos: {}, aProcurar: false });
+  const [estado, setEstado] = useState({ precos: {}, semMatch: [], aProcurar: false });
   const chave = ingredientes.map((i) => i.key).join("|");
   useEffect(() => {
     const faltam = ingredientes.filter(precisaPesquisa).slice(0, 10);
     if (!faltam.length) return;
     let vivo = true;
-    setEstado({ precos: {}, aProcurar: true });
+    setEstado({ precos: {}, semMatch: [], aProcurar: true });
     (async () => {
       const precos = {};
+      const semMatch = [];
       for (let i = 0; i < faltam.length; i += 4) {
         await Promise.all(faltam.slice(i, i + 4).map(async (ing) => {
+          const q = termoPesquisa(ing.compra || ing.nome);
+          let c = null;
           try {
-            const q = String(ing.compra || ing.nome).toLowerCase().replace(/\s+/g, " ").trim().slice(0, 60);
-            const r = await fetch(`/api/precos-supermercado?q=${encodeURIComponent(q)}`);
-            if (!r.ok) return;
-            const c = custoPesquisa(ing, await r.json());
-            if (c) precos[ing.key] = c;
+            if (q.length >= 2) {
+              const r = await fetch(`/api/precos-supermercado?q=${encodeURIComponent(q)}`);
+              if (r.ok) c = custoPesquisa(ing, await r.json());
+            }
           } catch {}
+          if (c) precos[ing.key] = { ...c, pesquisa: q };
+          else semMatch.push(ing.nome);
         }));
-        if (vivo) setEstado({ precos: { ...precos }, aProcurar: i + 4 < faltam.length });
+        if (vivo) setEstado({ precos: { ...precos }, semMatch: [...semMatch], aProcurar: i + 4 < faltam.length });
       }
-      if (vivo) setEstado({ precos, aProcurar: false });
+      if (vivo) setEstado({ precos, semMatch, aProcurar: false });
     })();
     return () => { vivo = false; };
   }, [chave]); // eslint-disable-line react-hooks/exhaustive-deps
   return estado;
+}
+
+/* De onde vem cada preço da pesquisa: o produto que existe na prateleira. */
+function PrecosEncontrados({ ingredientes, pesquisa }) {
+  const achados = ingredientes.filter((i) => pesquisa.precos[i.key]);
+  if (!achados.length && !pesquisa.semMatch.length) return null;
+  const porUnidade = (c) => c.precoUnidade && c.unidade ? `${euros(c.precoUnidade)}/${c.unidade === "l" ? "L" : c.unidade}` : c.preco ? euros(c.preco) : "";
+  return (
+    <section style={{ marginTop: 14, padding: "12px 14px", borderRadius: 14, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+      <p style={{ fontSize: 13, fontWeight: 600 }}>Nos supermercados</p>
+      <ul style={{ marginTop: 6, display: "grid", gap: 6 }}>
+        {achados.map((i) => {
+          const c = pesquisa.precos[i.key];
+          return (
+            <li key={i.key} style={{ fontSize: 13, lineHeight: 1.4 }}>
+              <span style={{ fontWeight: 600 }}>{i.nome}</span>
+              <span style={{ color: "var(--pj-text-muted)" }}> → {c.produto || c.pesquisa}{c.loja ? ` · ${c.loja}` : ""}{porUnidade(c) ? ` · ${porUnidade(c)}` : ""}</span>
+              <span style={{ float: "right", fontWeight: 600 }}>≈ {euros(c.valor)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {pesquisa.semMatch.length > 0 && (
+        <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 8 }}>
+          Sem produto igual à venda online: {pesquisa.semMatch.join(", ")}. Não entra no total.
+        </p>
+      )}
+    </section>
+  );
 }
 
 function Chip({ children }) {
