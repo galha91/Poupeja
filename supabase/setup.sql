@@ -826,3 +826,36 @@ create table if not exists public.envios_email (
 );
 alter table public.envios_email enable row level security;
 revoke all on table public.envios_email from anon, authenticated;
+
+-- ── Importar receitas (2026-12-01) ─────────────────────────────────────────
+-- Taxa de sucesso por origem (TikTok, Instagram, YouTube, site, foto, texto)
+-- para o /admin e o aviso do cron-resumo-admin: uma linha por dia/origem/resultado.
+create table if not exists public.receitas_importacoes (
+  dia        date    not null,
+  fonte      text    not null,
+  resultado  text    not null,
+  total      integer not null default 0,
+  ms_total   bigint  not null default 0,
+  primary key (dia, fonte, resultado)
+);
+alter table public.receitas_importacoes enable row level security;
+create or replace function public.registar_importacao(p_fonte text, p_resultado text, p_ms integer)
+returns void language sql security definer set search_path = public as $$
+  insert into public.receitas_importacoes (dia, fonte, resultado, total, ms_total)
+  values ((now() at time zone 'Europe/Lisbon')::date, left(p_fonte, 20), left(p_resultado, 20), 1, greatest(p_ms, 0))
+  on conflict (dia, fonte, resultado) do update set
+    total = receitas_importacoes.total + 1,
+    ms_total = receitas_importacoes.ms_total + excluded.ms_total;
+$$;
+revoke all on function public.registar_importacao(text, text, integer) from public, anon, authenticated;
+grant execute on function public.registar_importacao(text, text, integer) to service_role;
+
+-- Preço de um ingrediente fora do dicionário (dióspiro, aroma de baunilha…),
+-- já reduzido aos melhores produtos de cada loja (~1 KB): 24 h sem voltar
+-- às lojas (lib/precoIngrediente, /api/preco-ingrediente).
+create table if not exists public.precos_ingrediente (
+  termo  text        primary key,
+  dados  jsonb       not null,
+  em     timestamptz not null default now()
+);
+alter table public.precos_ingrediente enable row level security;

@@ -225,3 +225,41 @@ test("relevância: a farinha de arroz glutinoso não é arroz glutinoso", async 
   assert.equal(relevancia("Arroz Glutinoso Erawan 1kg", t, "alimentação/arroz"), 2);
   assert.equal(relevancia("Farinha de Arroz 500g", palavras("farinha de arroz"), ""), 2);
 });
+
+test("termoPesquisa: o nome que a loja usa", async () => {
+  const { termoPesquisa, custoPesquisa } = await import("../lib/receitaPrecosPesquisa.js");
+  assert.equal(termoPesquisa("Fermento químico para bolo"), "fermento em pó");
+  assert.equal(termoPesquisa("Essência de baunilha"), "aroma de baunilha");
+  assert.equal(termoPesquisa("Bicarbonato de sódio"), "bicarbonato de sódio");
+  const dados = { modo: "unidade", produtos: [
+    { loja: "pd", lojaNome: "Pingo Doce", nome: "Bicarbonato de Sódio", categoria: "Aditivos e Acessórios para Roupa", relevancia: 2, unidade: "kg", precoUnidade: 1.65, preco: 1.65 },
+    { loja: "auchan", lojaNome: "Auchan", nome: "Bicarbonato de sódio auchan 300g", categoria: "alimentação/mercearia", relevancia: 2, unidade: "kg", precoUnidade: 3.13, preco: 0.94 },
+  ] };
+  assert.equal(custoPesquisa({ q: 5, u: "g" }, dados).loja, "Auchan");
+});
+
+test("importar receitas: taxa de sucesso por origem e aviso", async () => {
+  const { resumirImportacoes, origensEmFalha, resultadoDe } = await import("../lib/receitasImportacoes.js");
+  assert.equal(resultadoDe(200, { receita: {} }), "ok");
+  assert.equal(resultadoDe(200, { erro: "x" }), "sem_receita");
+  assert.equal(resultadoDe(500, { erro: "x" }), "falhou");
+  const r = resumirImportacoes([
+    { fonte: "tiktok", resultado: "ok", total: 3, ms_total: 15000 },
+    { fonte: "tiktok", resultado: "sem_receita", total: 9, ms_total: 0 },
+    { fonte: "foto", resultado: "ok", total: 2, ms_total: 8000 },
+  ]);
+  assert.equal(r[0].fonte, "tiktok");
+  assert.equal(r[0].taxa, 0.25);
+  assert.equal(r[0].msMedio, 5000);
+  assert.deepEqual(origensEmFalha(r).map((f) => f.fonte), ["tiktok"]);
+});
+
+test("compactarPesquisa: o melhor de cada loja, só comida, ~1 KB", async () => {
+  const { compactarPesquisa, custoPesquisa } = await import("../lib/receitaPrecosPesquisa.js");
+  const p = (loja, nome, pu, cat = "mercearia") => ({ loja, lojaNome: loja, nome, categoria: cat, relevancia: 2, unidade: "kg", precoUnidade: pu, preco: pu, imagem: "x".repeat(200) });
+  const c = compactarPesquisa({ modo: "unidade", produtos: [p("A", "Bicarbonato de sódio", 3.13), p("A", "Bicarbonato de sódio 1kg", 4.4), p("B", "Bicarbonato de Sódio", 1.65, "Limpeza/Roupa")] }, "2026-12-01");
+  assert.equal(c.produtos.length, 1);
+  assert.equal(c.produtos[0].imagem, undefined);
+  assert.ok(JSON.stringify(c).length < 400);
+  assert.equal(custoPesquisa({ q: 100, u: "g" }, c, "2026-12-01").valor, 0.31);
+});

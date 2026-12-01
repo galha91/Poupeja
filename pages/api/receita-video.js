@@ -10,6 +10,7 @@ import {
 } from "../../lib/receitaVideo";
 import { custoReceita } from "../../lib/seoPrecos";
 import { lerPrecosIngredientes } from "../../lib/receitasCusto";
+import { registarImportacao, resultadoDe } from "../../lib/receitasImportacoes";
 
 /*
  * POST { link } | { texto } | { imagem } → { receita, origem } ou { erro, pedirFoto | pedirTexto }.
@@ -333,8 +334,25 @@ async function deSite(link) {
 
 /* ── Pedido ─────────────────────────────────────────────────────────── */
 
+/*
+ * Cada importação conta para a taxa de sucesso por origem (/admin →
+ * Qualidade): mede-se à volta do pedido, sem mexer nos caminhos.
+ */
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
+  const inicio = Date.now();
+  const fonte = typeof req.body?.imagem === "string" ? "foto"
+    : typeof req.body?.link === "string" && primeiroLink(req.body.link) ? fonteDoLink(primeiroLink(req.body.link)).replace("outro", "site")
+    : "texto";
+  const json = res.json.bind(res);
+  res.json = async (corpo) => {
+    if (res.statusCode !== 429 && res.statusCode !== 403) await registarImportacao(fonte, resultadoDe(res.statusCode, corpo), Date.now() - inicio);
+    return json(corpo);
+  };
+  return tratar(req, res);
+}
+
+async function tratar(req, res) {
   if (!origemValida(req)) return res.status(403).json({ erro: "Origem não autorizada." });
   if (excedeuLimite(req, ONDE, 5) || excedeuLimite(req, `${ONDE}-hora`, 20, 60 * 60_000)) {
     return res.status(429).json({ erro: "Demasiados pedidos. Aguarda um minuto e tenta de novo." });
