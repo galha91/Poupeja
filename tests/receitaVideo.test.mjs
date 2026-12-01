@@ -225,3 +225,15 @@ test("relevância: a farinha de arroz glutinoso não é arroz glutinoso", async 
   assert.equal(relevancia("Arroz Glutinoso Erawan 1kg", t, "alimentação/arroz"), 2);
   assert.equal(relevancia("Farinha de Arroz 500g", palavras("farinha de arroz"), ""), 2);
 });
+
+test("termoPesquisa: o nome que a loja usa", async () => {
+  const { termoPesquisa, custoPesquisa } = await import("../lib/receitaPrecosPesquisa.js");
+  assert.equal(termoPesquisa("Fermento químico para bolo"), "fermento em pó");
+  assert.equal(termoPesquisa("Essência de baunilha"), "aroma de baunilha");
+  assert.equal(termoPesquisa("Bicarbonato de sódio"), "bicarbonato de sódio");
+  const dados = { modo: "unidade", produtos: [
+    { loja: "pd", lojaNome: "Pingo Doce", nome: "Bicarbonato de Sódio", categoria: "Aditivos e Acessórios para Roupa", relevancia: 2, unidade: "kg", precoUnidade: 1.65, preco: 1.65 },
+    { loja: "auchan", lojaNome: "Auchan", nome: "Bicarbonato de sódio auchan 300g", categoria: "alimentação/mercearia", relevancia: 2, unidade: "kg", precoUnidade: 3.13, preco: 0.94 },
+  ] };
+  assert.equal(custoPesquisa({ q: 5, u: "g" }, dados).loja, "Auchan");
+});
