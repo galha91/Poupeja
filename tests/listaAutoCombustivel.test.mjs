@@ -1,0 +1,27 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { resumoDeLinhas } from "../lib/resumoDeLinhas.js";
+import { COMPARADAS } from "../lib/cobertura.js";
+import { maisBaratoDe, urlNavegar } from "../lib/tipoCombustivel.js";
+
+const [a, b] = COMPARADAS.map((c) => c.id);
+const linha = (id, ca, cb) => ({ item: { id, nome: id }, custos: { [a]: { custo: ca }, [b]: { custo: cb } } });
+
+test("resumoDeLinhas: loja única mais barata e a poupança", () => {
+  const r = resumoDeLinhas([linha("leite", 1, 1.5), linha("ovos", 2, 2.2)]);
+  assert.equal(r.loja, a);
+  assert.equal(Math.round(r.total * 100), 300);
+  assert.equal(Math.round(r.poupanca * 100), 70);
+  assert.equal(r.artigos, 2);
+});
+
+test("resumoDeLinhas: sem preços não há resumo", () => {
+  assert.equal(resumoDeLinhas([{ item: { id: 1, nome: "x" }, custos: {} }]), null);
+  assert.equal(resumoDeLinhas([]), null);
+});
+
+test("combustível: género do rótulo e link do mapa", () => {
+  assert.equal(maisBaratoDe("Gasóleo"), "Gasóleo mais barato");
+  assert.equal(maisBaratoDe("Gasolina 95"), "Gasolina 95 mais barata");
+  assert.match(urlNavegar({ lat: 38.7, lon: -9.2 }), /destination=38\.7,-9\.2$/);
+});

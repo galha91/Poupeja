@@ -6,6 +6,7 @@ import { eur } from "./lib/formato";
 import { FONTES } from "./lib/fontes";
 import DescontosCombustivel from "./DescontosCombustivel";
 import { lerDescontos, guardarDescontos, aplicarDesconto } from "./lib/descontosCombustivel";
+import { lerTipoCombustivel, guardarTipoCombustivel, urlNavegar } from "./lib/tipoCombustivel";
 import {
   minutosCarregamento, formatarTempo, kwhFornecidos, custoCarregamento, descreverTarifa, ePrecoCompleto, ENERGIA_CEME_PADRAO,
 } from "./lib/custoCarregamento";
@@ -493,7 +494,10 @@ function SubCombustiveis() {
   const [erro, setErro]             = useState(null);
   const [fonte, setFonte]           = useState("");
   const [atualizado, setAtualizado] = useState(null);
-  const [tipo, setTipo]             = useState("Gasolina 95");
+  const [tipo, setTipoRaw]          = useState("Gasolina 95");
+  // O tipo escolhido fica guardado: abre sempre no combustível da pessoa.
+  useEffect(() => { const t = lerTipoCombustivel(); if (t) setTipoRaw(t); }, []);
+  const setTipo = (t) => { setTipoRaw(t); guardarTipoCombustivel(t); };
   const [loc, setLoc]               = useState(null);
   const [locNome, setLocNome]       = useState(null);
   const [locPedido, setLocPedido]   = useState(false);
@@ -523,8 +527,7 @@ function SubCombustiveis() {
     });
   }
   function navegarPara(e) {
-    const dest = (e.lat && e.lon) ? `${e.lat},${e.lon}` : encodeURIComponent(`${e.nome || e.posto} ${e.municipio || ""}`);
-    window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}`, "_blank", "noopener");
+    window.open(urlNavegar(e), "_blank", "noopener");
   }
 
   function obterLocalizacao() {
@@ -690,6 +693,12 @@ function SubCombustiveis() {
                 {melhor.nome || melhor.posto}
                 {melhor.distancia && <span className="pj-num text-[color:var(--pj-text-faint)]">· {km(melhor.distancia)}</span>}
               </p>
+              {/* Um toque até ao posto: antes era descer à lista e procurá-lo. */}
+              {locNome && melhor.lat && melhor.lon && (
+                <button onClick={() => navegarPara(melhor)} className="pj-tap press inline-flex items-center gap-2 mt-3 px-4 py-2.5 rounded-xl bg-[color:var(--pj-brand)] text-white text-[13.5px] font-semibold">
+                  <Navigation size={15} /> Ir para lá
+                </button>
+              )}
             </>
           ) : erro ? null : (
             <p className="text-[13px] text-[color:var(--pj-text-faint)] py-2">Sem preços para mostrar de momento.</p>
