@@ -210,6 +210,8 @@ test("termoPesquisa: o nome da prateleira, sem quantidade nem estado", async () 
   assert.equal(termoPesquisa("400 ml leite de coco"), "leite de coco");
   assert.equal(termoPesquisa("Arroz glutinoso"), "arroz glutinoso");
   assert.equal(termoPesquisa("Cebola picada"), "cebola");
+  assert.equal(termoPesquisa("Dióspiro mole"), "dióspiro");
+  assert.equal(termoPesquisa("Molho de tomate"), "molho de tomate");
   assert.equal(termoPesquisa("Amido de milho, para engrossar"), "amido de milho");
   const dados = { modo: "unidade", produtos: [{ loja: "aldi", lojaNome: "Aldi", nome: "Diospiro", relevancia: 2, unidade: "kg", precoUnidade: 1.99, preco: 1.99 }] };
   const c = custoPesquisa({ q: 4, u: "un" }, dados);
