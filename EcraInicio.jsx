@@ -56,6 +56,58 @@ function Porta({ Icone, titulo, sub, aoTocar }) {
   );
 }
 
+/* ─── Pesquisa no topo do Início ───
+ * Comparar preços é o que mais se faz (comparar_pesquisa é o 2.º evento
+ * do mês) e obrigava a ir à barra de baixo, abrir Compras e só então
+ * escrever. Agora escreve-se aqui e o resultado abre logo; as pesquisas
+ * recentes (ou as mais comuns) ficam a um toque. Reaproveita o ?q= que o
+ * SecaoComparar já lê para os alertas. */
+const POPULARES = ["azeite", "leite", "ovos", "café", "frango"];
+function PesquisaInicio({ onPesquisar, titulo }) {
+  const [texto, setTexto] = useState("");
+  const [chips, setChips] = useState(POPULARES);
+  useEffect(() => {
+    try {
+      const rec = JSON.parse(localStorage.getItem("poupeja_pesquisas_precos") || "[]");
+      if (Array.isArray(rec) && rec.length) setChips([...new Set([...rec, ...POPULARES])].slice(0, 5));
+    } catch {}
+  }, []);
+  const ir = (q, origem) => {
+    const t = String(q || "").trim();
+    if (t.length < 2) return;
+    evento("inicio_pesquisa", { origem });
+    onPesquisar(t);
+  };
+  return (
+    <div className="anim-up" style={{ marginTop: 22 }}>
+      {titulo && (
+        <p className="font-display" style={{ fontSize: 25, fontWeight: 600, lineHeight: 1.18, letterSpacing: "-0.015em", color: "var(--pj-text)", marginBottom: 12 }}>
+          {titulo}
+        </p>
+      )}
+      <form role="search" onSubmit={(e) => { e.preventDefault(); ir(texto, "caixa"); }}
+        className="flex items-center" style={{ gap: 10, padding: "0 6px 0 14px", minHeight: 52, borderRadius: 16, background: "var(--pj-card)", border: "1.5px solid var(--pj-border)", boxShadow: "0 2px 10px rgba(15,23,42,0.05)" }}>
+        <Search size={19} strokeWidth={1.9} style={{ color: "var(--pj-brand-ink)", flexShrink: 0 }} />
+        <input type="search" enterKeyHint="search" value={texto} onChange={(e) => setTexto(e.target.value)}
+          placeholder="O que vais comprar?" aria-label="Pesquisar preços nos supermercados"
+          style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", fontSize: 16, color: "var(--pj-text)" }} />
+        <button type="submit" className="pj-tap press" disabled={texto.trim().length < 2}
+          style={{ padding: "9px 14px", borderRadius: 12, background: "var(--pj-brand)", color: "#fff", fontSize: 13.5, fontWeight: 600, opacity: texto.trim().length < 2 ? 0.45 : 1 }}>
+          Comparar
+        </button>
+      </form>
+      <div className="flex overflow-x-auto" style={{ gap: 8, marginTop: 10, margin: "10px -24px 0", padding: "0 24px 2px", scrollbarWidth: "none" }}>
+        {chips.map((c) => (
+          <button key={c} type="button" onClick={() => ir(c, "chip")} className="pj-tap flex-none"
+            style={{ padding: "7px 13px", borderRadius: 999, background: "var(--pj-brand-wash)", color: "var(--pj-brand-ink)", fontSize: 13, fontWeight: 600 }}>
+            {c}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const naLoja = (c) => `${c.loja === "apolonia" ? "na" : "no"} ${c.nome}`;
 
 function CartaoCabaz({ cabaz, onTrocar, primeiro = false }) {
@@ -102,7 +154,7 @@ function CartaoCabaz({ cabaz, onTrocar, primeiro = false }) {
   );
 }
 
-function PrimeiraVisita({ gasoleo, cabaz, onComparar, onCombustivel, onEmentas }) {
+function PrimeiraVisita({ gasoleo, cabaz, onComparar, onCombustivel, onEmentas, onPesquisar }) {
   const porta = (acao, fn) => () => { evento("inicio_porta", { acao }); fn(); };
   return (
     <>
@@ -111,19 +163,20 @@ function PrimeiraVisita({ gasoleo, cabaz, onComparar, onCombustivel, onEmentas }
           convidados chegava a comparar, e são esses que voltam (25% contra
           4%). O gasóleo "no país" era o maior número do ecrã e não servia a
           quase ninguém. */}
-      <p className="font-display anim-up" style={{ fontSize: 27, fontWeight: 600, lineHeight: 1.18, letterSpacing: "-0.015em", color: "var(--pj-text)", marginTop: 26 }}>
-        Vê onde a tua lista de compras fica mais barata
-      </p>
-      <p className="anim-up" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 8, lineHeight: 1.45 }}>
-        Preços de hoje nos supermercados com loja online. Grátis e sem conta.
+      {/* 02/12/2026: o título passa a ser a própria caixa de pesquisa —
+          escrever "azeite" e ver o mais barato, sem trocar de separador. */}
+      <PesquisaInicio titulo="Onde está mais barato hoje?" onPesquisar={onPesquisar} />
+      <p className="anim-up" style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 10, lineHeight: 1.45 }}>
+        Preços de hoje em {N_COMPARADAS} supermercados. Grátis e sem conta.
       </p>
       {/* Prova social para quem chega pelos artigos: uma linha, sem tirar o lugar ao cabaz. */}
-      <p className="anim-up" style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 6 }}>
+      <p className="anim-up" style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 4 }}>
         Falaram de nós:{" "}
         <a href="/imprensa" onClick={() => evento("inicio_imprensa", { acao: "aberto" })} style={{ color: "var(--pj-text-muted)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2 }}>{MEIOS_IMPRENSA}</a>
       </p>
       {cabaz && <CartaoCabaz primeiro cabaz={cabaz} onTrocar={() => { evento("inicio_cabaz", { acao: "trocar" }); onComparar(); }} />}
       {!gasoleo.falhou && <HeroCombustivel secundario={!!cabaz} gasoleo={gasoleo} streak={0} onVerPostos={porta("combustivel", onCombustivel)} onGuardarTalao={null} />}
+      <CartaoImportar onde="inicio" compacto style={{ marginTop: 14 }} />
       <div className="flex flex-col anim-up anim-up-2" style={{ gap: 10, marginTop: cabaz && !gasoleo.falhou ? 14 : 32 }}>
         {!cabaz && (
           <Porta Icone={Search} titulo="Onde fica mais barata a tua compra?"
@@ -663,6 +716,16 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
     fetch("/api/folhetos").then(r => r.json()).then(d => setFolhetos(d.folhetos || [])).catch(() => {});
   }, []);
 
+  // Pesquisa do topo: o ?q= é lido pelo SecaoComparar ao abrir (como nos alertas).
+  const pesquisar = (q) => {
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.set("q", q);
+      window.history.replaceState(window.history.state, "", u.pathname + u.search);
+    } catch {}
+    setTab("mercados", "comparar");
+  };
+
   // Dados derivados para o novo ecrã
   const mesNome   = new Date().toLocaleDateString("pt-PT", { month: "long" });
   const inteiroMes = Math.floor(totalMes);
@@ -750,8 +813,8 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
           </div>
         )}
 
-        {/* Novidade de 28/11/2026: importar receitas do TikTok, com o custo. */}
-        <CartaoImportar onde="inicio" style={{ marginTop: 18 }} />
+        {/* Quem já usa: a pesquisa logo no topo, antes do herói. */}
+        {lido && !explorar && <PesquisaInicio onPesquisar={pesquisar} />}
 
         {/* Herói: o gasóleo de hoje, sempre primeiro. A poupança vem logo
             a seguir, mais pequena, para quem já a tem. Se a DGEG falhar,
@@ -764,6 +827,7 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
             onComparar={() => { try { sessionStorage.setItem("poupeja_arranque", "1"); } catch {} setTab("lista"); }}
             onCombustivel={() => setTab("mobilidade")}
             onEmentas={() => (abrirEmentas ? abrirEmentas() : setTab("receitas"))}
+            onPesquisar={pesquisar}
           />
         ) : !lido ? (
           <div style={{ marginTop: 44, minHeight: 190 }} />
@@ -820,6 +884,9 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
           </button>
         )}
 
+        {/* Novidade de 28/11/2026: importar receitas do TikTok — numa linha. */}
+        {lido && !explorar && <CartaoImportar onde="inicio" compacto style={{ marginTop: 18 }} />}
+
         {/* Ementas: cartão grande, logo a seguir ao herói — o jantar de hoje
             ou o convite para planear a semana. */}
         {!explorar && <CartaoEmentasInicio onAbrir={() => (abrirEmentas ? abrirEmentas() : setTab("receitas"))} />}
@@ -828,17 +895,6 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
         {/* Lista de compras — sempre, a toda a gente (nova ou não), com o
             resultado da lista otimizada quando há. */}
         {lido && <CartaoLista lista={lista} onAbrir={() => setTab("lista")} />}
-
-        {/* Comparar preços — a pergunta que traz as pessoas de volta */}
-        {!explorar && <button onClick={() => setTab("mercados", "comparar")} className="pj-tap w-full text-left flex items-center anim-up anim-up-2"
-          style={{ gap: 12, marginTop: 10, padding: "13px 14px", borderRadius: 14, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-          <Search size={18} style={{ color: "var(--pj-brand-ink)", flexShrink: 0 }} />
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>Onde está mais barato?</span>
-            <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-muted)", marginTop: 1 }}>Compara laranjas, leite, azeite… em {N_COMPARADAS} supermercados</span>
-          </span>
-          <ChevronRight size={16} style={{ color: "var(--pj-text-faint)", flexShrink: 0 }} />
-        </button>}
 
         <Divisoria />
 
