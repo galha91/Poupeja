@@ -4,7 +4,7 @@ import { CartaoEmentasInicio } from "./DestaqueEmentas";
 import dynamic from "next/dynamic";
 import {
   Store, Fuel, Bell, UserPlus, ChefHat, Receipt, ChevronRight,
-  Flame, ListChecks, Landmark, Calculator, Search, Gift, Mail, User, PiggyBank,
+  Flame, ListChecks, Landmark, Calculator, Search, Gift, Mail, User, PiggyBank, Navigation,
 } from "lucide-react";
 import LogoLoja from "./LogoLoja";
 import FonteOficial from "./FonteOficial";
@@ -23,6 +23,7 @@ import { descreverFrescura } from "./lib/frescura";
 import { evento } from "./lib/analytics";
 import { slugify } from "./lib/slug";
 import { lerDescontos, aplicarDescontos } from "./lib/descontosCombustivel";
+import { lerTipoCombustivel, maisBaratoDe, urlNavegar } from "./lib/tipoCombustivel";
 import SubscreverCombustivel from "./SubscreverCombustivel";
 
 // O leitor de folhetos só faz falta ao abrir um: descarrega-se nessa altura.
@@ -305,9 +306,11 @@ function useCountUp(target, ms = 1100) {
 
 
 /* ─── Gasóleo mais barato (dados reais DGEG) ─── */
+// O combustível da pessoa (escolhido nos Combustíveis); gasóleo por omissão.
 function escolherGasoleo(lista, campoTipo) {
   if (!lista?.length) return null;
-  const g = lista.filter(x => (x[campoTipo] || "").toLowerCase() === "gasóleo");
+  const tipo = (lerTipoCombustivel("Gasóleo") || "Gasóleo").toLowerCase();
+  const g = lista.filter(x => (x[campoTipo] || "").toLowerCase() === tipo);
   return (g.length ? g : lista).slice().sort((a, b) => a.preco - b.preco)[0] || null;
 }
 
@@ -348,7 +351,8 @@ function useGasoleoHoje() {
         const maisPerto = (j.estacoes || []).filter(e => e.municipio && e.distancia != null)
           .sort((a, b) => a.distancia - b.distancia)[0];
         const concelho = maisPerto ? { slug: slugify(maisPerto.municipio), nome: maisPerto.municipio } : null;
-        if (best) melhor({ preco: best.preco, desconto: best.desconto, marca: best.marca || best.nome, distancia: best.distancia, nivel, cidade, concelho, frescura: frescuraDe(j) });
+        if (best) melhor({ preco: best.preco, desconto: best.desconto, marca: best.marca || best.nome, distancia: best.distancia, nivel, cidade, concelho, frescura: frescuraDe(j),
+          tipo: best.tipoLabel, lat: best.lat, lon: best.lon, nome: best.nome, municipio: best.municipio });
       })
       .catch(() => {})
       .finally(() => nivel === "exata" && setALocalizar(false));
@@ -362,7 +366,7 @@ function useGasoleoHoje() {
       .then(j => {
         if (!vivo) return;
         const best = j.success ? escolherGasoleo(aplicarDescontos(j.dados, lerDescontos(), "posto"), "tipo") : null;
-        if (best) melhor({ preco: best.preco, desconto: best.desconto, marca: best.posto, nivel: "pais", frescura: frescuraDe(j) });
+        if (best) melhor({ preco: best.preco, desconto: best.desconto, marca: best.posto, nivel: "pais", frescura: frescuraDe(j), tipo: best.tipo });
         else setFalhou(true);
       })
       .catch(() => vivo && setFalhou(true));
@@ -474,7 +478,7 @@ function HeroCombustivel({ gasoleo, streak, onVerPostos, onGuardarTalao, secunda
     <div style={{ marginTop: secundario ? 30 : 44 }} className="anim-up anim-up-1">
       <div className="flex items-center justify-between" style={{ gap: 12 }}>
         {/* "Hoje" só se a consulta à DGEG for mesmo de hoje. */}
-        <Rotulo>Gasóleo mais barato {onde}{idade?.deHoje ? " · hoje" : ""}</Rotulo>
+        <Rotulo>{maisBaratoDe(dados?.tipo || lerTipoCombustivel("Gasóleo"))} {onde}{idade?.deHoje ? " · hoje" : ""}</Rotulo>
         <Streak streak={streak} />
       </div>
 
@@ -494,6 +498,22 @@ function HeroCombustivel({ gasoleo, streak, onVerPostos, onGuardarTalao, secunda
         {dados?.desconto ? " · com o teu desconto" : ""}
       </p>
 
+      {/* Com o posto exato, o toque principal leva lá (Google Maps): antes
+          eram Início → Combustível → procurar o posto → Navegar. */}
+      {exata && dados?.lat && dados?.lon ? (
+        <div className="flex items-center flex-wrap" style={{ gap: 10, marginTop: 18 }}>
+          <a href={urlNavegar(dados)} target="_blank" rel="noopener"
+            onClick={() => evento("inicio_combustivel", { acao: "navegar", nivel: dados.nivel })}
+            className="pj-tap press inline-flex items-center no-underline"
+            style={{ gap: 7, padding: "10px 16px", borderRadius: 12, fontSize: 13.5, fontWeight: 600, background: "var(--pj-brand)", color: "#fff" }}>
+            <Navigation size={15} strokeWidth={1.9} /> Ir para lá
+          </a>
+          <button onClick={verPostos} className="pj-tap press inline-flex items-center"
+            style={{ gap: 7, padding: "10px 14px", borderRadius: 12, fontSize: 13.5, fontWeight: 600, background: "transparent", color: "var(--pj-brand-ink)", border: "1px solid var(--pj-border)" }}>
+            <Fuel size={15} strokeWidth={1.9} /> Outros postos
+          </button>
+        </div>
+      ) : (
       <button
         onClick={exata ? verPostos : localizar}
         disabled={aLocalizar}
@@ -506,6 +526,7 @@ function HeroCombustivel({ gasoleo, streak, onVerPostos, onGuardarTalao, secunda
         <Fuel size={15} strokeWidth={1.9} />
         {aLocalizar ? "A localizar…" : exata ? "Ver postos no mapa" : dados?.nivel === "aproximada" ? "Usar a minha localização exata" : "Ver o mais barato perto de mim"}
       </button>
+      )}
 
       {/* Hora da consulta e link para a origem, na mesma linha discreta. */}
       {idade?.iso && (

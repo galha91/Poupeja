@@ -481,17 +481,43 @@ export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
   const chaveAtual = JSON.stringify(pendentes.map(i => [i.nome, i.qty || 1, i.kg || 0]));
   const linhasValidas = comparacao.linhas && comparacao.chave === chaveAtual;
 
-  async function comparar(forcar = false) {
-    if (linhasValidas && !forcar) { setVerResultado(true); return; }
+  /*
+   * 02/12/2026: a lista compara-se sozinha. Antes era juntar artigos,
+   * tocar em "Onde fica mais barata?", esperar e abrir uma folha — e cada
+   * artigo novo apagava o resultado e obrigava a tocar outra vez. Agora,
+   * 1,5 s depois da última mudança, compara em fundo (só o artigo novo vai
+   * ao servidor: os outros estão em memória, ver lib/precosLocais) e o
+   * botão de baixo mostra já "Mais barata no X · total". Tocar abre o
+   * detalhe, sem espera. `auto` não abre a folha nem conta como evento.
+   */
+  const abrirAoAcabar = useRef(false);
+  async function comparar(forcar = false, { auto = false } = {}) {
+    if (linhasValidas && !forcar) {
+      if (auto) return;
+      if (comparacao.auto) {
+        evento("comparar_lista", { artigos: comparacao.linhas.length, auto: true });
+        setComparacao(c => ({ ...c, auto: false }));
+      }
+      setVerResultado(true);
+      return;
+    }
+    // A meio de uma comparação automática: abre quando acabar.
+    if (comparacao.estado === "a-carregar") { if (!auto) abrirAoAcabar.current = true; return; }
     // As pesquisas e o resultado só se descarregam aqui, ao comparar.
     import("./ResultadoLista");
-    setVerResultado(false);
+    if (!auto) setVerResultado(false);
     const artigos = pendentes.slice(0, MAX_ARTIGOS);
-    setComparacao({ estado: "a-carregar", feitos: 0, linhas: null });
-    const { compararArtigos } = await import("./CompararLista");
-    const linhas = await compararArtigos(artigos, () => setComparacao(c => ({ ...c, feitos: c.feitos + 1 })));
-    setComparacao({ estado: "pronto", feitos: artigos.length, linhas, chave: chaveAtual });
-    setVerResultado(true);
+    const chave = chaveAtual;
+    setComparacao(c => ({ estado: "a-carregar", feitos: 0, linhas: auto ? c.linhas : null, chave: c.chave }));
+    const [{ compararArtigos }, { resumoDeLinhas }] = await Promise.all([import("./CompararLista"), import("./lib/resumoDeLinhas")]);
+    const linhas = await compararArtigos(artigos, () => setComparacao(c => ({ ...c, feitos: c.feitos + 1 })), { auto, fresco: forcar });
+    const abrir = !auto || abrirAoAcabar.current;
+    if (auto && abrirAoAcabar.current) evento("comparar_lista", { artigos: artigos.length, auto: true });
+    abrirAoAcabar.current = false;
+    setComparacao({ estado: "pronto", feitos: artigos.length, linhas, chave, auto: !abrir });
+    // O resumo vai já para o botão de baixo (e para o Início), sem abrir nada.
+    try { setResumo(guardarResumo(pendentes, resumoDeLinhas(linhas))); } catch {}
+    if (abrir) setVerResultado(true);
   }
 
   /*
@@ -521,6 +547,13 @@ export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
 
   const nPend = pendentes.length;
   const aComparar = comparacao.estado === "a-carregar";
+  // Comparação automática: 1,5 s depois da última mudança, com 2+ artigos e rede.
+  useEffect(() => {
+    if (nPend < 2 || aComparar || linhasValidas || convite) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    const t = setTimeout(() => comparar(false, { auto: true }), 1500);
+    return () => clearTimeout(t);
+  }, [chaveAtual, aComparar]); // eslint-disable-line react-hooks/exhaustive-deps
   const temAcao = nPend >= 2;
 
   return (
@@ -796,7 +829,7 @@ export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
               </div>
             )}
             {temAcao && (
-              <button ref={acaoRef} onClick={() => comparar()} disabled={aComparar} className="pj-tap press w-full text-left flex items-center relative overflow-hidden"
+              <button ref={acaoRef} onClick={() => comparar()} className="pj-tap press w-full text-left flex items-center relative overflow-hidden"
                 style={{ gap: 12, minHeight: 64, padding: "12px 16px", borderRadius: 16, border: 0, background: "var(--pj-brand)", color: "#fff", boxShadow: "0 10px 28px -12px rgba(11,107,79,0.6)" }}>
                 <span className="flex-1 min-w-0">
                   {aComparar ? (

@@ -29,10 +29,15 @@ const EM_PARALELO = 3;
  * Pesquisa os artigos e devolve as linhas que o ResultadoLista soma.
  * Também usado pelo bloco "Onde fica mais barata?" do ecrã da lista.
  */
-export async function compararArtigos(itens, aoAvancar = () => {}) {
+// `auto`: a lista a comparar-se sozinha (não conta como comparação da
+// pessoa: o evento e o marco saem quando ela abre o resultado).
+// `fresco`: o "Atualizar" — ignora os preços em memória.
+export async function compararArtigos(itens, aoAvancar = () => {}, { auto = false, fresco = false } = {}) {
   const artigos = itens.slice(0, MAX_ARTIGOS);
-  evento("comparar_lista", { artigos: artigos.length });
-  registarMarcoConvidado("comparou");
+  if (!auto) {
+    evento("comparar_lista", { artigos: artigos.length });
+    registarMarcoConvidado("comparou");
+  }
   // Catálogo: o termo de pesquisa certo de cada artigo. Pergunta-se sempre
   // às lojas, mesmo pelos que a última verificação deu "sem preço": os
   // preços e o sortido mudam, e o que conta é o de hoje.
@@ -53,7 +58,7 @@ export async function compararArtigos(itens, aoAvancar = () => {}) {
         continue;
       }
       try {
-        const { dados, guardado } = await pesquisarComRecurso(q);
+        const { dados, guardado } = await pesquisarComRecurso(q, { fresco });
         // Fruta e legumes: o peso escolhido na lista (1 kg nas listas antigas).
         const kg = it.kg || (eFrescoAoKg(doCat) ? QUANTIDADE_PADRAO : null);
         const item = kg && !it.kg ? { ...it, kg } : it;
