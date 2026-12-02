@@ -4,7 +4,7 @@ import { Clock, ChefHat, Leaf, Lock, Unlock, RefreshCw, ShoppingCart, Check, Spa
 import {
   receitas, receitaPorId, compativel, gerarPlano, regenerar, trocarDia, alternarFixa, comprasDoPlano,
   mediaDoPlano, porcoesNoPlano, sugestaoDaSemana, formatarTempo, DIAS, DIETAS, VONTADES, EQUIPAMENTOS,
-  rejeitar, ajustarDia, dosesDoDia, semanaNova, PREFS_PADRAO, MODOS_TROCA, MAX_CONVIDADOS, almocoDe, marmitasDoPlano, entradasDoPlano,
+  rejeitar, ajustarDia, dosesDoDia, semanaNova, MODOS_TROCA, MAX_CONVIDADOS, almocoDe, marmitasDoPlano, entradasDoPlano,
 } from "./lib/receitas/motor";
 import DespensaReceitas from "./DespensaReceitas";
 import CartaoImportar from "./CartaoImportar";
@@ -328,19 +328,11 @@ function SecaoEmentasConteudo({ setTab }) {
 
   /*
    * 02/12/2026 — menos passos, sem surpresas:
-   * - Plano rápido: o 1.º plano num toque, com valores comuns; ajusta-se
-   *   logo no topo do plano (pessoas, orçamento, preferências).
+   * - Pessoas, orçamento e preferências no topo do plano.
    * - Semana nova: não se gera nada sem a pessoa pedir. Aparece a pergunta
    *   com as duas saídas lado a lado ("Sim, gerar" / "Mudar preferências"),
    *   para ninguém achar que o plano é fixo.
    */
-  function planoRapido() {
-    const p = { ...PREFS_PADRAO, ...(prefs || {}) };
-    setPrefs(p);
-    gravar(LS_PREFS, p);
-    guardarPlano(gerarPlano(p, { avaliacoes: aval }));
-    evento("ementas_plano", { acao: "criar", modo: "rapido", jantares: p.jantares, pessoas: p.pessoas });
-  }
   function gerarSemanaNova() {
     guardarPlano(semanaNova(plano, { avaliacoes: aval, prefs: { ...plano.prefs, ...(prefs || {}) } }));
     evento("ementas_plano", { acao: "semana_nova" });
@@ -496,16 +488,9 @@ function SecaoEmentasConteudo({ setTab }) {
             <li>✓ Sem o que não comes — vegano, sem glúten, sem lactose…</li>
             <li>✓ Lista de compras somada e preços reais nos supermercados</li>
           </ul>
-          <button onClick={planoRapido} className="pj-tap press w-full mt-5 flex items-center justify-center gap-2"
+          <button onClick={() => setAssistente(true)} className="pj-tap press w-full mt-5 flex items-center justify-center gap-2"
             style={{ minHeight: 52, borderRadius: 16, fontSize: 15, fontWeight: 600, background: "#fff", color: "var(--pj-brand-ink)", border: 0 }}>
-            <Sparkles size={17} /> Plano rápido, num toque
-          </button>
-          <p className="text-center mt-2" style={{ fontSize: 12, color: "#d5e7de" }}>
-            {PREFS_PADRAO.pessoas} pessoas · {PREFS_PADRAO.jantares} jantares · até {PREFS_PADRAO.orcamento} € — mudas tudo depois
-          </p>
-          <button onClick={() => setAssistente(true)} className="pj-tap w-full mt-2 flex items-center justify-center gap-2"
-            style={{ minHeight: 44, borderRadius: 14, fontSize: 14, fontWeight: 600, background: "rgba(255,255,255,0.12)", color: "#fff", border: 0 }}>
-            <CalendarDays size={16} /> Escolher tudo à minha medida
+            <CalendarDays size={17} /> Criar o meu plano
           </button>
           </div>
         </div>
