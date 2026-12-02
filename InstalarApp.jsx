@@ -130,6 +130,14 @@ export function BarraInstalacao({ modo, onAbrir, onInstalarDireto }) {
     if (!modo || modo === "instalado") return;
     // Mostrar se não foi dispensado nesta sessão
     if (sessionStorage.getItem("poupeja_barra_dispensada")) return;
+    // Na primeira visita não: quem acabou de chegar ainda não sabe se a
+    // app lhe serve, e a barra empurrava a pesquisa para baixo. Aparece a
+    // partir da visita seguinte (mais de 30 min depois).
+    try {
+      const primeira = parseInt(localStorage.getItem("poupeja_barra_inicio") || "0");
+      if (!primeira) { localStorage.setItem("poupeja_barra_inicio", String(Date.now())); return; }
+      if (Date.now() - primeira < 30 * 60 * 1000) return;
+    } catch {}
     // Cooldown: depois de 3 dispensas → 2 dias de pausa
     const ndispensas = parseInt(localStorage.getItem("poupeja_ndispensas") || "0");
     if (ndispensas >= 3) {

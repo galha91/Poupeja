@@ -8,7 +8,7 @@ import { evento } from "./lib/analytics";
  * receita importada; sem acesso à área de transferência, abre a página.
  * Pequeno de propósito, para não puxar o importador inteiro.
  */
-export default function CartaoImportar({ onde, className = "", style = {} }) {
+export default function CartaoImportar({ onde, compacto = false, className = "", style = {} }) {
   const [a_abrir, setAbrir] = useState(false);
   async function colar() {
     evento("receita_importar_cartao", { onde, acao: "colar" });
@@ -17,6 +17,26 @@ export default function CartaoImportar({ onde, className = "", style = {} }) {
     try { texto = (await navigator.clipboard.readText()) || ""; } catch {}
     const link = texto.match(/https?:\/\/[^\s<>"']+/i)?.[0];
     window.location.href = link ? `/receitas/importar?url=${encodeURIComponent(link)}` : "/receitas/importar";
+  }
+  // Compacto (Início): uma linha só, e o toque já cola o link — o cartão
+  // grande ocupava meio ecrã antes do que traz as pessoas (os preços).
+  if (compacto) {
+    return (
+      <button type="button" onClick={colar} disabled={a_abrir} className={`pj-tap press w-full text-left flex items-center rounded-2xl ${className}`}
+        style={{ gap: 12, padding: "12px 14px", border: 0, background: "var(--pj-brand)", color: "#fff", ...style }}>
+        <span className="flex items-center justify-center rounded-xl" style={{ flexShrink: 0, width: 36, height: 36, background: "rgba(255,255,255,0.16)" }}>
+          <ClipboardPaste size={17} />
+        </span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span className="flex items-center" style={{ gap: 7, fontSize: 14, fontWeight: 700 }}>
+            {a_abrir ? "A abrir…" : "Receita do TikTok?"}
+            <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.06em", padding: "2px 5px", borderRadius: 6, background: "#f2a93b", color: "#3b2408" }}>NOVO</span>
+          </span>
+          <span className="block" style={{ fontSize: 12, opacity: 0.85, marginTop: 1 }}>Toca para colar o link: vês o custo e a versão barata</span>
+        </span>
+        <ArrowRight size={17} />
+      </button>
+    );
   }
   return (
     <div className={`rounded-2xl ${className}`} style={{ padding: 16, background: "var(--pj-brand)", color: "#fff", boxShadow: "0 8px 24px rgba(11,107,79,0.22)", ...style }}>
