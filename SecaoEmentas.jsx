@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Clock, ChefHat, Leaf, Lock, Unlock, RefreshCw, ShoppingCart, Check, Sparkles, SlidersHorizontal, ChevronDown, Star, CalendarDays, RotateCcw, Minus, Plus, ThumbsDown } from "lucide-react";
 import {
   receitas, receitaPorId, compativel, gerarPlano, regenerar, trocarDia, alternarFixa, comprasDoPlano,
@@ -344,6 +345,26 @@ function SecaoEmentasConteudo({ setTab }) {
     evento("ementas_plano", { acao: "lista", artigos: aComprar.length });
   }
 
+  /*
+   * 02/12/2026: só 23 de 131 planos chegavam à lista (18%). O botão estava
+   * no fundo, depois dos 7 jantares; quase ninguém lá chegava. A barra de
+   * baixo fica sempre à vista e faz tudo num toque: junta as compras à
+   * lista e abre-a — e a lista compara-se sozinha (loja mais barata).
+   */
+  const [montado, setMontado] = useState(false);
+  useEffect(() => { setMontado(true); }, []);
+  async function comprarTudo() {
+    if (naLista === 0) {
+      const n = await adicionarALista(aComprar);
+      setNaLista(n || -1);
+      evento("ementas_plano", { acao: "lista", artigos: aComprar.length, origem: "barra" });
+    } else {
+      evento("ementas_plano", { acao: "ver_lista", origem: "barra" });
+    }
+    setTab?.("lista");
+  }
+  const barraCompras = montado && plano && !assistente && !aberta && aComprar.length > 0;
+
   function abrir(r, extra = {}) {
     // Bolos, pão, iogurtes: abrem com o que a receita rende; o resto, para as pessoas da casa.
     const pessoas = r.un === "pessoas" ? prefs?.pessoas || r.porcoes : r.porcoes;
@@ -391,7 +412,27 @@ function SecaoEmentasConteudo({ setTab }) {
   if (filtro === "barato-hoje") visiveis.sort((a, b) => custos[a.id] - custos[b.id]);
 
   return (
-    <div>
+    <div style={barraCompras ? { paddingBottom: 84 } : undefined}>
+      {barraCompras && createPortal(
+        <div className="pj-acao-lista fixed z-30 inset-x-0 pointer-events-none">
+          <div className="max-w-md mx-auto px-4 pointer-events-auto">
+            <button onClick={comprarTudo} className="pj-tap press w-full text-left flex items-center"
+              style={{ gap: 12, minHeight: 60, padding: "10px 16px", borderRadius: 16, border: 0, background: "var(--pj-brand)", color: "#fff", boxShadow: "0 10px 28px -12px rgba(11,107,79,0.6)" }}>
+              <ShoppingCart size={19} aria-hidden className="flex-none" />
+              <span className="flex-1 min-w-0">
+                <span style={{ display: "block", fontSize: 15, fontWeight: 600 }}>
+                  {naLista === 0 ? `Comprar tudo · ${aComprar.length} artigos` : "Já está na lista"}
+                </span>
+                <span className="truncate" style={{ display: "block", fontSize: 12.5, opacity: 0.85, marginTop: 1 }}>
+                  {naLista === 0 && estimativaPlano ? `Cerca de ${eurosPP(estimativaPlano.total)} · vê onde fica mais barato` : "Vê onde fica mais barato"}
+                </span>
+              </span>
+              <ChevronDown size={18} aria-hidden className="flex-none" style={{ transform: "rotate(-90deg)" }} />
+            </button>
+          </div>
+        </div>,
+        document.body,
+      )}
       {/* Cabeçalho editorial */}
       <div className="mx-4 mb-4">
         <p className={ROT} style={{ color: "var(--pj-text-faint)" }}>Cozinha económica</p>

@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Search, ExternalLink, Plus, Check, RefreshCw, ChevronDown, Info, ScanBarcode, Share2 } from "lucide-react";
+import { Search, ExternalLink, Plus, Check, RefreshCw, ChevronDown, Info, ScanBarcode, Share2, ShoppingCart, ChevronRight } from "lucide-react";
 import dynamic from "next/dynamic";
+import { createPortal } from "react-dom";
+import { lerResumo } from "./lib/resumoLista";
 import LogoLoja from "./LogoLoja";
 import { Preco } from "./Preco";
 import { eur } from "./lib/formato";
@@ -450,7 +452,25 @@ export default function SecaoComparar() {
     if (!juntarALista(nome, p, pesquisa, vista?.kg)) return;
     setProdutosNaLista((s) => new Set(s).add(`${p.loja}|${p.id}`));
     setNaLista(true);
+    juntou();
     evento("comparar_produto_para_lista", { loja: p.loja });
+  }
+  /*
+   * 02/12/2026: 1 828 pesquisas e só 193 listas no último mês. Quem punha
+   * um artigo na lista não via a lista em lado nenhum: tinha de ir ao
+   * Início, encontrar o cartão e abri-la. Depois de juntar o primeiro,
+   * fica uma barra em baixo com a lista e a loja mais barata (quando já
+   * comparada); um toque abre-a, e lá compara-se sozinha.
+   */
+  const [barraLista, setBarraLista] = useState(null); // { n, resumo }
+  function juntou() {
+    const l = lerListaPendente();
+    setListaCompras(l);
+    setBarraLista({ n: l.length, resumo: lerResumo(l) });
+  }
+  function abrirLista() {
+    evento("comparar_barra_lista", { artigos: barraLista?.n || 0 });
+    window.dispatchEvent(new CustomEvent("poupeja:nav", { detail: "lista" }));
   }
   const [exemplo, setExemplo] = useState(false); // o resultado à vista é o exemplo do dia
   const [temCamara, setTemCamara] = useState(false);
@@ -576,7 +596,27 @@ export default function SecaoComparar() {
   }, [dados, filtro, marca, kg, pesquisa]);
 
   return (
-    <div className="pb-6" style={{ background: "var(--pj-surface)" }}>
+    <div className="pb-6" style={{ background: "var(--pj-surface)", ...(barraLista ? { paddingBottom: 96 } : {}) }}>
+      {barraLista && typeof document !== "undefined" && createPortal(
+        <div className="pj-acao-lista fixed z-30 inset-x-0 pointer-events-none">
+          <div className="max-w-md mx-auto px-4 pointer-events-auto">
+            <button onClick={abrirLista} className="pj-tap press w-full text-left flex items-center"
+              style={{ gap: 12, minHeight: 60, padding: "10px 16px", borderRadius: 16, border: 0, background: "var(--pj-brand)", color: "#fff", boxShadow: "0 10px 28px -12px rgba(11,107,79,0.6)" }}>
+              <ShoppingCart size={19} aria-hidden className="flex-none" />
+              <span className="flex-1 min-w-0">
+                <span className="truncate" style={{ display: "block", fontSize: 15, fontWeight: 600 }}>
+                  {barraLista.resumo ? `Mais barata no ${barraLista.resumo.nome} · ${eur(barraLista.resumo.total, 2)} €` : `Lista: ${barraLista.n} ${barraLista.n === 1 ? "artigo" : "artigos"}`}
+                </span>
+                <span style={{ display: "block", fontSize: 12.5, opacity: 0.85, marginTop: 1 }}>
+                  {barraLista.n >= 2 ? "Ver a lista e onde fica mais barata" : "Pesquisa mais um artigo ou abre a lista"}
+                </span>
+              </span>
+              <ChevronRight size={20} aria-hidden className="flex-none" />
+            </button>
+          </div>
+        </div>,
+        document.body,
+      )}
       {/* Cabeçalho + pesquisa */}
       <div className="px-4 pt-5 pb-4" style={{ borderBottom: "1px solid var(--pj-border)" }}>
         <h2 className="font-display" style={{ fontSize: 19, fontWeight: 600, color: "var(--pj-text)", letterSpacing: "-0.01em", lineHeight: 1.2 }}>
@@ -750,7 +790,7 @@ export default function SecaoComparar() {
               q={pesquisa}
               historico={marca === "todas" ? dados.historico : null}
               naLista={naLista}
-              onLista={() => { if (juntarALista(pesquisa.charAt(0).toUpperCase() + pesquisa.slice(1), null, null, vista.kg)) { setNaLista(true); evento("comparar_para_lista"); } }}
+              onLista={() => { if (juntarALista(pesquisa.charAt(0).toUpperCase() + pesquisa.slice(1), null, null, vista.kg)) { setNaLista(true); juntou(); evento("comparar_para_lista"); } }}
             />
 
             <section>
