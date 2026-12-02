@@ -97,7 +97,7 @@
 }
 
 * {
-  font-family: 'DM Sans', system-ui, sans-serif;
+  font-family: var(--font-texto, 'DM Sans', system-ui, sans-serif);
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
@@ -218,7 +218,7 @@ input[type="range"]::-moz-range-thumb {
 .press:active { transform: scale(0.96); }
 
 /* ── Home redesign (handoff) ── */
-.font-display { font-family: 'Fraunces', Georgia, 'Times New Roman', serif; }
+.font-display { font-family: var(--font-titulos, 'Fraunces', Georgia, 'Times New Roman', serif); }
 
 /* ── Números ────────────────────────────────────────────────────────
    Neste produto os números SÃO o conteúdo: preços ao cêntimo, totais

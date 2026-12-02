@@ -30,7 +30,7 @@ module.exports = {
         neutral: warm,
       },
       fontFamily: {
-        display: ['Fraunces', 'Georgia', 'serif'],
+        display: ['var(--font-titulos)', 'Georgia', 'serif'],
       },
     },
   },

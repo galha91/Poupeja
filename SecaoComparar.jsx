@@ -3,6 +3,7 @@ import { Search, ExternalLink, Plus, Check, RefreshCw, ChevronDown, Info, ScanBa
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { lerResumo } from "./lib/resumoLista";
+import { corrigir, alternativas } from "./lib/corrigirPesquisa";
 import LogoLoja from "./LogoLoja";
 import { Preco } from "./Preco";
 import { eur } from "./lib/formato";
@@ -472,6 +473,7 @@ export default function SecaoComparar() {
     evento("comparar_barra_lista", { artigos: barraLista?.n || 0 });
     window.dispatchEvent(new CustomEvent("poupeja:nav", { detail: "lista" }));
   }
+  const [troca, setTroca] = useState(null); // { de, para, vazia } — o que se pesquisou de facto
   const [exemplo, setExemplo] = useState(false); // o resultado à vista é o exemplo do dia
   const [temCamara, setTemCamara] = useState(false);
   const [lerCodigo, setLerCodigo] = useState(false);
@@ -526,8 +528,11 @@ export default function SecaoComparar() {
   const sugestoes = focado && normalizar(texto) !== pesquisa ? sugerir(texto) : [];
 
   async function procurar(termo, { exemplo: eExemplo = false } = {}) {
-    const q = normalizar(termo);
-    if (q.length < 2) return;
+    const original = normalizar(termo);
+    if (original.length < 2) return;
+    // Erros conhecidos corrigidos antes de pesquisar ("azeite galo" → "gallo").
+    const q = eExemplo ? original : corrigir(original);
+    setTroca(q !== original ? { de: original, para: q } : null);
     // O exemplo não escreve na caixa: fica vazia, a convidar a pesquisar.
     if (!eExemplo) setTexto(q);
     setExemplo(eExemplo);
@@ -550,10 +555,28 @@ export default function SecaoComparar() {
       // O exemplo só aparece se tiver resultados: um "Não encontrámos" no
       // ecrã de quem nada pesquisou parecia um erro da app.
       if (eExemplo && !j.produtos.length) throw new Error("exemplo vazio");
-      if (!eExemplo && !j.produtos.length) evento("comparar_sem_resultados", { q });
-      setDados(j);
+      // Vazia: tenta versões mais simples (sem tamanhos nem adjetivos; no
+      // máximo 2 pedidos a mais) e diz o que mostrou em vez de "nada".
+      let final = j, mostrada = q;
+      if (!eExemplo && !j.produtos.length) {
+        for (const alt of alternativas(q)) {
+          const ja = await fetch(`/api/precos-supermercado?q=${encodeURIComponent(alt)}`).then((x) => x.json()).catch(() => null);
+          if (n !== pedido.current) return;
+          if (Array.isArray(ja?.produtos) && ja.produtos.length) { final = ja; mostrada = alt; break; }
+        }
+        if (mostrada !== q) {
+          setPesquisa(mostrada);
+          setTroca({ de: original, para: mostrada, vazia: true });
+          evento("comparar_recuperada", { de: original, para: mostrada });
+        } else {
+          evento("comparar_sem_resultados", { q: original });
+        }
+      } else if (q !== original) {
+        evento("comparar_corrigida", { de: original, para: q });
+      }
+      setDados(final);
       setEstado("pronto");
-      if (!eExemplo) setRecentes(guardarRecente(q));
+      if (!eExemplo) setRecentes(guardarRecente(mostrada));
     } catch (e) {
       if (n !== pedido.current) return;
       // Um exemplo que falha não vira um erro no ecrã de quem nada pediu.
@@ -735,6 +758,18 @@ export default function SecaoComparar() {
         </p>
       )}
 
+      {/* O que se pesquisou de facto, quando não foi o que se escreveu. */}
+      {estado === "pronto" && troca && !exemplo && (
+        <p className="px-4 mt-3" role="status" style={{ fontSize: 13, color: "var(--pj-text-muted)", lineHeight: 1.45 }}>
+          {troca.vazia
+            ? <>Não havia «{troca.de}». Mostramos <b style={{ color: "var(--pj-text)" }}>«{troca.para}»</b>.</>
+            : <>A mostrar <b style={{ color: "var(--pj-text)" }}>«{troca.para}»</b>.</>}{" "}
+          <button type="button" onClick={() => { setTroca(null); setTexto(troca.de); }} className="pj-tap"
+            style={{ background: "none", border: 0, padding: 0, fontSize: 13, fontWeight: 600, color: "var(--pj-brand-ink)", textDecoration: "underline" }}>
+            Editar
+          </button>
+        </p>
+      )}
       {estado === "pronto" && vista && dados.produtos.some((p) => p.marcaPropria) && dados.produtos.some((p) => !p.marcaPropria) && (
         <div className="px-4 mt-4">
           {/* Marca própria (a "marca branca") vs. as outras — muda também o vencedor. */}

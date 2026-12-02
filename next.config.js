@@ -25,8 +25,8 @@ const csp = [
   // Mesmo assim, um script vindo de qualquer outro domínio é recusado.
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.googletagmanager.com https://www.dwin1.com https://www.awin1.com",
   // A app inteira usa style={{…}} e o Leaflet injeta estilos próprios.
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' data: https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
   // Imagens de qualquer sítio em HTTPS: as fotos dos produtos vêm dos CDNs
   // de cada supermercado (mudam sem aviso), os logótipos da Clearbit e da
   // Google, os tiles do mapa do OpenStreetMap. Uma imagem não corre código,
