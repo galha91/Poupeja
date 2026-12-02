@@ -61,6 +61,10 @@ export function CartaoEmentasInicio({ onAbrir }) {
     let plano = null;
     try { plano = JSON.parse(localStorage.getItem(LS_PLANO) || "null"); } catch {}
     if (!plano?.dias?.length) return;
+    // Plano de uma semana anterior: o "hoje ao jantar" dele já não vale.
+    // Pergunta-se pelo desta semana (gera-se nas Receitas, com um toque).
+    const seg = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
+    if (plano.criadoEm && seg(plano.criadoEm) < seg(Date.now())) { setHoje({ semanaNova: true, n: plano.dias.filter((d) => d.id).length }); return; }
     const dia = (new Date().getDay() + 6) % 7; // 0 = segunda
     const n = plano.dias.filter((d) => d.id).length;
     const entrada = plano.dias.find((d) => d.dia === dia && d.id);
@@ -78,12 +82,21 @@ export function CartaoEmentasInicio({ onAbrir }) {
       <span className="block" style={{ padding: "14px 16px 16px" }}>
         <span className="flex items-center gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "#a7cbbb" }}>
-            {hoje?.r ? "Hoje ao jantar" : comPlano ? "O teu plano da semana" : "Ementas da semana"}
+            {hoje?.semanaNova ? "Semana nova" : hoje?.r ? "Hoje ao jantar" : comPlano ? "O teu plano da semana" : "Ementas da semana"}
           </span>
           {novo && <SeloNovo />}
         </span>
 
-        {hoje?.r ? (
+        {hoje?.semanaNova ? (
+          <span className="flex items-center gap-3 mt-2">
+            <UtensilsCrossed size={26} aria-hidden="true" style={{ color: "#d5e7de", flexShrink: 0 }} />
+            <span style={{ flex: 1 }}>
+              <span className="block font-display" style={{ fontSize: 19, fontWeight: 600, color: "#fff" }}>Fazemos o plano desta semana?</span>
+              <span className="block" style={{ fontSize: 12.5, color: "#d5e7de", marginTop: 3 }}>Com as tuas preferências, ou mudas antes · sem repetir a semana passada</span>
+            </span>
+            <ChevronRight size={20} style={{ color: "#a7cbbb", flexShrink: 0 }} />
+          </span>
+        ) : hoje?.r ? (
           <span className="flex items-center gap-3 mt-2">
             <span className="flex items-center justify-center flex-shrink-0" style={{ fontSize: 30, width: 54, height: 54, borderRadius: 16, background: "rgba(255,255,255,0.12)" }}>{hoje.r.emoji}</span>
             <span style={{ flex: 1, minWidth: 0 }}>

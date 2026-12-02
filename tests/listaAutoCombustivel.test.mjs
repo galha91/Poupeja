@@ -25,3 +25,17 @@ test("combustível: género do rótulo e link do mapa", () => {
   assert.equal(maisBaratoDe("Gasolina 95"), "Gasolina 95 mais barata");
   assert.match(urlNavegar({ lat: 38.7, lon: -9.2 }), /destination=38\.7,-9\.2$/);
 });
+
+test("semana nova: mantém os fixados, não repete a semana passada, sem ajustes antigos", async () => {
+  const { gerarPlano, semanaNova, PREFS_PADRAO, alternarFixa } = await import("../lib/receitas/motor.js");
+  let plano = gerarPlano(PREFS_PADRAO, { semente: 7 });
+  plano = alternarFixa(plano, 0);
+  plano = { ...plano, dias: plano.dias.map((d) => (d.dia === 4 ? { ...d, fora: true } : d)) };
+  const novo = semanaNova(plano, { semente: 8 });
+  assert.equal(novo.dias[0].id, plano.dias[0].id);
+  assert.ok(novo.dias[0].fixa);
+  const antes = new Set(plano.dias.slice(1).map((d) => d.id));
+  const repetidas = novo.dias.slice(1).filter((d) => antes.has(d.id)).length;
+  assert.equal(repetidas, 0);
+  assert.ok(!novo.dias.some((d) => d.fora));
+});

@@ -4,7 +4,7 @@ import { Clock, ChefHat, Leaf, Lock, Unlock, RefreshCw, ShoppingCart, Check, Spa
 import {
   receitas, receitaPorId, compativel, gerarPlano, regenerar, trocarDia, alternarFixa, comprasDoPlano,
   mediaDoPlano, porcoesNoPlano, sugestaoDaSemana, formatarTempo, DIAS, DIETAS, VONTADES, EQUIPAMENTOS,
-  rejeitar, ajustarDia, dosesDoDia, MODOS_TROCA, MAX_CONVIDADOS, almocoDe, marmitasDoPlano, entradasDoPlano,
+  rejeitar, ajustarDia, dosesDoDia, semanaNova, MODOS_TROCA, MAX_CONVIDADOS, almocoDe, marmitasDoPlano, entradasDoPlano,
 } from "./lib/receitas/motor";
 import DespensaReceitas from "./DespensaReceitas";
 import CartaoImportar from "./CartaoImportar";
@@ -326,6 +326,26 @@ function SecaoEmentasConteudo({ setTab }) {
     evento("ementas_plano", { acao: plano ? "editar" : "criar", jantares: p.jantares, pessoas: p.pessoas });
   }
 
+  /*
+   * 02/12/2026 — menos passos, sem surpresas:
+   * - Pessoas, orçamento e preferências no topo do plano.
+   * - Semana nova: não se gera nada sem a pessoa pedir. Aparece a pergunta
+   *   com as duas saídas lado a lado ("Sim, gerar" / "Mudar preferências"),
+   *   para ninguém achar que o plano é fixo.
+   */
+  function gerarSemanaNova() {
+    guardarPlano(semanaNova(plano, { avaliacoes: aval, prefs: { ...plano.prefs, ...(prefs || {}) } }));
+    evento("ementas_plano", { acao: "semana_nova" });
+  }
+  /* Pessoas e orçamento mudam no topo sem trocar as receitas (só as quantidades e a conta). */
+  function mudarPref(campo, valor) {
+    const p = { ...(prefs || plano.prefs), [campo]: valor };
+    setPrefs(p);
+    gravar(LS_PREFS, p);
+    guardarPlano({ ...plano, prefs: { ...plano.prefs, [campo]: valor } });
+    evento("ementas_plano", { acao: "ajustar_topo", o_que: campo });
+  }
+
   const compras = useMemo(() => (plano ? comprasDoPlano(plano, { tenho }) : []), [plano, tenho]);
   const aComprar = compras.filter((c) => !c.despensa && !c.emCasa);
   const jaEmCasa = compras.filter((c) => !c.despensa && c.emCasa).length;
@@ -480,14 +500,51 @@ function SecaoEmentasConteudo({ setTab }) {
       {plano && (
         <div className="mx-4 mb-8">
           {antigo && (
-            <div className="mb-4 rounded-2xl p-3.5 flex items-center gap-3" style={{ background: "var(--pj-accent-wash)" }}>
-              <span style={{ flex: 1, fontSize: 13, color: "var(--pj-accent)", lineHeight: 1.45 }}>Este plano é de uma semana anterior.</span>
-              <button onClick={() => guardarPlano(regenerar(plano, { avaliacoes: aval }))} className="pj-tap press flex-shrink-0 text-[13px] font-semibold"
-                style={{ minHeight: 40, padding: "0 12px", borderRadius: 12, background: "var(--pj-card)", color: "var(--pj-accent)", border: 0 }}>
-                Novo plano
-              </button>
+            <div className="mb-4 rounded-2xl p-4" role="status" style={{ background: "var(--pj-brand-wash)", border: "1px solid var(--pj-border)" }}>
+              <p className="font-display" style={{ fontSize: 17, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.3 }}>Semana nova! Fazemos o plano desta semana?</p>
+              <p className="mt-1" style={{ fontSize: 12.5, color: "var(--pj-text-muted)", lineHeight: 1.45 }}>
+                Com as mesmas preferências ({resumoPrefs(plano.prefs)}). Ficam os dias com cadeado e as receitas com estrelas; não repete as da semana passada.
+              </p>
+              <div className="flex gap-2 mt-3">
+                <button onClick={gerarSemanaNova} className="pj-tap press flex-1 flex items-center justify-center gap-1.5"
+                  style={{ minHeight: 46, borderRadius: 14, fontSize: 14, fontWeight: 600, background: "var(--pj-brand)", color: "#fff", border: 0 }}>
+                  <Check size={15} /> Sim, gerar
+                </button>
+                <button onClick={() => { evento("ementas_plano", { acao: "semana_nova_mudar" }); setAssistente(true); }} className="pj-tap press flex-1 flex items-center justify-center gap-1.5"
+                  style={{ minHeight: 46, borderRadius: 14, fontSize: 14, fontWeight: 600, background: "var(--pj-card)", color: "var(--pj-text-strong)", border: "1px solid var(--pj-border)" }}>
+                  <SlidersHorizontal size={15} /> Mudar preferências
+                </button>
+              </div>
             </div>
           )}
+
+          {/* As preferências à vista, no topo: percebe-se logo que o plano não é fixo. */}
+          <div className="mb-4 flex items-center flex-wrap gap-2">
+            {[
+              { campo: "pessoas", txt: `${plano.prefs.pessoas} ${plano.prefs.pessoas === 1 ? "pessoa" : "pessoas"}`, min: 1, max: 8, passo: 1 },
+              { campo: "orcamento", txt: `até ${plano.prefs.orcamento} €`, min: 10, max: 150, passo: 5 },
+            ].map(({ campo, txt, min, max, passo }) => (
+              <span key={campo} className="inline-flex items-center" style={{ borderRadius: 12, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+                <button onClick={() => mudarPref(campo, Math.max(min, plano.prefs[campo] - passo))} disabled={plano.prefs[campo] <= min} aria-label={`Menos (${campo})`}
+                  className="pj-tap flex items-center justify-center" style={{ width: 36, height: 38, border: 0, background: "none", color: "var(--pj-text-muted)", opacity: plano.prefs[campo] <= min ? 0.35 : 1 }}>
+                  <Minus size={14} />
+                </button>
+                <span className="tabular-nums" style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-text)", minWidth: 64, textAlign: "center" }}>{txt}</span>
+                <button onClick={() => mudarPref(campo, Math.min(max, plano.prefs[campo] + passo))} disabled={plano.prefs[campo] >= max} aria-label={`Mais (${campo})`}
+                  className="pj-tap flex items-center justify-center" style={{ width: 36, height: 38, border: 0, background: "none", color: "var(--pj-text-muted)", opacity: plano.prefs[campo] >= max ? 0.35 : 1 }}>
+                  <Plus size={14} />
+                </button>
+              </span>
+            ))}
+            <button onClick={() => setAssistente(true)} className="pj-tap press inline-flex items-center gap-1.5"
+              style={{ height: 40, padding: "0 12px", borderRadius: 12, fontSize: 13, fontWeight: 600, background: "var(--pj-subtle)", color: "var(--pj-text-strong)", border: 0 }}>
+              <SlidersHorizontal size={14} /> Preferências
+            </button>
+            <button onClick={() => { guardarPlano(regenerar(plano, { avaliacoes: aval })); evento("ementas_plano", { acao: "regenerar", origem: "topo" }); }} className="pj-tap press inline-flex items-center gap-1.5"
+              style={{ height: 40, padding: "0 12px", borderRadius: 12, fontSize: 13, fontWeight: 600, background: "var(--pj-subtle)", color: "var(--pj-text-strong)", border: 0 }}>
+              <RefreshCw size={14} /> Gerar de novo
+            </button>
+          </div>
 
           {media && (
             <div className="grid grid-cols-3 gap-2 mb-5">
