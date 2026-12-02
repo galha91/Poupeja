@@ -94,6 +94,10 @@ function MyApp({ Component, pageProps }) {
   }, []);
 
   useEffect(() => {
+    // Firefox em navegação privada e algumas WebViews atiram "The operation
+    // is insecure" (SecurityError) só de tocar em navigator.serviceWorker:
+    // sem o try, o erro saía deste efeito e partia a página.
+    try {
     if (!('serviceWorker' in navigator)) return;
 
     let recarregando = false;
@@ -142,15 +146,37 @@ function MyApp({ Component, pageProps }) {
       // Verificação periódica enquanto a app fica aberta (a cada 30 min)
       setInterval(verificar, 30 * 60 * 1000);
     }).catch(() => {});
+    } catch {}
   }, []);
 
   // Erros no browser, contados por página (sem stack nem dados da pessoa):
   // mostram no /admin onde a app parte. No máximo 5 por carregamento.
   useEffect(() => {
     let n = 0;
-    const IGNORAR = /ResizeObserver loop|Script error\.|Load failed|NetworkError|Failed to fetch|AbortError/i;
+    /*
+     * 02/12/2026: dos 173 erros de "/" num mês, ~150 não eram da app: a
+     * ponte Java das WebViews Android a fechar ("Java object is gone"),
+     * carteiras cripto (ethereum, MetaMask), o leitor do Firefox iOS, o
+     * Outlook/Bing a pré-visualizar links ("Object Not Found Matching Id")
+     * e extensões (menus.update, runtime.sendMessage). Escondiam os reais.
+     */
+    const IGNORAR = /ResizeObserver loop|Script error\.|Load failed|NetworkError|Failed to fetch|AbortError|Java object is gone|ethereum|MetaMask|__firefox__|Object Not Found Matching Id|menus\.update|runtime\.sendMessage|M_ID/i;
     const registar = (msg, ficheiro) => {
-      if (n >= 5 || !msg || IGNORAR.test(msg) || /extension:\/\//.test(ficheiro || '')) return;
+      if (!msg || IGNORAR.test(msg) || /extension:\/\//.test(ficheiro || '')) return;
+      // Depois de um deploy, a página aberta pede pedaços (chunks) que já não
+      // existem e o ecrã fica partido. Recarrega uma vez (por 10 min) e
+      // apanha a versão nova.
+      if (/Loading chunk|ChunkLoadError|Loading CSS chunk/i.test(msg)) {
+        try {
+          const ultima = +sessionStorage.getItem('poupeja_recarga_chunk') || 0;
+          if (Date.now() - ultima > 10 * 60 * 1000) {
+            sessionStorage.setItem('poupeja_recarga_chunk', String(Date.now()));
+            window.location.reload();
+            return;
+          }
+        } catch {}
+      }
+      if (n >= 5) return;
       n++;
       metrica({ tipo: 'erro', chave: paginaAtual(), detalhe: String(msg) });
     };
