@@ -176,18 +176,15 @@ function PrimeiraVisita({ gasoleo, cabaz, onComparar, onCombustivel, onEmentas, 
         <a href="/imprensa" onClick={() => evento("inicio_imprensa", { acao: "aberto" })} style={{ color: "var(--pj-text-muted)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2 }}>{MEIOS_IMPRENSA}</a>
       </p>
       {cabaz && <CartaoCabaz primeiro cabaz={cabaz} onTrocar={() => { evento("inicio_cabaz", { acao: "trocar" }); onComparar(); }} />}
-      {!gasoleo.falhou && <HeroCombustivel secundario={!!cabaz} gasoleo={gasoleo} streak={0} onVerPostos={porta("combustivel", onCombustivel)} onGuardarTalao={null} />}
+      {/* Sempre desenhado (mesmo se a DGEG falhar): tirá-lo depois de
+          aparecer fazia saltar tudo o que vem a seguir. */}
+      <HeroCombustivel secundario={!!cabaz} gasoleo={gasoleo} streak={0} onVerPostos={porta("combustivel", onCombustivel)} onGuardarTalao={null} />
       <CartaoImportar onde="inicio" compacto style={{ marginTop: 14 }} />
-      <div className="flex flex-col anim-up anim-up-2" style={{ gap: 10, marginTop: cabaz && !gasoleo.falhou ? 14 : 32 }}>
+      <div className="flex flex-col anim-up anim-up-2" style={{ gap: 10, marginTop: cabaz ? 14 : 32 }}>
         {!cabaz && (
           <Porta Icone={Search} titulo="Onde fica mais barata a tua compra?"
             sub={`Compara 6 básicos nos ${N_COMPARADAS} supermercados, num toque. Sem conta.`}
             aoTocar={porta("comparar", onComparar)} />
-        )}
-        {gasoleo.falhou && (
-          <Porta Icone={Fuel} titulo="Onde está o combustível mais barato perto de ti?"
-            sub="Gasolina e gasóleo, nos postos à tua volta."
-            aoTocar={porta("combustivel", onCombustivel)} />
         )}
         <Porta Icone={ChefHat} titulo="O jantar da semana, planeado" sub="Diz o orçamento e o que não comes. Sai a lista e onde é mais barata."
           aoTocar={porta("ementas", onEmentas)} />
@@ -226,14 +223,32 @@ function CartaoLista({ lista, onAbrir }) {
  * ecrã já tem demasiadas portas.
  */
 function CartaoCampanha() {
-  const [c, setC] = useState(null);
-  useEffect(() => {
+  // Decidido no 1.º desenho (só se desenha no browser, depois de ler o
+  // localStorage): aparecer um instante depois empurrava a lista para baixo.
+  const [c, setC] = useState(() => {
+    if (typeof window === "undefined") return null;
     const ativa = campanhaAtiva(hojeEmLisboa());
-    if (!ativa) return;
-    try { if (localStorage.getItem(`poupeja_campanha_${ativa.id}`)) return; } catch {}
-    setC(ativa);
-    evento("inicio_campanha", { id: ativa.id, acao: "visto" });
-  }, []);
+    if (!ativa) return null;
+    try {
+      if (localStorage.getItem(`poupeja_campanha_${ativa.id}`)) return null;
+      // 02/12/2026: 1 663 vistas e 16 toques (1%) numa semana — e só 1 pessoa
+      // o dispensou, por isso aparecia sempre às mesmas. Agora no máximo 3
+      // vezes por pessoa (uma por dia); depois sai sozinho.
+      const vistas = JSON.parse(localStorage.getItem(`poupeja_campanha_${ativa.id}_vistas`) || "[]");
+      const hoje = hojeEmLisboa();
+      if (vistas.length >= 3 && !vistas.includes(hoje)) return null;
+    } catch {}
+    return ativa;
+  });
+  useEffect(() => {
+    if (!c) return;
+    try {
+      const k = `poupeja_campanha_${c.id}_vistas`, hoje = hojeEmLisboa();
+      const vistas = JSON.parse(localStorage.getItem(k) || "[]");
+      if (!vistas.includes(hoje)) localStorage.setItem(k, JSON.stringify([...vistas, hoje].slice(-3)));
+    } catch {}
+    evento("inicio_campanha", { id: c.id, acao: "visto" });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!c) return null;
   function dispensar() {
     try { localStorage.setItem(`poupeja_campanha_${c.id}`, "1"); } catch {}
@@ -492,7 +507,7 @@ function HeroCombustivel({ gasoleo, streak, onVerPostos, onGuardarTalao, secunda
       )}
 
       <p className="truncate" style={{ fontSize: 13.5, color: "var(--pj-text-muted)", marginTop: 12, fontWeight: 500 }}>
-        {dados ? (dados.marca || "—") : "A ver os preços de hoje…"}
+        {dados ? (dados.marca || "—") : gasoleo.falhou ? "Preços indisponíveis agora — vê nos postos" : "A ver os preços de hoje…"}
         {/* Distância só com GPS: a partir do centro de uma cidade adivinhada não quer dizer nada. */}
         {exata && dados.distancia ? ` · ${dados.distancia} km` : ""}
         {dados?.desconto ? " · com o teu desconto" : ""}
@@ -834,6 +849,15 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
           </div>
         )}
 
+        {/*
+          * 02/12/2026 — estabilidade (CLS): ~20% das visitas ao Início tinham
+          * a página a saltar. Antes de ler o localStorage o ecrã desenhava um
+          * espaço de 190 px e, por baixo, já as ementas, a divisória, os
+          * folhetos…; depois entrava a 1.ª visita (muito mais alta) e tudo
+          * isso descia. Agora, até saber quem é, só o cabeçalho e um espaço
+          * do tamanho do ecrã: o conteúdo entra uma vez e nada se mexe.
+          */}
+        {!lido ? <div aria-hidden="true" style={{ minHeight: "100vh" }} /> : (<>
         {/* Quem já usa: a pesquisa logo no topo, antes do herói. */}
         {lido && !explorar && <PesquisaInicio onPesquisar={pesquisar} />}
 
@@ -850,9 +874,7 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
             onEmentas={() => (abrirEmentas ? abrirEmentas() : setTab("receitas"))}
             onPesquisar={pesquisar}
           />
-        ) : !lido ? (
-          <div style={{ marginTop: 44, minHeight: 190 }} />
-        ) : !gasoleo.falhou ? (
+        ) : (
           <>
             <HeroCombustivel
               gasoleo={gasoleo}
@@ -874,17 +896,6 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
               />
             )}
           </>
-        ) : (
-          <HeroPoupanca
-            mesNome={mesNome}
-            totalMes={totalMes}
-            totalSempre={totalSempre}
-            animMes={animMes}
-            decMes={decMes}
-            streak={streak}
-            resumo={resumo}
-            onGuardarTalao={() => setTab("taloes")}
-          />
         )}
 
         {/* Quem compara listas mas não guarda talões não via a poupança em
@@ -911,11 +922,12 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
         {/* Ementas: cartão grande, logo a seguir ao herói — o jantar de hoje
             ou o convite para planear a semana. */}
         {!explorar && <CartaoEmentasInicio onAbrir={() => (abrirEmentas ? abrirEmentas() : setTab("receitas"))} />}
-        {!explorar && lido && <CartaoCampanha />}
 
         {/* Lista de compras — sempre, a toda a gente (nova ou não), com o
             resultado da lista otimizada quando há. */}
         {lido && <CartaoLista lista={lista} onAbrir={() => setTab("lista")} />}
+        {/* Campanha da época: depois da lista (era antes, a empurrá-la). */}
+        {!explorar && <CartaoCampanha />}
 
         <Divisoria />
 
@@ -1014,6 +1026,7 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
             <button onClick={onEntrar} className="pj-tap pj-alvo" style={{ fontWeight: 600, color: "var(--pj-brand-ink)", textDecoration: "underline", textUnderlineOffset: 2 }}>Entrar</button>
           </p>
         )}
+        </>)}
 
       </div>
       {folhetoAberto && <FolhetoViewer folheto={folhetoAberto} onFechar={() => setFolhetoAberto(null)} />}

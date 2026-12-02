@@ -52,27 +52,37 @@ function SeloNovo() {
  * jantar de hoje (o mais útil a esta hora) e quantos dias faltam.
  * O motor das receitas só descarrega se houver plano — não pesa no arranque.
  */
+function lerPlanoDeHoje() {
+  if (typeof window === "undefined") return { hoje: null };
+  let plano = null;
+  try { plano = JSON.parse(localStorage.getItem(LS_PLANO) || "null"); } catch {}
+  if (!plano?.dias?.length) return { hoje: null };
+  const n = plano.dias.filter((d) => d.id).length;
+  // Plano de uma semana anterior: o "hoje ao jantar" dele já não vale.
+  // Pergunta-se pelo desta semana (gera-se nas Receitas, com um toque).
+  const seg = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
+  if (plano.criadoEm && seg(plano.criadoEm) < seg(Date.now())) return { hoje: { semanaNova: true, n } };
+  const dia = (new Date().getDay() + 6) % 7; // 0 = segunda
+  const entrada = plano.dias.find((d) => d.dia === dia && d.id);
+  if (!entrada) return { hoje: { semJantar: true, n } };
+  return { hoje: { aCarregar: true, n }, entrada };
+}
+
 export function CartaoEmentasInicio({ onAbrir }) {
-  const [hoje, setHoje] = useState(null); // { r, n } | { semJantar, n } | null
-  const [novo, setNovo] = useState(false);
+  // Lido logo no 1.º desenho (o Início só desenha isto no browser, depois
+  // de ler o localStorage): o cartão não muda de altura depois de aparecer
+  // — só o nome da receita de hoje chega um instante depois (motor), e esse
+  // ocupa a linha que já lá está.
+  const [{ hoje: hojeInicial, entrada }] = useState(lerPlanoDeHoje);
+  const [hoje, setHoje] = useState(hojeInicial); // { r, n } | { semJantar, n } | { semanaNova, n } | { aCarregar, n } | null
+  const [novo] = useState(() => (typeof window === "undefined" ? false : !jaViuEmentas()));
 
   useEffect(() => {
-    setNovo(!jaViuEmentas());
-    let plano = null;
-    try { plano = JSON.parse(localStorage.getItem(LS_PLANO) || "null"); } catch {}
-    if (!plano?.dias?.length) return;
-    // Plano de uma semana anterior: o "hoje ao jantar" dele já não vale.
-    // Pergunta-se pelo desta semana (gera-se nas Receitas, com um toque).
-    const seg = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
-    if (plano.criadoEm && seg(plano.criadoEm) < seg(Date.now())) { setHoje({ semanaNova: true, n: plano.dias.filter((d) => d.id).length }); return; }
-    const dia = (new Date().getDay() + 6) % 7; // 0 = segunda
-    const n = plano.dias.filter((d) => d.id).length;
-    const entrada = plano.dias.find((d) => d.dia === dia && d.id);
-    if (!entrada) { setHoje({ semJantar: true, n }); return; }
+    if (!entrada) return;
     import("./lib/receitas/motor")
-      .then((m) => { const r = m.receitaPorId(entrada.id); setHoje(r ? { r, n, tempo: m.formatarTempo(r.tempoMin) } : { semJantar: true, n }); })
-      .catch(() => {});
-  }, []);
+      .then((m) => { const r = m.receitaPorId(entrada.id); setHoje(r ? { r, n: hojeInicial.n, tempo: m.formatarTempo(r.tempoMin) } : { semJantar: true, n: hojeInicial.n }); })
+      .catch(() => setHoje({ semJantar: true, n: hojeInicial.n }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const comPlano = !!hoje;
   return (
@@ -82,7 +92,7 @@ export function CartaoEmentasInicio({ onAbrir }) {
       <span className="block" style={{ padding: "14px 16px 16px" }}>
         <span className="flex items-center gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "#a7cbbb" }}>
-            {hoje?.semanaNova ? "Semana nova" : hoje?.r ? "Hoje ao jantar" : comPlano ? "O teu plano da semana" : "Ementas da semana"}
+            {hoje?.semanaNova ? "Semana nova" : (hoje?.r || hoje?.aCarregar) ? "Hoje ao jantar" : comPlano ? "O teu plano da semana" : "Ementas da semana"}
           </span>
           {novo && <SeloNovo />}
         </span>
@@ -96,12 +106,13 @@ export function CartaoEmentasInicio({ onAbrir }) {
             </span>
             <ChevronRight size={20} style={{ color: "#a7cbbb", flexShrink: 0 }} />
           </span>
-        ) : hoje?.r ? (
+        ) : (hoje?.r || hoje?.aCarregar) ? (
+          // Uma linha só no nome: o cartão tem a mesma altura a carregar e pronto.
           <span className="flex items-center gap-3 mt-2">
-            <span className="flex items-center justify-center flex-shrink-0" style={{ fontSize: 30, width: 54, height: 54, borderRadius: 16, background: "rgba(255,255,255,0.12)" }}>{hoje.r.emoji}</span>
+            <span className="flex items-center justify-center flex-shrink-0" style={{ fontSize: 30, width: 54, height: 54, borderRadius: 16, background: "rgba(255,255,255,0.12)" }}>{hoje.r?.emoji || "🍽️"}</span>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span className="block font-display" style={{ fontSize: 19, fontWeight: 600, color: "#fff", lineHeight: 1.2 }}>{hoje.r.nome}</span>
-              <span className="block" style={{ fontSize: 12.5, color: "#d5e7de", marginTop: 3 }}>{hoje.tempo} · toca para cozinhar passo a passo</span>
+              <span className="block font-display truncate" style={{ fontSize: 19, fontWeight: 600, color: "#fff", lineHeight: 1.2 }}>{hoje.r?.nome || "A ver o jantar de hoje…"}</span>
+              <span className="block truncate" style={{ fontSize: 12.5, color: "#d5e7de", marginTop: 3 }}>{hoje.r ? `${hoje.tempo} · toca para cozinhar passo a passo` : `${hoje.n} jantares planeados`}</span>
             </span>
             <ChevronRight size={20} style={{ color: "#a7cbbb", flexShrink: 0 }} />
           </span>

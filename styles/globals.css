@@ -97,7 +97,7 @@
 }
 
 * {
-  font-family: 'DM Sans', system-ui, sans-serif;
+  font-family: var(--font-texto, 'DM Sans', system-ui, sans-serif);
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
@@ -218,7 +218,7 @@ input[type="range"]::-moz-range-thumb {
 .press:active { transform: scale(0.96); }
 
 /* ── Home redesign (handoff) ── */
-.font-display { font-family: 'Fraunces', Georgia, 'Times New Roman', serif; }
+.font-display { font-family: var(--font-titulos, 'Fraunces', Georgia, 'Times New Roman', serif); }
 
 /* ── Números ────────────────────────────────────────────────────────
    Neste produto os números SÃO o conteúdo: preços ao cêntimo, totais
@@ -450,3 +450,11 @@ html.dark body {
 .pj-alvo { position: relative; }
 .pj-alvo::after { content: ""; position: absolute; inset: -12px -8px; }
 .pj-rodape a { padding: 12px 0; }
+
+/* Faixa dos cookies no computador: a barra lateral da app é fixa (240 px,
+   z-40) e a faixa tapava o logótipo. Fica por baixo dela e com o texto na
+   coluna principal. Só onde há essa barra (a app); nas páginas públicas
+   não há nada a desviar. */
+@media (min-width: 1024px) {
+  body:has(aside.w-60) .pj-cookies { z-index: 30 !important; padding-left: 252px !important; }
+}

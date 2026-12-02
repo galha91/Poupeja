@@ -1,11 +1,35 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
+import localFont from 'next/font/local';
 import { URL_SITE } from '../lib/site';
 import { modoExecucao } from '../lib/plataforma';
 import AvisoCookies from '../AvisoCookies';
 import { metrica } from '../lib/analytics';
 import { classificarOrigem, origemEtiqueta, campanhaValida } from '../lib/visitas';
+
+/*
+ * Fontes servidas pelo próprio site (next/font), em vez do Google Fonts.
+ *
+ * 02/12/2026: ~20% das visitas ao Início tinham a página a saltar (CLS).
+ * Com o Google Fonts e display=swap, o texto aparecia em Times/Arial e
+ * trocava para Fraunces/DM Sans quando a fonte chegava — títulos de 25 px e
+ * números de 78 px mudavam de largura e altura e empurravam tudo. O
+ * next/font gera uma fonte de recurso com as mesmas medidas (size-adjust),
+ * e a troca deixa de mexer na página. Bónus: menos uma ligação externa ao
+ * Google (mais rápido, e o IP do visitante deixa de ir para lá).
+ */
+const fonteTexto = localFont({
+  src: [
+    { path: '../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-opsz-normal.woff2', style: 'normal', weight: '100 1000' },
+    { path: '../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-opsz-italic.woff2', style: 'italic', weight: '100 1000' },
+  ],
+  display: 'swap', fallback: ['system-ui', 'sans-serif'], adjustFontFallback: 'Arial', variable: '--font-texto',
+});
+const fonteTitulos = localFont({
+  src: [{ path: '../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2', style: 'normal', weight: '100 900' }],
+  display: 'swap', fallback: ['Georgia', 'serif'], adjustFontFallback: 'Times New Roman', variable: '--font-titulos',
+});
 
 function temSessaoGuardada() {
   try {
@@ -115,6 +139,7 @@ function MyApp({ Component, pageProps }) {
     });
 
     navigator.serviceWorker.register('/sw.js').then((reg) => {
+      if (!reg) return; // alguns browsers embutidos resolvem sem registo
       const verificar = () => reg.update().catch(() => {});
 
       // Verifica se há atualização logo ao abrir
@@ -231,6 +256,10 @@ function MyApp({ Component, pageProps }) {
         {/* Sem twitter:title/description/image: o X cai para og:*, que cada
             página já substitui. Duplicar aqui mostrava o cartão genérico. */}
       </Head>
+      {/* As variáveis no :root, para o CSS global (body, .font-display) e o canvas. */}
+      <style jsx global>{`
+        :root { --font-texto: ${fonteTexto.style.fontFamily}; --font-titulos: ${fonteTitulos.style.fontFamily}; }
+      `}</style>
       <AvisoCookies />
       <Component {...pageProps} />
     </>
