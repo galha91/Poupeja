@@ -1,6 +1,6 @@
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
 import { origemValida, excedeuLimite } from "../../lib/protecao-api";
-import { validarLembrete, limparItens, diaValido } from "../../lib/lembreteCompras";
+import { validarLembrete, limparItens, limparResumo, diaValido } from "../../lib/lembreteCompras";
 import { padraoEmail } from "../../lib/subscritores";
 import { tokenLembrete, tokenLembreteValido } from "../../lib/subscritoresToken";
 
@@ -26,6 +26,19 @@ function pagina(titulo, mensagem) {
 <a href="${base}" style="display:inline-block;background:#0b6b4f;color:#fff;font-weight:700;font-size:14px;text-decoration:none;padding:13px 30px;border-radius:12px;">Voltar ao PoupeJá</a></div></body></html>`;
 }
 
+/*
+ * A coluna `resumo` (2026-12-02) pode ainda não existir na base: sem ela,
+ * o lembrete guarda-se na mesma, só sem a loja mais barata.
+ */
+async function semResumoSeFaltar(linha, fazer) {
+  const r = await fazer(linha);
+  if (r.error && "resumo" in linha && /resumo/i.test(r.error.message || "")) {
+    const { resumo, ...sem } = linha;
+    return Object.keys(sem).length ? fazer(sem) : { error: null };
+  }
+  return r;
+}
+
 export default async function handler(req, res) {
   const admin = getSupabaseAdmin();
   const id = req.query.s || req.body?.s;
@@ -45,9 +58,10 @@ export default async function handler(req, res) {
       if (excedeuLimite(req, "lembrete-put", 30)) return res.status(429).end();
       const mudar = {};
       if (Array.isArray(req.body?.itens)) mudar.itens = limparItens(req.body.itens);
+      if (req.body?.resumo !== undefined) mudar.resumo = limparResumo(req.body.resumo);
       if (req.body?.dia !== undefined && diaValido(req.body.dia)) mudar.dia = Number(req.body.dia);
       if (!Object.keys(mudar).length) return res.status(400).end();
-      const { error } = await admin.from("lembretes_compras").update(mudar).eq("id", id).is("cancelado_em", null);
+      const { error } = await semResumoSeFaltar(mudar, (m) => admin.from("lembretes_compras").update(m).eq("id", id).is("cancelado_em", null));
       return res.status(error ? 500 : 204).end();
     }
     if (req.method === "DELETE" || req.method === "POST") {
@@ -69,11 +83,11 @@ export default async function handler(req, res) {
   let linha;
   if (existente) {
     const { email, convidado_id, ...mudar } = lembrete;
-    const { data, error } = await admin.from("lembretes_compras").update(mudar).eq("id", existente.id).select("id").single();
+    const { data, error } = await semResumoSeFaltar(mudar, (m) => admin.from("lembretes_compras").update(m).eq("id", existente.id).select("id").single());
     if (error) return res.status(500).json({ erro: "Não foi possível guardar. Tenta novamente." });
     linha = data;
   } else {
-    const { data, error } = await admin.from("lembretes_compras").insert(lembrete).select("id").single();
+    const { data, error } = await semResumoSeFaltar(lembrete, (m) => admin.from("lembretes_compras").insert(m).select("id").single());
     if (error) { console.error("lembrete-compras:", error.message); return res.status(500).json({ erro: "Não foi possível guardar. Tenta novamente." }); }
     linha = data;
   }

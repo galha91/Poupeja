@@ -596,6 +596,8 @@ create unique index if not exists lembretes_compras_ativo_uq
   on public.lembretes_compras (lower(email)) where cancelado_em is null;
 create index if not exists lembretes_compras_dia on public.lembretes_compras (dia) where cancelado_em is null;
 alter table public.lembretes_compras enable row level security;
+-- O resultado da última comparação da lista, para o email (2026-12-02).
+alter table public.lembretes_compras add column if not exists resumo jsonb;
 
 -- ── Tarefas automáticas e opinião (2026-11-02) ──────────────────────────────
 -- Última execução de cada cron (lib/cronRegisto.js), para o /admin mostrar

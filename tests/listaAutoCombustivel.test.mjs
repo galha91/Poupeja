@@ -39,3 +39,19 @@ test("semana nova: mantém os fixados, não repete a semana passada, sem ajustes
   assert.equal(repetidas, 0);
   assert.ok(!novo.dias.some((d) => d.fora));
 });
+
+test("lembrete: resumo limpo e bloco do email só com dados recentes", async () => {
+  const { limparResumo, blocoResumo, validarLembrete } = await import("../lib/lembreteCompras.js");
+  assert.equal(limparResumo({ nome: "", total: 3 }), null);
+  assert.equal(limparResumo({ nome: "Pingo Doce", total: -1 }), null);
+  const r = limparResumo({ nome: "Pingo <b>Doce", total: 12.345, poupanca: 2.1, loja: "x" });
+  assert.equal(r.nome, "Pingo bDoce");
+  assert.equal(r.total, 12.35);
+  assert.equal(r.loja, undefined);
+  const hoje = new Date(r.em);
+  assert.match(blocoResumo(r, hoje), /Mais barata no Pingo bDoce: 12,35 €/);
+  assert.match(blocoResumo(r, hoje), /hoje/);
+  assert.equal(blocoResumo(r, new Date(hoje.getTime() + 20 * 864e5)), "");
+  const v = validarLembrete({ email: "a@b.pt", dia: 6, itens: ["leite"], consentimento: true, resumo: { nome: "Aldi", total: 5 } });
+  assert.equal(v.lembrete.resumo.nome, "Aldi");
+});
