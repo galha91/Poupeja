@@ -229,10 +229,26 @@ function CartaoCampanha() {
     if (typeof window === "undefined") return null;
     const ativa = campanhaAtiva(hojeEmLisboa());
     if (!ativa) return null;
-    try { if (localStorage.getItem(`poupeja_campanha_${ativa.id}`)) return null; } catch {}
+    try {
+      if (localStorage.getItem(`poupeja_campanha_${ativa.id}`)) return null;
+      // 02/12/2026: 1 663 vistas e 16 toques (1%) numa semana — e só 1 pessoa
+      // o dispensou, por isso aparecia sempre às mesmas. Agora no máximo 3
+      // vezes por pessoa (uma por dia); depois sai sozinho.
+      const vistas = JSON.parse(localStorage.getItem(`poupeja_campanha_${ativa.id}_vistas`) || "[]");
+      const hoje = hojeEmLisboa();
+      if (vistas.length >= 3 && !vistas.includes(hoje)) return null;
+    } catch {}
     return ativa;
   });
-  useEffect(() => { if (c) evento("inicio_campanha", { id: c.id, acao: "visto" }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!c) return;
+    try {
+      const k = `poupeja_campanha_${c.id}_vistas`, hoje = hojeEmLisboa();
+      const vistas = JSON.parse(localStorage.getItem(k) || "[]");
+      if (!vistas.includes(hoje)) localStorage.setItem(k, JSON.stringify([...vistas, hoje].slice(-3)));
+    } catch {}
+    evento("inicio_campanha", { id: c.id, acao: "visto" });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!c) return null;
   function dispensar() {
     try { localStorage.setItem(`poupeja_campanha_${c.id}`, "1"); } catch {}
@@ -906,11 +922,12 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
         {/* Ementas: cartão grande, logo a seguir ao herói — o jantar de hoje
             ou o convite para planear a semana. */}
         {!explorar && <CartaoEmentasInicio onAbrir={() => (abrirEmentas ? abrirEmentas() : setTab("receitas"))} />}
-        {!explorar && lido && <CartaoCampanha />}
 
         {/* Lista de compras — sempre, a toda a gente (nova ou não), com o
             resultado da lista otimizada quando há. */}
         {lido && <CartaoLista lista={lista} onAbrir={() => setTab("lista")} />}
+        {/* Campanha da época: depois da lista (era antes, a empurrá-la). */}
+        {!explorar && <CartaoCampanha />}
 
         <Divisoria />
 

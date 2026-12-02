@@ -22,7 +22,7 @@ export default function AvisoCookies() {
   const botao = { minHeight: 32, padding: "0 12px", borderRadius: 9, fontSize: 12.5, fontWeight: 600, flex: "none",
     color: "var(--pj-text)", background: "var(--pj-card)", border: "1px solid var(--pj-border)" };
   return (
-    <div role="region" aria-label="Cookies" style={{
+    <div role="region" aria-label="Cookies" className="pj-cookies" style={{
       position: "relative", zIndex: 60, width: "100%",
       padding: "calc(env(safe-area-inset-top, 0px) + 6px) 12px 6px",
       background: "var(--pj-subtle)", borderBottom: "1px solid var(--pj-border)",
