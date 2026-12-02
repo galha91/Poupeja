@@ -231,8 +231,8 @@ function MyApp({ Component, pageProps }) {
         {/* Sem twitter:title/description/image: o X cai para og:*, que cada
             página já substitui. Duplicar aqui mostrava o cartão genérico. */}
       </Head>
-      <Component {...pageProps} />
       <AvisoCookies />
+      <Component {...pageProps} />
     </>
   )
 }

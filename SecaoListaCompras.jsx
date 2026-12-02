@@ -780,6 +780,11 @@ export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
         const igual = guardadas.find(l => mesmaLista(l, itens));
         return (
           <div className="px-4" style={{ marginTop: 14 }}>
+            {/* 02/12/2026: o lembrete só aparecia dentro da folha do resultado
+                — 0 lembretes desde sempre, e com a comparação automática a
+                folha abre-se ainda menos. Fica aqui, depois da lista, quando
+                já há onde comparar. */}
+            {nPend >= 2 && <div style={{ marginBottom: 8 }}><LembreteCompras itens={pendentes} resumo={resumoAtual} compacto /></div>}
             <button onClick={() => abrirGuardadas(igual ? { detalhe: igual.id } : { modo: "guardar" })} className="pj-tap flex items-center"
               style={{ gap: 8, minHeight: 44, padding: "0 2px", background: "transparent", border: 0, fontSize: 14, fontWeight: 600, color: igual ? "var(--pj-text-muted)" : "var(--pj-brand-ink)" }}>
               {igual

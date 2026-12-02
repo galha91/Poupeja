@@ -17,11 +17,13 @@ const LONGOS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "do
 
 const ler = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const nomes = (itens) => itens.map((i) => i.nome);
+// Do resumo da lista (lib/resumoLista) só vai a loja, o total e a poupança.
+const resumoParaEnviar = (r) => (r?.nome && r.total > 0 ? { nome: r.nome, total: r.total, poupanca: r.poupanca || 0 } : null);
 
 // `compacto`: logo abaixo do botão "Vou comprar no…", começa numa linha só
 // e abre o formulário ao toque. No fundo da folha, depois de todos os
 // artigos, ninguém o via: 144 listas comparadas em 14 dias, 0 lembretes.
-export default function LembreteCompras({ itens = [], compacto = false }) {
+export default function LembreteCompras({ itens = [], resumo = null, compacto = false }) {
   const [aberto, setAberto] = useState(!compacto);
   const [lembrete, setLembrete] = useState(null);   // { id, t, dia, email }
   const [lido, setLido] = useState(false);
@@ -40,13 +42,14 @@ export default function LembreteCompras({ itens = [], compacto = false }) {
   // Com lembrete, a lista no servidor acompanha a da app (sem pedidos repetidos).
   useEffect(() => {
     if (!lembrete) return;
-    const chave = JSON.stringify(nomes(itens));
+    const r = resumoParaEnviar(resumo);
+    const chave = JSON.stringify([nomes(itens), r]);
     if (chave === enviada.current) return;
     enviada.current = chave;
     fetch(`/api/lembrete-compras?s=${encodeURIComponent(lembrete.id)}&t=${encodeURIComponent(lembrete.t)}`, {
-      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itens: nomes(itens) }), keepalive: true,
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itens: nomes(itens), resumo: r }), keepalive: true,
     }).catch(() => {});
-  }, [lembrete, itens]);
+  }, [lembrete, itens, resumo]);
 
   async function criar(e) {
     e.preventDefault();
@@ -55,13 +58,13 @@ export default function LembreteCompras({ itens = [], compacto = false }) {
     try {
       const r = await fetch("/api/lembrete-compras", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, dia, itens: nomes(itens), consentimento: true, convidado: idConvidadoAtual() }),
+        body: JSON.stringify({ email, dia, itens: nomes(itens), resumo: resumoParaEnviar(resumo), consentimento: true, convidado: idConvidadoAtual() }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.erro || "Não foi possível guardar.");
       const novo = { id: j.id, t: j.t, dia, email: email.trim() };
       try { localStorage.setItem(LS, JSON.stringify(novo)); localStorage.setItem(LS_EMAIL, email.trim()); } catch {}
-      enviada.current = JSON.stringify(nomes(itens));
+      enviada.current = JSON.stringify([nomes(itens), resumoParaEnviar(resumo)]);
       setLembrete(novo);
       setEstado("");
       evento("lembrete_compras_criado", { tipo: LONGOS[dia - 1] });
@@ -101,7 +104,9 @@ export default function LembreteCompras({ itens = [], compacto = false }) {
         <CalendarClock size={18} style={{ color: "var(--pj-brand-ink)", flexShrink: 0 }} aria-hidden />
         <span className="flex-1 min-w-0">
           <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>Lembra-me no dia das compras</span>
-          <span style={{ display: "block", fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 1 }}>Um email por semana com esta lista. Sem conta.</span>
+          <span style={{ display: "block", fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 1 }}>
+            {resumo?.nome ? `Email nesse dia com a lista e onde ficou mais barata (${resumo.nome}). Sem conta.` : "Um email por semana com esta lista. Sem conta."}
+          </span>
         </span>
         <ChevronRight size={18} style={{ color: "var(--pj-text-faint)", flexShrink: 0 }} aria-hidden />
       </button>
@@ -114,7 +119,7 @@ export default function LembreteCompras({ itens = [], compacto = false }) {
         <CalendarClock size={16} style={{ color: "var(--pj-brand-ink)" }} /> Lembra-me no dia das compras
       </p>
       <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 3, lineHeight: 1.45 }}>
-        Um email por semana, de manhã, com a tua lista e um botão para comparar outra vez. Sem conta.
+        Um email por semana, de manhã, com a tua lista, a loja onde ficou mais barata da última vez e um botão para comparar outra vez. Sem conta.
       </p>
       <div className="flex gap-1 mt-3" role="radiogroup" aria-label="Dia das compras">
         {CURTOS.map((d, i) => (
