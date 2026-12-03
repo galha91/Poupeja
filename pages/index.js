@@ -30,6 +30,7 @@ import PedirNotificacoes from "../PedirNotificacoes";
 import { ativarPush, guardarSubscricao } from "../lib/push";
 import { podeMostrar, adiar, lerEstado, guardarEstado, jaTemMotivo, lerMotivo } from "../lib/pushSoft";
 import { ModalInstalar, useInstallDetect, BarraInstalacao } from "../InstalarApp";
+import { registarModo, EVENTO_PEDIR_INSTALAR } from "../lib/conviteInstalar";
 import PainelAvisos from "../PainelAvisos";
 import RetratoMes from "../RetratoMes";
 import { retratoPorVer, calcularRetrato } from "../lib/retrato";
@@ -224,6 +225,15 @@ function PoupeJa({ cabaz, custosReceitas }) {
   const [bannerRetrato, setBannerRetrato] = useState(null); // só dias 1-7 e ainda não visto
   const [retratoAberto, setRetratoAberto] = useState(false);
   const { modo: installModo, prompt: installPrompt } = useInstallDetect();
+  // O cartão "instala a app" (ConviteInstalar, depois de uma poupança) vive
+  // muitos níveis abaixo: lê o modo daqui e pede o modal por evento.
+  useEffect(() => {
+    registarModo(installModo);
+    if (!installModo || installModo === "instalado") return;
+    const abrir = () => setModalInstalarAberto(true);
+    window.addEventListener(EVENTO_PEDIR_INSTALAR, abrir);
+    return () => window.removeEventListener(EVENTO_PEDIR_INSTALAR, abrir);
+  }, [installModo]);
 
   /* Avisos do sino: garantias, contas que renovam e prazos do Estado.
      O módulo (com os prazos) só descarrega depois do arranque — não pesa

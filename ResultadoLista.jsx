@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { RefreshCw, Bell, BellRing, Check, Share2 } from "lucide-react";
 import LogoLoja from "./LogoLoja";
+import ConviteInstalar from "./ConviteInstalar";
 import { useDeslocacao, BotaoCombustivel } from "./DeslocacaoLista";
 import { Preco } from "./Preco";
 import { NotaCobertura } from "./Cobertura";
@@ -521,6 +522,8 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
                 </button>
               </div>
             )}
+            {/* Também no momento certo, mas no máximo 1x por semana e nunca por cima do pedido de conta (lib/conviteInstalar). */}
+            {escolha && <ConviteInstalar valor={escolha.valor} convidado={!!onCriarConta} />}
           </div>
         </>
       ) : (
