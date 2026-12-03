@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Clock, ChefHat, Leaf, Lock, Unlock, RefreshCw, ShoppingCart, Check, Sparkles, SlidersHorizontal, ChevronDown, Star, CalendarDays, RotateCcw, Minus, Plus, ThumbsDown } from "lucide-react";
+import { Clock, ChefHat, Leaf, Lock, Unlock, RefreshCw, ShoppingCart, Check, Sparkles, SlidersHorizontal, ChevronDown, Star, CalendarDays, Minus, Plus, ThumbsDown, Trash2 } from "lucide-react";
 import {
   receitas, receitaPorId, compativel, gerarPlano, regenerar, trocarDia, alternarFixa, comprasDoPlano,
   mediaDoPlano, porcoesNoPlano, sugestaoDaSemana, formatarTempo, DIAS, DIETAS, VONTADES, EQUIPAMENTOS,
@@ -44,6 +44,8 @@ const ler = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null");
 const gravar = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 /* Segunda-feira da semana de uma data (para saber se o plano é desta semana). */
+const LS_IMPORTAR_FECHADO = "poupeja_importar_fechado";
+
 function segunda(d) {
   const x = new Date(d);
   x.setHours(0, 0, 0, 0);
@@ -297,6 +299,14 @@ function SecaoEmentasConteudo({ setTab }) {
    * Dois toques, para um toque sem querer não deitar a semana fora.
    */
   const [confirmar, setConfirmar] = useState(false);
+  // O cartão do TikTok, com plano feito, pode ser fechado (fica fechado neste aparelho).
+  const [importarFechado, setImportarFechado] = useState(true);
+  useEffect(() => { try { setImportarFechado(localStorage.getItem(LS_IMPORTAR_FECHADO) === "1"); } catch { setImportarFechado(false); } }, []);
+  function fecharImportar() {
+    setImportarFechado(true);
+    try { localStorage.setItem(LS_IMPORTAR_FECHADO, "1"); } catch {}
+    evento("receita_importar_cartao", { onde: "receitas-app", acao: "fechar" });
+  }
   useEffect(() => {
     if (!confirmar) return;
     const t = setTimeout(() => setConfirmar(false), 4000);
@@ -337,15 +347,6 @@ function SecaoEmentasConteudo({ setTab }) {
     guardarPlano(semanaNova(plano, { avaliacoes: aval, prefs: { ...plano.prefs, ...(prefs || {}) } }));
     evento("ementas_plano", { acao: "semana_nova" });
   }
-  /* Pessoas e orçamento mudam no topo sem trocar as receitas (só as quantidades e a conta). */
-  function mudarPref(campo, valor) {
-    const p = { ...(prefs || plano.prefs), [campo]: valor };
-    setPrefs(p);
-    gravar(LS_PREFS, p);
-    guardarPlano({ ...plano, prefs: { ...plano.prefs, [campo]: valor } });
-    evento("ementas_plano", { acao: "ajustar_topo", o_que: campo });
-  }
-
   const compras = useMemo(() => (plano ? comprasDoPlano(plano, { tenho }) : []), [plano, tenho]);
   const aComprar = compras.filter((c) => !c.despensa && !c.emCasa);
   const jaEmCasa = compras.filter((c) => !c.despensa && c.emCasa).length;
@@ -462,10 +463,9 @@ function SecaoEmentasConteudo({ setTab }) {
         {plano ? (
           <div className="flex items-start justify-between gap-3 mt-1">
             <p className="text-xs" style={{ color: "var(--pj-text-muted)" }}>{resumoPrefs(plano.prefs)}</p>
-            <button onClick={recomecar} className="pj-tap press flex-shrink-0 inline-flex items-center gap-1 text-[12px] font-semibold"
-              style={{ minHeight: 32, padding: "0 10px", borderRadius: 10, border: 0,
-                background: confirmar ? "var(--pj-danger-wash)" : "var(--pj-subtle)", color: confirmar ? "var(--pj-danger-strong)" : "var(--pj-text-strong)" }}>
-              <RotateCcw size={12} /> {confirmar ? "Tocar de novo para apagar" : "Começar do zero"}
+            <button onClick={() => setAssistente(true)} className="pj-tap press flex-shrink-0 inline-flex items-center gap-1 text-[12.5px] font-semibold"
+              style={{ minHeight: 36, padding: "0 12px", borderRadius: 10, border: 0, background: "var(--pj-subtle)", color: "var(--pj-brand-ink)" }}>
+              <SlidersHorizontal size={13} /> Mudar
             </button>
           </div>
         ) : (
@@ -475,7 +475,9 @@ function SecaoEmentasConteudo({ setTab }) {
       </div>
 
       {/* Receitas de fora (TikTok, texto, fotografia), com o custo: logo no topo */}
-      <CartaoImportar onde="receitas-app" className="mx-4 mb-5" />
+      {plano
+        ? !importarFechado && <CartaoImportar onde="receitas-app" compacto className="mx-4 mb-5" onFechar={fecharImportar} />
+        : <CartaoImportar onde="receitas-app" className="mx-4 mb-5" />}
 
       {/* Sem plano: o convite */}
       {!plano && (
@@ -518,51 +520,14 @@ function SecaoEmentasConteudo({ setTab }) {
             </div>
           )}
 
-          {/* As preferências à vista, no topo: percebe-se logo que o plano não é fixo. */}
-          <div className="mb-4 flex items-center flex-wrap gap-2">
-            {[
-              { campo: "pessoas", txt: `${plano.prefs.pessoas} ${plano.prefs.pessoas === 1 ? "pessoa" : "pessoas"}`, min: 1, max: 8, passo: 1 },
-              { campo: "orcamento", txt: `até ${plano.prefs.orcamento} €`, min: 10, max: 150, passo: 5 },
-            ].map(({ campo, txt, min, max, passo }) => (
-              <span key={campo} className="inline-flex items-center" style={{ borderRadius: 12, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-                <button onClick={() => mudarPref(campo, Math.max(min, plano.prefs[campo] - passo))} disabled={plano.prefs[campo] <= min} aria-label={`Menos (${campo})`}
-                  className="pj-tap flex items-center justify-center" style={{ width: 36, height: 38, border: 0, background: "none", color: "var(--pj-text-muted)", opacity: plano.prefs[campo] <= min ? 0.35 : 1 }}>
-                  <Minus size={14} />
-                </button>
-                <span className="tabular-nums" style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-text)", minWidth: 64, textAlign: "center" }}>{txt}</span>
-                <button onClick={() => mudarPref(campo, Math.min(max, plano.prefs[campo] + passo))} disabled={plano.prefs[campo] >= max} aria-label={`Mais (${campo})`}
-                  className="pj-tap flex items-center justify-center" style={{ width: 36, height: 38, border: 0, background: "none", color: "var(--pj-text-muted)", opacity: plano.prefs[campo] >= max ? 0.35 : 1 }}>
-                  <Plus size={14} />
-                </button>
-              </span>
-            ))}
-            <button onClick={() => setAssistente(true)} className="pj-tap press inline-flex items-center gap-1.5"
-              style={{ height: 40, padding: "0 12px", borderRadius: 12, fontSize: 13, fontWeight: 600, background: "var(--pj-subtle)", color: "var(--pj-text-strong)", border: 0 }}>
-              <SlidersHorizontal size={14} /> Preferências
-            </button>
-            <button onClick={() => { guardarPlano(regenerar(plano, { avaliacoes: aval })); evento("ementas_plano", { acao: "regenerar", origem: "topo" }); }} className="pj-tap press inline-flex items-center gap-1.5"
-              style={{ height: 40, padding: "0 12px", borderRadius: 12, fontSize: 13, fontWeight: 600, background: "var(--pj-subtle)", color: "var(--pj-text-strong)", border: 0 }}>
-              <RefreshCw size={14} /> Gerar de novo
-            </button>
-          </div>
-
+          {/* Uma linha com o essencial; mudar pessoas, orçamento e gostos fica no botão "Mudar". */}
           {media && (
-            <div className="grid grid-cols-3 gap-2 mb-5">
-              {[
-                { v: media.kcal, l: "kcal / jantar" },
-                { v: `${media.p} g`, l: "proteína" },
-                { v: `${String(media.fib).replace(".", ",")} g`, l: "fibra" },
-              ].map((x) => (
-                <div key={x.l} className="rounded-2xl py-2.5 text-center" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-                  <p className="font-display tabular-nums" style={{ fontSize: 17, fontWeight: 600, color: "var(--pj-text)" }}>{x.v}</p>
-                  <p style={{ fontSize: 10.5, color: "var(--pj-text-muted)" }}>{x.l}</p>
-                </div>
-              ))}
-            </div>
+            <p className="mb-1" style={{ fontSize: 12.5, color: "var(--pj-text-muted)" }}>
+              Por jantar: <strong className="tabular-nums" style={{ color: "var(--pj-text)" }}>{media.kcal} kcal</strong> · {media.p} g proteína · {String(media.fib).replace(".", ",")} g fibra
+            </p>
           )}
-
           <p className="mb-4" style={{ fontSize: 12, color: "var(--pj-text-faint)", lineHeight: 1.5 }}>
-            <Lock size={11} className="inline -mt-0.5" /> fixa as que queres manter · <RefreshCw size={11} className="inline -mt-0.5" /> troca por outra · <strong>Ajustar</strong>: jantar fora, convidados, marmita
+            Toca num prato para ver a receita. <Lock size={11} className="inline -mt-0.5" /> mantém · <RefreshCw size={11} className="inline -mt-0.5" /> troca
           </p>
 
           <div className="flex flex-col gap-4">
@@ -617,6 +582,11 @@ function SecaoEmentasConteudo({ setTab }) {
               <SlidersHorizontal size={14} /> Preferências
             </button>
           </div>
+          <button onClick={recomecar} className="pj-tap w-full flex items-center justify-center gap-1.5 mt-2"
+            style={{ minHeight: 44, borderRadius: 14, fontSize: 13, fontWeight: 600, border: 0,
+              background: confirmar ? "var(--pj-danger-wash)" : "transparent", color: confirmar ? "var(--pj-danger-strong)" : "var(--pj-text-muted)" }}>
+            <Trash2 size={14} /> {confirmar ? "Toca de novo para apagar o plano" : "Apagar plano"}
+          </button>
 
           {/* Compras do plano */}
           <p className={`${ROT} mt-8 mb-2`} style={{ color: "var(--pj-text-faint)" }}>Compras do plano</p>
