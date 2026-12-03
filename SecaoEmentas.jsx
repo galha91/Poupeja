@@ -1,6 +1,6 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Clock, ChefHat, Leaf, Lock, Unlock, RefreshCw, ShoppingCart, Check, Sparkles, SlidersHorizontal, ChevronDown, Star, CalendarDays, Minus, Plus, ThumbsDown, Trash2 } from "lucide-react";
+import { Clock, ChefHat, Leaf, Lock, Unlock, RefreshCw, ShoppingCart, Check, Sparkles, SlidersHorizontal, ChevronDown, Star, CalendarDays, Minus, Plus, ThumbsDown, Trash2, MoreHorizontal } from "lucide-react";
 import {
   receitas, receitaPorId, compativel, gerarPlano, regenerar, trocarDia, alternarFixa, comprasDoPlano,
   mediaDoPlano, porcoesNoPlano, sugestaoDaSemana, formatarTempo, DIAS, DIETAS, VONTADES, EQUIPAMENTOS,
@@ -221,6 +221,51 @@ function resumoPrefs(p) {
     ...VONTADES.filter((v) => p.vontades.includes(v.id)).map((v) => v.nome.toLowerCase()),
   ];
   return [...partes, ...nomes].join(" · ");
+}
+
+/*
+ * As ações do plano num só sítio, no topo: "Mudar" à vista (é a mais usada)
+ * e o resto num menu "⋯". Apagar fica lá dentro, em vermelho e com dois
+ * toques, para não estar à mão de um toque sem querer.
+ */
+function MenuPlano({ onMudar, onGerar, onApagar, confirmar }) {
+  const [aberto, setAberto] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e) => { if (ref.current && !ref.current.contains(e.target)) setAberto(false); };
+    const esc = (e) => { if (e.key === "Escape") setAberto(false); };
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", fora); document.removeEventListener("keydown", esc); };
+  }, [aberto]);
+  const item = { minHeight: 44, padding: "0 14px", border: 0, background: "transparent", fontSize: 14, fontWeight: 500, width: "100%", textAlign: "left", gap: 10 };
+  return (
+    <div ref={ref} className="relative flex-shrink-0 flex items-center gap-1.5">
+      <button onClick={onMudar} className="pj-tap press inline-flex items-center gap-1 text-[12.5px] font-semibold"
+        style={{ minHeight: 36, padding: "0 12px", borderRadius: 10, border: 0, background: "var(--pj-subtle)", color: "var(--pj-brand-ink)" }}>
+        <SlidersHorizontal size={13} /> Mudar
+      </button>
+      <button onClick={() => setAberto((v) => !v)} aria-label="Mais ações do plano" aria-haspopup="menu" aria-expanded={aberto}
+        className="pj-tap press inline-flex items-center justify-center"
+        style={{ width: 36, height: 36, borderRadius: 10, border: 0, background: aberto ? "var(--pj-border)" : "var(--pj-subtle)", color: "var(--pj-text-strong)" }}>
+        <MoreHorizontal size={17} />
+      </button>
+      {aberto && (
+        <div role="menu" className="absolute z-20 overflow-hidden"
+          style={{ top: 42, right: 0, minWidth: 210, borderRadius: 14, background: "var(--pj-card)", border: "1px solid var(--pj-border)", boxShadow: "0 12px 32px -10px rgba(0,0,0,0.25)" }}>
+          <button role="menuitem" onClick={() => { setAberto(false); onGerar(); }} className="pj-tap flex items-center" style={{ ...item, color: "var(--pj-text)" }}>
+            <RefreshCw size={16} style={{ color: "var(--pj-text-muted)" }} /> Gerar outra semana
+          </button>
+          <div style={{ height: 1, background: "var(--pj-border)" }} />
+          <button role="menuitem" onClick={() => { if (confirmar) setAberto(false); onApagar(); }} className="pj-tap flex items-center"
+            style={{ ...item, color: "var(--pj-danger-strong)", background: confirmar ? "var(--pj-danger-wash)" : "transparent", fontWeight: confirmar ? 600 : 500 }}>
+            <Trash2 size={16} /> {confirmar ? "Toca de novo para apagar" : "Apagar plano"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function SecaoEmentas(props) {
@@ -463,10 +508,10 @@ function SecaoEmentasConteudo({ setTab }) {
         {plano ? (
           <div className="flex items-start justify-between gap-3 mt-1">
             <p className="text-xs" style={{ color: "var(--pj-text-muted)" }}>{resumoPrefs(plano.prefs)}</p>
-            <button onClick={() => setAssistente(true)} className="pj-tap press flex-shrink-0 inline-flex items-center gap-1 text-[12.5px] font-semibold"
-              style={{ minHeight: 36, padding: "0 12px", borderRadius: 10, border: 0, background: "var(--pj-subtle)", color: "var(--pj-brand-ink)" }}>
-              <SlidersHorizontal size={13} /> Mudar
-            </button>
+            <MenuPlano
+              onMudar={() => setAssistente(true)}
+              onGerar={() => { guardarPlano(regenerar(plano, { avaliacoes: aval })); evento("ementas_plano", { acao: "regenerar", origem: "menu" }); }}
+              onApagar={recomecar} confirmar={confirmar} />
           </div>
         ) : (
           <p className="text-xs mt-1" style={{ color: "var(--pj-text-muted)" }}>Receitas baratas, à medida da tua casa — e as compras entram na lista num toque.</p>
@@ -582,11 +627,6 @@ function SecaoEmentasConteudo({ setTab }) {
               <SlidersHorizontal size={14} /> Preferências
             </button>
           </div>
-          <button onClick={recomecar} className="pj-tap w-full flex items-center justify-center gap-1.5 mt-2"
-            style={{ minHeight: 44, borderRadius: 14, fontSize: 13, fontWeight: 600, border: 0,
-              background: confirmar ? "var(--pj-danger-wash)" : "transparent", color: confirmar ? "var(--pj-danger-strong)" : "var(--pj-text-muted)" }}>
-            <Trash2 size={14} /> {confirmar ? "Toca de novo para apagar o plano" : "Apagar plano"}
-          </button>
 
           {/* Compras do plano */}
           <p className={`${ROT} mt-8 mb-2`} style={{ color: "var(--pj-text-faint)" }}>Compras do plano</p>
