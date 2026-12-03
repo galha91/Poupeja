@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Sparkles, ClipboardPaste, ArrowRight } from "lucide-react";
+import { Sparkles, ClipboardPaste, ArrowRight, X } from "lucide-react";
 import { evento } from "./lib/analytics";
 
 /*
@@ -8,7 +8,7 @@ import { evento } from "./lib/analytics";
  * receita importada; sem acesso à área de transferência, abre a página.
  * Pequeno de propósito, para não puxar o importador inteiro.
  */
-export default function CartaoImportar({ onde, compacto = false, className = "", style = {} }) {
+export default function CartaoImportar({ onde, compacto = false, className = "", style = {}, onFechar = null }) {
   const [a_abrir, setAbrir] = useState(false);
   async function colar() {
     evento("receita_importar_cartao", { onde, acao: "colar" });
@@ -21,9 +21,9 @@ export default function CartaoImportar({ onde, compacto = false, className = "",
   // Compacto (Início): uma linha só, e o toque já cola o link — o cartão
   // grande ocupava meio ecrã antes do que traz as pessoas (os preços).
   if (compacto) {
-    return (
-      <button type="button" onClick={colar} disabled={a_abrir} className={`pj-tap press w-full text-left flex items-center rounded-2xl ${className}`}
-        style={{ gap: 12, padding: "12px 14px", border: 0, background: "var(--pj-brand)", color: "#fff", ...style }}>
+    const cartao = (
+      <button type="button" onClick={colar} disabled={a_abrir} className={`pj-tap press w-full text-left flex items-center rounded-2xl ${onFechar ? "" : className}`}
+        style={{ gap: 12, padding: onFechar ? "12px 52px 12px 14px" : "12px 14px", border: 0, background: "var(--pj-brand)", color: "#fff", ...style }}>
         <span className="flex items-center justify-center rounded-xl" style={{ flexShrink: 0, width: 36, height: 36, background: "rgba(255,255,255,0.16)" }}>
           <ClipboardPaste size={17} />
         </span>
@@ -34,8 +34,20 @@ export default function CartaoImportar({ onde, compacto = false, className = "",
           </span>
           <span className="block" style={{ fontSize: 12, opacity: 0.85, marginTop: 1 }}>Toca para colar o link: vês o custo e a versão barata</span>
         </span>
-        <ArrowRight size={17} />
+        {!onFechar && <ArrowRight size={17} />}
       </button>
+    );
+    if (!onFechar) return cartao;
+    // Com botão de fechar: o X fica por cima, fora do botão que cola o link.
+    return (
+      <div className={`relative ${className}`}>
+        {cartao}
+        <button type="button" onClick={onFechar} aria-label="Fechar"
+          className="pj-tap absolute flex items-center justify-center"
+          style={{ top: "50%", right: 6, transform: "translateY(-50%)", width: 44, height: 44, borderRadius: 12, border: 0, background: "transparent", color: "#fff" }}>
+          <X size={18} />
+        </button>
+      </div>
     );
   }
   return (
