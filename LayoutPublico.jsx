@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { instalado } from "./lib/plataforma";
 import SubscreverFolhetos from "./SubscreverFolhetos";
 import PartilharPagina from "./PartilharPagina";
@@ -23,18 +23,50 @@ export function SoForaDaApp({ children }) {
 }
 
 /*
+ * Dentro da app instalada (PWA no iPhone, app Android) não há barra do
+ * browser nem botão para recuar: quem chega aqui a partir da app (cartão
+ * da campanha, ementas, um link) ficava preso na página. Volta ao ecrã
+ * anterior quando veio do próprio site; senão, abre o início da app.
+ */
+export function voltarAtras() {
+  try {
+    const mesmoSite = document.referrer && new URL(document.referrer).origin === window.location.origin;
+    if (mesmoSite && window.history.length > 1) { window.history.back(); return; }
+  } catch { /* referrer inválido: segue para o início */ }
+  window.location.href = "/";
+}
+
+function BotaoVoltar() {
+  return (
+    <button
+      type="button"
+      onClick={voltarAtras}
+      aria-label="Voltar"
+      className="pj-tap inline-flex items-center justify-center"
+      style={{ width: 44, height: 44, marginLeft: -10, borderRadius: 12, background: "transparent", border: 0, color: "var(--pj-text)" }}
+    >
+      <ArrowLeft size={22} />
+    </button>
+  );
+}
+
+/*
  * Layout das páginas públicas de SEO (/combustiveis, /folhetos, /apoios).
  * Conteúdo server-rendered visível ao Google, com o estilo editorial da app
  * e um caminho claro para instalar/abrir o PoupeJá.
  */
 export default function LayoutPublico({ children, destaqueEmentas = false, subscrever = null }) {
+  const naApp = useInstalado();
   return (
     <div style={{ minHeight: "100vh", background: "var(--pj-surface)", color: "var(--pj-text)" }}>
       <header className="mx-auto flex items-center justify-between px-5 py-4" style={{ maxWidth: 720 }}>
-        <a href="/" className="flex items-center gap-2.5 no-underline">
-          <img src="/icon-192.png" alt="PoupeJá" width={34} height={34} style={{ borderRadius: 9 }} />
-          <span className="font-display" style={{ fontSize: 19, fontWeight: 600, color: "var(--pj-text)" }}>PoupeJá</span>
-        </a>
+        <div className="flex items-center gap-1">
+          {naApp && <BotaoVoltar />}
+          <a href="/" className="flex items-center gap-2.5 no-underline">
+            <img src="/icon-192.png" alt="PoupeJá" width={34} height={34} style={{ borderRadius: 9 }} />
+            <span className="font-display" style={{ fontSize: 19, fontWeight: 600, color: "var(--pj-text)" }}>PoupeJá</span>
+          </a>
+        </div>
         <a
           href="/"
           className="pj-tap inline-flex items-center gap-1.5 no-underline"
