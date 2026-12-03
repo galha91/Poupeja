@@ -14,6 +14,8 @@ import { gruposMarca } from "../../lib/seoMarcasDados";
 import { lerPaginaMarca, marcasDoArtigo } from "../../lib/paginasMarca";
 import { receitas } from "../../lib/receitas/motor";
 import { URL_SITE } from "../../lib/site";
+import { urlImagemPrecos, diaCurto } from "../../lib/imagemPrecos";
+import { euros as eurosFmt, porUnidade as porUn } from "../../lib/seoFormato";
 
 import { jsonLdSeguro } from "../../lib/escapar";
 /*
@@ -34,6 +36,14 @@ export default function PrecoArtigo({ artigo, dados, frases, meta, relacionados,
     { nome: artigo.nomeCurto, path: `/precos/${artigo.slug}` },
   ];
   const produto = dados.indexavel ? produtoLd(URL_SITE, artigo, dados) : null;
+  // A imagem de partilha leva os preços de hoje (a mais barata primeiro).
+  const IMG = dados.ofertas.length >= 2 ? urlImagemPrecos(URL_SITE, {
+    rotulo: `Preço hoje${porUn(dados.unidade) ? ` · por ${dados.unidade}` : ""}`,
+    titulo: `${artigo.nomeCurto}: onde é mais barato`,
+    linhas: dados.ofertas.slice(0, 4).map((o) => ({ nome: o.lojaNome, valor: `${eurosFmt(o.valor)} €${porUn(dados.unidade)}` })),
+    nota: `Preços online${dados.atualizado ? ` a ${diaCurto(dados.atualizado)}` : ""}, nas lojas online de cada cadeia.`,
+  }) : null;
+  const ALT = `Preço de ${artigo.nomeCurto.toLowerCase()} hoje em cada supermercado`;
 
   return (
     <LayoutPublico destaqueEmentas>
@@ -45,6 +55,9 @@ export default function PrecoArtigo({ artigo, dados, frases, meta, relacionados,
         <meta property="og:title" content={meta.titulo.replace(/ \| PoupeJá$/, "")} key="og:title" />
         <meta property="og:description" content={meta.descricao} key="og:description" />
         <meta property="og:url" content={canonical} key="og:url" />
+        {IMG && <meta property="og:image" content={IMG} key="og:image" />}
+        {IMG && <meta property="og:image:alt" content={ALT} key="og:image:alt" />}
+        {IMG && <meta name="twitter:image" content={IMG} key="twitter:image" />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         {produto && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(produto) }} />}
       </Head>

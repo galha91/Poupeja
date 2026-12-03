@@ -8,6 +8,7 @@ import { eur } from "../lib/formato";
 import { dataExtenso } from "../lib/datas";
 import { URL_SITE } from "../lib/site";
 import { hojeLisboa } from "../lib/seoFormato";
+import { urlImagemPrecos, diaCurto } from "../lib/imagemPrecos";
 import { ARTIGOS_NATAL, PESSOAS, anoDoNatal, lerNatal, natalServe, variacaoNatal } from "../lib/natal";
 
 /*
@@ -50,6 +51,14 @@ export default function CeiaDeNatal({ natal = null, atual = false, ano }) {
   const cara = n?.porLoja?.[n.porLoja.length - 1];
   const v = n ? variacaoNatal(n) : null;
   const titulo = `Quanto custa a ceia de Natal ${ano}? O supermercado mais barato`;
+  const IMG = n ? urlImagemPrecos(URL_SITE, {
+    rotulo: `Consoada para ${PESSOAS} pessoas · esta semana`,
+    titulo: `Quanto custa a ceia de Natal ${ano}?`,
+    linhas: n.porLoja.slice(0, 4).map((l) => ({ nome: l.nome, valor: `${eur(l.total, 2)} €` })),
+    destaque: !n.empate,
+    nota: `Os mesmos artigos em cada supermercado. Preços online a ${diaCurto(n.dia)}.`,
+  }) : null;
+  const ALT = `Preço da ceia de Natal ${ano} em cada supermercado`;
 
   const resposta = !n ? ""
     : n.empate
@@ -85,6 +94,9 @@ export default function CeiaDeNatal({ natal = null, atual = false, ano }) {
         <meta property="og:title" content={titulo} key="og:title" />
         <meta property="og:description" content={descricao} key="og:description" />
         <meta property="og:url" content={canonical} key="og:url" />
+        {IMG && <meta property="og:image" content={IMG} key="og:image" />}
+        {IMG && <meta property="og:image:alt" content={ALT} key="og:image:alt" />}
+        {IMG && <meta name="twitter:image" content={IMG} key="twitter:image" />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(ld) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>

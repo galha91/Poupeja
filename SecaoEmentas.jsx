@@ -224,6 +224,32 @@ function resumoPrefs(p) {
 }
 
 /*
+ * A barra "Comprar tudo" tapava os pratos enquanto se lia o plano. Some
+ * ao descer (a pessoa está a ler) e volta ao subir, ao parar perto do
+ * fim, ou logo no topo — como as barras do Safari e das apps de compras.
+ */
+function useBarraAoSubir(ativo) {
+  const [visivel, setVisivel] = useState(true);
+  useEffect(() => {
+    if (!ativo) return;
+    let ultimo = window.scrollY;
+    let pedido = 0;
+    function ver() {
+      pedido = 0;
+      const y = window.scrollY;
+      const fim = window.innerHeight + y >= document.documentElement.scrollHeight - 160;
+      if (y < 120 || fim || y < ultimo - 6) setVisivel(true);
+      else if (y > ultimo + 6) setVisivel(false);
+      ultimo = y;
+    }
+    const aoRolar = () => { if (!pedido) pedido = requestAnimationFrame(ver); };
+    window.addEventListener("scroll", aoRolar, { passive: true });
+    return () => { window.removeEventListener("scroll", aoRolar); if (pedido) cancelAnimationFrame(pedido); };
+  }, [ativo]);
+  return visivel;
+}
+
+/*
  * As ações do plano num só sítio, no topo: "Mudar" à vista (é a mais usada)
  * e o resto num menu "⋯". Apagar fica lá dentro, em vermelho e com dois
  * toques, para não estar à mão de um toque sem querer.
@@ -430,6 +456,7 @@ function SecaoEmentasConteudo({ setTab }) {
     setTab?.("lista");
   }
   const barraCompras = montado && plano && !assistente && !aberta && aComprar.length > 0;
+  const barraVisivel = useBarraAoSubir(!!barraCompras);
 
   function abrir(r, extra = {}) {
     // Bolos, pão, iogurtes: abrem com o que a receita rende; o resto, para as pessoas da casa.
@@ -480,9 +507,10 @@ function SecaoEmentasConteudo({ setTab }) {
   return (
     <div style={barraCompras ? { paddingBottom: 84 } : undefined}>
       {barraCompras && createPortal(
-        <div className="pj-acao-lista fixed z-30 inset-x-0 pointer-events-none">
-          <div className="max-w-md mx-auto px-4 pointer-events-auto">
-            <button onClick={comprarTudo} className="pj-tap press w-full text-left flex items-center"
+        <div className="pj-acao-lista fixed z-30 inset-x-0 pointer-events-none"
+          style={{ transform: barraVisivel ? "none" : "translateY(calc(100% + 96px))", opacity: barraVisivel ? 1 : 0, transition: "transform .25s ease, opacity .2s ease" }}>
+          <div className={`max-w-md mx-auto px-4 ${barraVisivel ? "pointer-events-auto" : ""}`} aria-hidden={!barraVisivel || undefined}>
+            <button onClick={comprarTudo} tabIndex={barraVisivel ? 0 : -1} className="pj-tap press w-full text-left flex items-center"
               style={{ gap: 12, minHeight: 60, padding: "10px 16px", borderRadius: 16, border: 0, background: "var(--pj-brand)", color: "#fff", boxShadow: "0 10px 28px -12px rgba(11,107,79,0.6)" }}>
               <ShoppingCart size={19} aria-hidden className="flex-none" />
               <span className="flex-1 min-w-0">
