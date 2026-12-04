@@ -1,5 +1,5 @@
 import { Resend } from "resend";
-import { enviarEmail, etiqueta } from "../../lib/enviarEmail";
+import { enviarEmail, enviarEmLotes, etiqueta } from "../../lib/enviarEmail";
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
 import { lerFolhetos, construirEmailFolhetos, calcularResumoUtilizador } from "../../lib/emailFolhetos";
 import { validarTodasUrls, autoCorrigirUrls, construirEmailAlerta } from "../../lib/validarUrls";
@@ -81,7 +81,8 @@ async function handler(req, res) {
   const campanha = campanhaAtiva(hojeEmLisboa());
 
   // 3. Listar utilizadores (paginado) e enviar
-  let enviados = 0, ignorados = 0, falhas = 0, pagina = 1;
+  let ignorados = 0, pagina = 1;
+  const mensagens = [];
   const PER_PAGE = 1000;
 
   while (true) {
@@ -101,29 +102,20 @@ async function handler(req, res) {
       const unsubscribeUrl = urlUnsub(base, u.id);
       const resumo = calcularResumoUtilizador(taloesPorUser.get(u.id));
       const { subject, html, text } = construirEmailFolhetos({ nome, folhetos, base, unsubscribeUrl, resumo, receita, campanha });
-      try {
-        await enviarEmail(resend, { tags: etiqueta("folhetos_conta"),
-          from: "PoupeJá <noreply@xn--poupej-uta.com>",
-          to: u.email,
-          replyTo: "ricardogalha1@hotmail.com",
-          subject,
-          html,
-          text,
-          headers: {
-            // One-click unsubscribe (RFC 8058) — exigido pelo Gmail/Outlook
-            // para remetentes em massa e reduz fortemente a marcação como spam.
-            "List-Unsubscribe": `<${unsubscribeUrl}>`,
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-          },
-        });
-        enviados++;
-      } catch (e) {
-        falhas++;
-        // Não registar o email do utilizador nos logs (privacidade).
-        console.error("cron-email: falha de envio:", e?.message);
-      }
-      // Pausa curta para respeitar o rate limit do Resend
-      await new Promise(r => setTimeout(r, 120));
+      mensagens.push({ tags: etiqueta("folhetos_conta"),
+        from: "PoupeJá <noreply@xn--poupej-uta.com>",
+        to: u.email,
+        replyTo: "ricardogalha1@hotmail.com",
+        subject,
+        html,
+        text,
+        headers: {
+          // One-click unsubscribe (RFC 8058) — exigido pelo Gmail/Outlook
+          // para remetentes em massa e reduz fortemente a marcação como spam.
+          "List-Unsubscribe": `<${unsubscribeUrl}>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+      });
     }
 
     if (users.length < PER_PAGE) break;
@@ -140,29 +132,25 @@ async function handler(req, res) {
     for (const sub of subs || []) {
       const unsubscribeUrl = urlCancelarSub(base, sub.id);
       const { subject, html, text } = construirEmailFolhetos({ nome: "", folhetos, base, unsubscribeUrl, receita, campanha });
-      try {
-        await enviarEmail(resend, { tags: etiqueta("folhetos"),
-          from: "PoupeJá <noreply@xn--poupej-uta.com>",
-          to: sub.email,
-          replyTo: "ricardogalha1@hotmail.com",
-          subject,
-          html,
-          text,
-          headers: {
-            "List-Unsubscribe": `<${unsubscribeUrl}>`,
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-          },
-        });
-        enviados++;
-      } catch (e) {
-        falhas++;
-        console.error("cron-email: falha de envio (subscritor):", e?.message);
-      }
-      await new Promise(r => setTimeout(r, 120));
+      mensagens.push({ tags: etiqueta("folhetos"),
+        from: "PoupeJá <noreply@xn--poupej-uta.com>",
+        to: sub.email,
+        replyTo: "ricardogalha1@hotmail.com",
+        subject,
+        html,
+        text,
+        headers: {
+          "List-Unsubscribe": `<${unsubscribeUrl}>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+      });
     }
   } catch (e) {
     console.error("cron-email: erro a ler subscritores:", e?.message);
   }
+
+  // 3c. Enviar tudo em lotes (cabe folgado no limite de 60 s)
+  const { enviados, falhas } = await enviarEmLotes(resend, mensagens);
 
   console.log(`cron-email: enviados=${enviados} ignorados=${ignorados} falhas=${falhas}`);
 
