@@ -88,3 +88,14 @@ test("origens da campanha: Reddit, Telegram, YouTube e LinkedIn", () => {
   assert.equal(origemEtiqueta("lista"), null);
   assert.equal(origemEtiqueta("fb-pais-s1"), "facebook");
 });
+
+import { familiaNavegador } from "../lib/visitas.js";
+
+test("familiaNavegador: browser e sistema, sem versão menor", () => {
+  assert.equal(familiaNavegador("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.86 Safari/537.36"), "Chrome 131 · Windows");
+  assert.equal(familiaNavegador("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.2903.70"), "Edge 131 · Windows");
+  assert.equal(familiaNavegador("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"), "Safari 18 · macOS");
+  assert.equal(familiaNavegador("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1"), "Chrome 131 · iOS");
+  assert.equal(familiaNavegador("Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0"), "Firefox 133 · Linux");
+  assert.equal(familiaNavegador(""), "outro · outro");
+});

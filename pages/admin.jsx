@@ -426,8 +426,11 @@ function VisaoGeral({ stats, trafego, cresc, irPara, pedir, atualizarCresc }) {
         >
           {p ? (
             <>
-              <Linha3 a={["Pessoas hoje", p.hoje.visitantes]} b={["Páginas abertas hoje", p.hoje.vistas]} c={[`Páginas abertas ${txt}`, p.periodo.vistas]} />
+              <Linha3 a={["Pessoas hoje (Portugal)", p.hoje.visitantes]} b={["Páginas abertas hoje", p.hoje.vistas]} c={[`Páginas abertas ${txt}`, p.periodo.vistas]} />
               <Barras dados={p.serie.map(s => ({ dia: s.dia, n: s.visitantes }))} notas={cresc?.notas} />
+              {p.hoje.estrangeiro > 0 && (
+                <p className="text-xs text-slate-500 mt-2">Sem contar {num(p.hoje.estrangeiro)} visitantes do estrangeiro hoje (quase todos robôs).</p>
+              )}
             </>
           ) : <Carregando />}
         </Painel>
@@ -502,7 +505,7 @@ function Trafego({ dados, cresc, onRepor, estadoRepor, pedir, atualizarCresc }) 
     <div className="space-y-4">
       <Grupo Icone={Activity} titulo="Visitas" nota={`Contador próprio: toda a gente, com ou sem cookies, sem bots. Desde ${new Date(p.desdeDia + "T12:00:00").toLocaleDateString("pt-PT")}.`} />
       <Grelha4>
-        <Kpi rotulo="Pessoas hoje" ajuda={`${num(p.hoje.vistas)} páginas abertas`} valor={p.hoje.visitantes} />
+        <Kpi rotulo="Pessoas hoje (Portugal)" ajuda={`${num(p.hoje.vistas)} páginas abertas · +${num(p.hoje.estrangeiro || 0)} do estrangeiro`} valor={p.hoje.visitantes} />
         <Kpi rotulo="Visitantes" ajuda={txt} valor={p.periodo.visitantes} antes={p.anterior.visitantes} />
         <Kpi rotulo="Páginas vistas" ajuda={txt} valor={p.periodo.vistas} antes={p.anterior.vistas} />
         <Kpi rotulo="Páginas por visitante" ajuda={txt} valor={p.periodo.visitantes ? (p.periodo.vistas / p.periodo.visitantes).toLocaleString("pt-PT", { maximumFractionDigits: 1 }) : "—"} />
