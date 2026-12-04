@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
 import { origemValida, excedeuLimite } from "../../lib/protecao-api";
-import { caminhoValido, eBot, classificarOrigem, origemEtiqueta, campanhaValida, regiaoDe, tipoDispositivo, modoValido, recorrenciaValida } from "../../lib/visitas";
+import { caminhoValido, eBot, classificarOrigem, origemEtiqueta, campanhaValida, regiaoDe, tipoDispositivo, modoValido, recorrenciaValida, familiaNavegador } from "../../lib/visitas";
 import { EMAILS_EXCLUIDOS } from "../../lib/adminAuth";
 
 // Conta uma página vista, sem cookies nem identificadores. O visitante do dia
@@ -42,6 +42,7 @@ export default async function handler(req, res) {
 
   // Perfil largo e anónimo: o distrito vem do IP (cabeçalhos da Vercel), nunca
   // o próprio IP. Só entra na contagem na primeira visita do dia.
+  const pais = String(req.headers["x-vercel-ip-country"] || "").toUpperCase().slice(0, 2);
   const { error } = await admin.rpc("registar_visita", {
     p_caminho: c, p_origem: origem, p_hash: hash,
     p_regiao: regiaoDe(req.headers["x-vercel-ip-country"], req.headers["x-vercel-ip-country-region"]),
@@ -49,6 +50,11 @@ export default async function handler(req, res) {
     p_modo: modoValido(modo),
     p_recorrencia: recorrenciaValida(rec),
   });
+  // Visitas de fora de Portugal: país e família do browser (sem IP nem versão
+  // completa), para distinguir um pico de pessoas de um de robôs disfarçados.
+  if (pais && pais !== "PT" && !error) {
+    await admin.rpc("registar_metricas", { p_itens: [{ tipo: "visita_estrangeiro", chave: `${pais} · ${familiaNavegador(ua)}`, detalhe: c === "/" ? "/" : "outra", valor: 0, bom: false }] }).then(() => {}, () => {});
+  }
   // Link com etiqueta (?o=ig-reel-azeite): conta uma entrada nessa campanha,
   // para o /admin dizer que publicação trouxe gente. Só na primeira página.
   const campanha = campanhaValida(o);
