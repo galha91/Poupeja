@@ -120,7 +120,13 @@
       { "q": "kiwis", "nome": "Kiwis", "qtd": 0.5, "rotulo": "500 g" },
       { "q": "abacate", "nome": "Abacate", "qtd": 0.5, "rotulo": "500 g" },
       { "q": "alho francês", "nome": "Alho-francês", "qtd": 0.5, "rotulo": "500 g" },
-      { "q": "couve portuguesa", "nome": "Couve portuguesa", "qtd": 0.5, "rotulo": "500 g" }
+      { "q": "couve portuguesa", "nome": "Couve portuguesa", "qtd": 0.5, "rotulo": "500 g" },
+      { "q": "alho", "nome": "Alho", "qtd": 0.2, "rotulo": "200 g" },
+      { "q": "cebola roxa", "nome": "Cebola roxa", "qtd": 0.5, "rotulo": "500 g" },
+      { "q": "beterraba", "nome": "Beterraba", "qtd": 0.5, "rotulo": "500 g" },
+      { "q": "peras", "nome": "Peras", "qtd": 1, "rotulo": "1 kg" },
+      { "q": "manga", "nome": "Manga", "qtd": 1, "rotulo": "1 kg" },
+      { "q": "melão", "nome": "Melão", "qtd": 1, "rotulo": "1 kg" }
     ] }
   }
 }
