@@ -7,6 +7,7 @@ import { jsonLdSeguro } from "../lib/escapar";
 import { eur } from "../lib/formato";
 import { dataExtenso } from "../lib/datas";
 import { URL_SITE } from "../lib/site";
+import { urlImagemPrecos, diaCurto } from "../lib/imagemPrecos";
 import { cadeia, N_COMPARADAS } from "../lib/cobertura";
 import { lerBarometro, barometroServe } from "../lib/barometro";
 import { resumoMaisBarato, frenteAFrente } from "../lib/maisBarato";
@@ -45,6 +46,14 @@ export default function SupermercadoMaisBarato({ semanas = [], atual = false }) 
   const lider = r?.vitorias[0];
   const ano = s ? s.dia.slice(0, 4) : "";
   const titulo = `Qual é o supermercado mais barato em Portugal?${ano ? ` (${ano})` : ""}`;
+  const IMG = s ? urlImagemPrecos(URL_SITE, {
+    rotulo: `Cabaz básico de ${s.artigos.length} artigos · semana de ${diaCurto(s.dia)}`,
+    titulo: "Qual é o supermercado mais barato?",
+    linhas: s.lojas.slice(0, 4).map((l) => ({ nome: l.nome, valor: `${eur(l.total, 2)} €` })),
+    destaque: !s.empate,
+    nota: "O mesmo cabaz em cada cadeia, com os preços das lojas online.",
+  }) : null;
+  const ALT = "Preço do cabaz básico em cada supermercado esta semana";
 
   const resposta = !s ? ""
     : s.empate
@@ -97,6 +106,9 @@ export default function SupermercadoMaisBarato({ semanas = [], atual = false }) 
         <meta property="og:title" content={titulo} key="og:title" />
         <meta property="og:description" content={descricao} key="og:description" />
         <meta property="og:url" content={canonical} key="og:url" />
+        {IMG && <meta property="og:image" content={IMG} key="og:image" />}
+        {IMG && <meta property="og:image:alt" content={ALT} key="og:image:alt" />}
+        {IMG && <meta name="twitter:image" content={IMG} key="twitter:image" />}
         {s && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(ld) }} />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>

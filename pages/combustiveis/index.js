@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { eur } from "../../lib/formato";
 import { descreverFrescura } from "../../lib/frescura";
+import { urlImagemPrecos } from "../../lib/imagemPrecos";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
 import { Preco, LinhaPreco } from "../../Preco";
 import { listarMunicipios, frescuraDosPrecos, precosPorMarca, marcasCombustivel, TIPOS_DESTAQUE } from "../../lib/municipios";
@@ -77,6 +78,14 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
     if (!porTipo[d.tipo]) porTipo[d.tipo] = d; // dados já vêm ordenados por preço
   }
   const tiposDestaque = ["Gasóleo", "Gasolina 95", "GPL Auto"].filter(t => porTipo[t]);
+  const IMG = erro ? null : urlImagemPrecos(SITE_URL, {
+    rotulo: `Dados oficiais DGEG · ${idade.deHoje ? "hoje" : "últimos preços"}`,
+    titulo: "Combustível mais barato em Portugal",
+    linhas: tiposDestaque.map(t => ({ nome: t, valor: `${eur(porTipo[t].preco, 3)} €/L`, sub: porTipo[t].posto || "" })),
+    destaque: false,
+    nota: "O posto mais barato do país em cada combustível. Fonte: DGEG.",
+  });
+  const ALT = "Preço do combustível mais barato em Portugal hoje";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Dataset",
@@ -100,6 +109,9 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
         <meta property="og:title" content="Preços dos combustíveis hoje em Portugal" key="og:title" />
         <meta property="og:description" content="Gasóleo e gasolina mais baratos por marca, com dados oficiais da DGEG. Atualizado diariamente." key="og:description" />
         <meta property="og:url" content={`${SITE_URL}/combustiveis`} key="og:url" />
+        {IMG && <meta property="og:image" content={IMG} key="og:image" />}
+        {IMG && <meta property="og:image:alt" content={ALT} key="og:image:alt" />}
+        {IMG && <meta name="twitter:image" content={IMG} key="twitter:image" />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
