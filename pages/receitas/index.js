@@ -71,6 +71,11 @@ export default function Receitas({ custos = null }) {
         {/* O planeador logo no topo: é o que distingue estas receitas. */}
         <DestaqueEmentasPublico />
 
+        <a href="/ementa-semanal-economica" className="pj-tap no-underline block rounded-2xl px-4 py-3" style={{ marginTop: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+          <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, color: "var(--pj-brand-ink)" }}>Ementa semanal económica →</span>
+          <span style={{ display: "block", fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 2 }}>Sete refeições para 4 pessoas, com o custo de cada prato aos preços de hoje.</span>
+        </a>
+
         {/* As coleções: "receitas de frango", "jantares rápidos"… */}
         {GRUPOS_COLECAO.map((g) => (
           <nav key={g.id} aria-label={`Receitas ${g.titulo.toLowerCase()}`} style={{ marginTop: 20 }}>
