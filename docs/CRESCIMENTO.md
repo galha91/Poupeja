@@ -234,6 +234,15 @@ novas no fim.
 9. `llms.txt` e dados estruturados revistos, para as pesquisas das IAs.
 10. Página de entrada própria para o Instagram (`/ig`) com o cabaz do dia
     e um só botão.
+11. Guias com dados medidos, como os da PlanMyMeals (ver secção abaixo):
+    "como poupar no supermercado" (por ordem de impacto, com o barómetro e a
+    reduflação), "marmitas para a semana", "porções por pessoa" e "como
+    aproveitar sobras". Cada guia liga às coleções de receitas e à app.
+12. Páginas "alternativa a" para quem pesquisa outra app pelo nome: O Tacho,
+    Ementário, planeador do Continente. Só com factos lidos nas páginas
+    delas e com data, como `/poupeja-ou-planmymeals`.
+13. Imagem de pré-visualização própria no link "Partilhar a semana" (os
+    pratos e o custo da semana), como a do resultado da lista.
 
 ## Google Search Console (28 dias até 13 nov 2026)
 
@@ -267,6 +276,32 @@ declaração de conteúdo promocional): não dá para publicar sem ele. O
 vídeo tem de estar alojado no Higgsfield (`media_import_url` a partir do
 `media_url` do reel no Instagram, lido pelo Windsor).
 
+## O que a PlanMyMeals faz para chegar a tanta gente (5 dez 2026)
+
+App portuguesa lançada a 8 set 2026; a 14 nov dizia 25 000 utilizadores e
+n.º 1 em Gastronomia na App Store. Lido no site, nas lojas e na imprensa.
+
+1. **Imprensa em cadeia.** 10 peças em 6 semanas (TEK, 4gnews, PCGuia, JN,
+   Sábado, CNN). O gancho que pegou: "app portuguesa ultrapassa o ChatGPT"
+   (o top das lojas). Kit de imprensa com números datados, fundadores com
+   fotografia, ecrãs e vídeos verticais. Respondem a todas as avaliações.
+2. **Lojas de apps.** Estar na App Store e no Google Play deu-lhes o top
+   e a notícia. É o canal que o PoupeJá não tem.
+3. **SEO de conteúdo.** Guias com contas medidas e datadas (ementa
+   económica com custo por dose, supermercado mais barato, como poupar,
+   marmitas, porções), páginas de receitas por ingrediente, folhetos por
+   cadeia, "melhores apps" e "alternativas a" (Albo, Ementário, planeador
+   do Continente), página de opiniões, equipa e metodologia editorial.
+4. **Partilha.** Importar receitas do TikTok e do Instagram (quem segue
+   criadoras traz a receita), enviar a lista a quem vai às compras,
+   partilhar semanas e receitas, receitas da comunidade com página pública.
+5. **Convite pago.** Convidar outra casa dá um mês de Plus aos dois.
+6. **Regresso.** Rotina semanal (a semana seguinte chega pronta), lembretes
+   do jantar e das compras, widgets.
+
+Feito a 5 dez 2026 a partir disto: `/ementa-semanal-economica`,
+`/poupeja-ou-planmymeals` e "Partilhar a semana" (ver registo). Fila: 11 a 13.
+
 ## O que só o Ricardo pode fazer
 
 - Publicar a app Android na Play Store (`TWA_PLAY_STORE.md`).
@@ -275,8 +310,27 @@ vídeo tem de estar alojado no Higgsfield (`media_import_url` a partir do
 - Grupos de Facebook de poupança e de cada concelho: partilhar a página de
   combustíveis da cidade ou o cabaz da semana.
 - TikTok: confirmar no formulário cada vídeo que o motor preparar.
+- **Publicar na Play Store** é o que mais aproxima o PoupeJá da estratégia
+  da PlanMyMeals: o top das lojas é a notícia que a imprensa conta.
+- Imprensa: enviar a `/imprensa` aos jornalistas que já escreveram sobre a
+  PlanMyMeals (TEK Notícias, 4gnews, PCGuia, JN, Sábado, CNN Portugal), com
+  o ângulo "a alternativa grátis: compara em 6 supermercados sem pagar".
 
 ## Registo
+
+### 5 dez 2026: o que dá para usar da estratégia da PlanMyMeals
+
+- `/ementa-semanal-economica`: sete refeições para 4 pessoas com o custo
+  por dose de cada prato, aos preços do dia (lê só o mapa de custos das
+  receitas, uma linha de `paginas_marca`). Alvo: "ementa semanal barata",
+  "ementa económica 4 pessoas".
+- `/poupeja-ou-planmymeals`: comparação honesta, com os factos deles lidos a
+  5 dez 2026. Alvo: quem pesquisa a app pelo nome depois das notícias.
+- "Partilhar a semana" no menu do plano: o link leva os jantares
+  (`?semana=a.b.c`) e quem abre pode usá-los como o seu plano.
+- **Medir a 19 dez 2026:** impressões e posição das duas páginas no Search
+  Console; eventos `ementas_plano` com `acao` = `partilhar`,
+  `semana_recebida` e `semana_usada`.
 
 ### 22 nov 2026 (2): retenção, custo por pessoa na lista e receitas que compram
 
