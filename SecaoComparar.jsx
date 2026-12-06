@@ -39,7 +39,9 @@ const SUGESTOES = ["laranjas", "leite meio gordo", "ovos", "arroz agulha", "azei
 // que toda a gente compra e que existem nas cadeias comparadas.
 const EXEMPLOS = ["leite meio gordo", "ovos", "azeite", "arroz agulha"];
 // Nota ao lado do nome da loja, onde o preço não é o da loja online.
-const NOTA_LOJA = { lidl: "só promoções em loja", aldi: "preço de loja" };
+const NOTA_LOJA = { lidl: "só promoções em loja", aldi: "preço de loja", mercadona: "preço de talão" };
+// Cadeias só com talões: sem preço para este artigo, não aparecem ("Não tem este artigo" seria falso).
+const SO_TALAO = new Set(["mercadona"]);
 
 const normalizar = (q) => String(q || "").toLowerCase().replace(/\s+/g, " ").trim().slice(0, 60);
 const semAcentos = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -832,7 +834,7 @@ export default function SecaoComparar() {
               <h3 style={{ fontSize: 13, fontWeight: 700, color: "var(--pj-text-muted)", margin: "0 2px 8px" }}>
                 O melhor preço em cada supermercado
               </h3>
-              <PorLoja lojas={dados.lojas} melhores={vista.melhores} modo={vista.modo} min={vista.min} empate={vista.empatados.length > 1} kg={vista.kg} valorDe={vista.valorDe} />
+              <PorLoja lojas={dados.lojas.filter((l) => !SO_TALAO.has(l.id) || vista.melhores[l.id])} melhores={vista.melhores} modo={vista.modo} min={vista.min} empate={vista.empatados.length > 1} kg={vista.kg} valorDe={vista.valorDe} />
             </section>
 
             <section>

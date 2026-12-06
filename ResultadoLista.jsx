@@ -11,7 +11,7 @@ import { evento } from "./lib/analytics";
 import { registarMarcoConvidado } from "./lib/convidado";
 import { melhoresPorLoja, custoPorLoja, alternativas, exemplosGenerico, textoReferencia, emPromocao } from "./lib/comparacao";
 import { otimizarCabaz, poupancaDaEscolha } from "./lib/cabaz";
-import { COMPARADAS, nomeCadeia, juntarNomes, TEXTO_COBERTURA } from "./lib/cobertura";
+import { NA_CONTA, nomeCadeia, juntarNomes, TEXTO_COBERTURA } from "./lib/cobertura";
 import { resumoAtual, avaliarVigia } from "./lib/alertas";
 import { registarEscolha, chaveLista, lerRegistos, somarPeriodos } from "./lib/poupancaListas";
 import { lerAlertas, vigiar, deixarDeVigiar, criarAlertaEmail, juntarEmailAoAlerta, lerEmail } from "./AlertasPreco";
@@ -26,7 +26,8 @@ import { partilharResultadoLista } from "./lib/partilhar";
  * poupança estimada (lib/poupancaListas); o sino vigia o preço do artigo.
  */
 
-const LOJAS = COMPARADAS.map((c) => c.id);
+// As comparadas e as que só têm talões (o Mercadona entra quando há talão recente).
+const LOJAS = NA_CONTA.map((c) => c.id);
 // Com sortido completo: faltar numa destas é notícia; faltar no Lidl (só promoções) não.
 const MAX_ARTIGOS = 25;
 const EM_PARALELO = 3;
@@ -542,6 +543,13 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
         </button>
       </div>
       {nota && <div style={{ padding: "0 16px 10px" }}><NotaCobertura /></div>}
+      {/* O Mercadona só entra com talões: pede um a quem lá compra. */}
+      {!linhas.some((l) => l.custos?.mercadona) && (
+        <p style={{ padding: "0 16px 12px", fontSize: 12, color: "var(--pj-text-faint)", lineHeight: 1.5 }}>
+          Compras no Mercadona? Não vende online: os preços entram com os talões que as pessoas leem.{" "}
+          <a href="/?atalho=taloes" onClick={() => evento("talao_pedido", { onde: "resultado_lista", loja: "mercadona" })} style={{ color: "var(--pj-brand-ink)", fontWeight: 600 }}>Ler um talão</a>
+        </p>
+      )}
     </div>
   );
 }

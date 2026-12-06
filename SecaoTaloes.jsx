@@ -341,6 +341,15 @@ export default function SecaoTaloes({ inicioAba = "compras" }) {
             })()}
           </div>
 
+          {/* O Mercadona e o sortido fixo do Lidl não têm preços online: só os talões. */}
+          <div className="mx-4 mb-4 rounded-2xl p-4" style={{ background: "var(--pj-brand-wash)" }}>
+            <p style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>Compras no Mercadona ou no Lidl?</p>
+            <p className="mt-1" style={{ fontSize: 12.5, color: "var(--pj-text-muted)", lineHeight: 1.5 }}>
+              Não vendem tudo online, por isso os preços só existem no talão. Cada talão que lês põe esses preços na comparação de toda a gente,
+              com a data do talão. Guardamos só os artigos e os preços: nunca o NIF, o cartão nem a morada da loja.
+            </p>
+          </div>
+
           <button onClick={() => setModal(true)}
             className="press pj-tap mx-4 mb-5 w-[calc(100%-2rem)] py-3.5 rounded-2xl text-white font-semibold flex items-center justify-center gap-2"
             style={{ background: "var(--pj-brand)" }}>
