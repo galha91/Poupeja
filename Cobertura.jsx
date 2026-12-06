@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { COMPARADAS, NAO_INCLUIDAS, TEXTO_COBERTURA } from "./lib/cobertura";
+import { COMPARADAS, NAO_INCLUIDAS, SO_TALOES, TEXTO_COBERTURA } from "./lib/cobertura";
 import { evento } from "./lib/analytics";
 
 /*
@@ -81,6 +81,21 @@ export function PainelCobertura({ onFechar }) {
             <span style={{ fontSize: 12, color: c.estado === "parcial" ? "var(--pj-warn)" : "var(--pj-text-faint)", textAlign: "right" }}>{c.nota}</span>
           </div>
         ))}
+
+        {SO_TALOES.length > 0 && (
+          <>
+            <p style={titulo}>Com os talões das pessoas</p>
+            {SO_TALOES.map((c) => (
+              <div key={c.id} className="flex items-baseline justify-between gap-3" style={linha}>
+                <span style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>{c.nome}</span>
+                <span style={{ fontSize: 12, color: "var(--pj-text-faint)", textAlign: "right" }}>{c.nota}</span>
+              </div>
+            ))}
+            <p style={{ fontSize: 12, color: "var(--pj-text-faint)", lineHeight: 1.5, marginTop: 6 }}>
+              Entram na conta quando há um talão recente com o artigo, sempre com a data do talão. Cada talão que lês ajuda toda a gente.
+            </p>
+          </>
+        )}
 
         <p style={titulo}>Ainda não incluídos</p>
         {NAO_INCLUIDAS.map((c) => {

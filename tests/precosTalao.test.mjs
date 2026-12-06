@@ -47,3 +47,19 @@ test("na pesquisa fica o preço mais recente de cada artigo, marcado como talão
   assert.deepEqual([a[0].preco, a[0].onde, a[0].periodo], [0.79, "loja", "talão de 18/10"]);
   assert.deepEqual(termosBusca("Laranjas do Algarve"), ["laranja", "algarve"]);
 });
+
+test("validade dos talões: o Mercadona conta 60 dias, os outros 120", async () => {
+  const { validadeTalao } = await import("../lib/precosTalao.js");
+  assert.equal(validadeTalao("mercadona"), 60);
+  assert.equal(validadeTalao("lidl"), 120);
+  assert.equal(validadeTalao("qualquer"), 120);
+});
+
+test("cobertura: o Mercadona entra só com talões e não conta como comparado", async () => {
+  const { COMPARADAS, SO_TALOES, NA_CONTA, NAO_INCLUIDAS, N_COMPARADAS } = await import("../lib/cobertura.js");
+  assert.ok(SO_TALOES.some((c) => c.id === "mercadona"));
+  assert.ok(!COMPARADAS.some((c) => c.id === "mercadona"), "não pode dizer «comparamos» sem preços online");
+  assert.ok(!NAO_INCLUIDAS.some((c) => c.id === "mercadona"));
+  assert.equal(N_COMPARADAS, COMPARADAS.length);
+  assert.deepEqual(NA_CONTA.map((c) => c.id), [...COMPARADAS, ...SO_TALOES].map((c) => c.id));
+});
