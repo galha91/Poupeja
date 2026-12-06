@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Clock, ChefHat, Leaf, Lock, Unlock, RefreshCw, ShoppingCart, Check, Sparkles, SlidersHorizontal, ChevronDown, Star, CalendarDays, Minus, Plus, ThumbsDown, Trash2, MoreHorizontal } from "lucide-react";
+import { Clock, ChefHat, Leaf, Lock, Unlock, RefreshCw, ShoppingCart, Check, Sparkles, SlidersHorizontal, ChevronDown, Star, CalendarDays, Minus, Plus, ThumbsDown, Trash2, MoreHorizontal, Share2 } from "lucide-react";
 import {
   receitas, receitaPorId, compativel, gerarPlano, regenerar, trocarDia, alternarFixa, comprasDoPlano,
   mediaDoPlano, porcoesNoPlano, sugestaoDaSemana, formatarTempo, DIAS, DIETAS, VONTADES, EQUIPAMENTOS,
@@ -18,6 +18,8 @@ import { marcarEmentasVistas, Azulejos } from "./DestaqueEmentas";
 import CompararLista from "./CompararLista";
 import { MAX_ARTIGOS } from "./lib/listaCompras";
 import { evento } from "./lib/analytics";
+import { PARAM_SEMANA, codificarSemana, descodificarSemana, planoDaSemana } from "./lib/receitas/semanaPartilhada";
+import { partilharSemana } from "./lib/partilhar";
 import { avaliarOrcamento } from "./lib/orcamentoLista";
 import { eur } from "./lib/formato";
 
@@ -228,7 +230,7 @@ function resumoPrefs(p) {
  * e o resto num menu "⋯". Apagar fica lá dentro, em vermelho e com dois
  * toques, para não estar à mão de um toque sem querer.
  */
-function MenuPlano({ onMudar, onGerar, onApagar, confirmar }) {
+function MenuPlano({ onMudar, onGerar, onPartilhar, onApagar, confirmar }) {
   const [aberto, setAberto] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -256,6 +258,9 @@ function MenuPlano({ onMudar, onGerar, onApagar, confirmar }) {
           style={{ top: 42, right: 0, minWidth: 210, borderRadius: 14, background: "var(--pj-card)", border: "1px solid var(--pj-border)", boxShadow: "0 12px 32px -10px rgba(0,0,0,0.25)" }}>
           <button role="menuitem" onClick={() => { setAberto(false); onGerar(); }} className="pj-tap flex items-center" style={{ ...item, color: "var(--pj-text)" }}>
             <RefreshCw size={16} style={{ color: "var(--pj-text-muted)" }} /> Gerar outra semana
+          </button>
+          <button role="menuitem" onClick={() => { setAberto(false); onPartilhar(); }} className="pj-tap flex items-center" style={{ ...item, color: "var(--pj-text)" }}>
+            <Share2 size={16} style={{ color: "var(--pj-text-muted)" }} /> Partilhar a semana
           </button>
           <div style={{ height: 1, background: "var(--pj-border)" }} />
           <button role="menuitem" onClick={() => { if (confirmar) setAberto(false); onApagar(); }} className="pj-tap flex items-center"
@@ -287,6 +292,8 @@ function SecaoEmentasConteudo({ setTab }) {
   const [tenho, setTenho] = useState([]); // chaves dos ingredientes que há em casa
   const [ajustar, setAjustar] = useState(null); // o dia com o painel "Ajustar" aberto
   const [semTroca, setSemTroca] = useState(null);
+  const [recebida, setRecebida] = useState(null); // ids dos jantares de uma semana partilhada
+  const [partilhado, setPartilhado] = useState("");
 
   useEffect(() => {
     marcarEmentasVistas();
@@ -295,7 +302,35 @@ function SecaoEmentasConteudo({ setTab }) {
     setAval(lerAvaliacoes());
     const d = ler(LS_DESPENSA);
     setTenho(Array.isArray(d) ? d : []);
+    // Uma semana partilhada por alguém (?semana=…): propõe usá-la.
+    try {
+      const ids = descodificarSemana(new URLSearchParams(window.location.search).get(PARAM_SEMANA));
+      if (ids.length) { setRecebida(ids); evento("ementas_plano", { acao: "semana_recebida", jantares: ids.length }); }
+    } catch {}
   }, []);
+
+  /* Tira o ?semana= do endereço: recarregar a página não volta a propor. */
+  function limparSemanaDoLink() {
+    setRecebida(null);
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.delete(PARAM_SEMANA);
+      window.history.replaceState(window.history.state, "", u.toString());
+    } catch {}
+  }
+  function usarSemanaRecebida() {
+    guardarPlano(planoDaSemana(recebida, prefs, { avaliacoes: aval }));
+    evento("ementas_plano", { acao: "semana_usada", jantares: recebida.length });
+    limparSemanaDoLink();
+  }
+  async function partilharEstaSemana() {
+    const codigo = codificarSemana(plano);
+    if (!codigo) return;
+    const nomes = codigo.split(".").map((id) => receitaPorId(id)?.nome).filter(Boolean);
+    const r = await partilharSemana({ nomes, codigo });
+    if (r === "copiado") { setPartilhado("Link da semana copiado"); setTimeout(() => setPartilhado(""), 2500); }
+    evento("ementas_plano", { acao: "partilhar", jantares: nomes.length });
+  }
 
   function guardarDespensa(keys) {
     setTenho(keys);
@@ -511,13 +546,39 @@ function SecaoEmentasConteudo({ setTab }) {
             <MenuPlano
               onMudar={() => setAssistente(true)}
               onGerar={() => { guardarPlano(regenerar(plano, { avaliacoes: aval })); evento("ementas_plano", { acao: "regenerar", origem: "menu" }); }}
+              onPartilhar={partilharEstaSemana}
               onApagar={recomecar} confirmar={confirmar} />
           </div>
         ) : (
           <p className="text-xs mt-1" style={{ color: "var(--pj-text-muted)" }}>Receitas baratas, à medida da tua casa — e as compras entram na lista num toque.</p>
         )}
+        {partilhado && <p role="status" className="mt-2 text-[12.5px] font-semibold" style={{ color: "var(--pj-brand-ink)" }}>{partilhado}</p>}
         <div className="mt-4" style={{ height: 1, background: "var(--pj-border)" }} />
       </div>
+
+      {/* Alguém partilhou a semana de jantares */}
+      {recebida && (
+        <div className="mx-4 mb-5 rounded-2xl p-4" style={{ background: "var(--pj-brand-wash)", border: "1px solid var(--pj-brand)" }}>
+          <p className="font-semibold" style={{ fontSize: 14.5, color: "var(--pj-text)" }}>Partilharam contigo {recebida.length === 1 ? "um jantar" : `${recebida.length} jantares`}</p>
+          <ul className="mt-2 flex flex-col gap-1" style={{ paddingLeft: 0, listStyle: "none" }}>
+            {recebida.map((id, i) => {
+              const r = receitaPorId(id);
+              return <li key={id} style={{ fontSize: 13, color: "var(--pj-text-strong)" }}>{r.emoji} <span style={{ color: "var(--pj-text-muted)" }}>{DIAS[i]}:</span> {r.nome}</li>;
+            })}
+          </ul>
+          <p className="mt-2" style={{ fontSize: 12, color: "var(--pj-text-muted)", lineHeight: 1.45 }}>
+            {plano ? "Usar esta semana substitui o teu plano atual. " : ""}A lista de compras e os preços ficam à medida da tua casa.
+          </p>
+          <div className="flex gap-2 mt-3">
+            <button onClick={usarSemanaRecebida} className="pj-tap press flex-1" style={{ minHeight: 44, borderRadius: 12, border: 0, fontSize: 13.5, fontWeight: 600, background: "var(--pj-brand)", color: "#fff" }}>
+              Usar esta semana
+            </button>
+            <button onClick={limparSemanaDoLink} className="pj-tap press" style={{ minHeight: 44, padding: "0 14px", borderRadius: 12, border: 0, fontSize: 13.5, fontWeight: 600, background: "var(--pj-card)", color: "var(--pj-text-strong)" }}>
+              Agora não
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Receitas de fora (TikTok, texto, fotografia), com o custo: logo no topo */}
       {plano

@@ -1,6 +1,6 @@
 # Fotografias das receitas
 
-## O que a PlanMyMeals faz (22 nov 2026)
+## O que faz a concorrência (22 nov 2026)
 
 - Uma fotografia por receita, gerada por IA, em WebP.
 - Por baixo, um aviso comprido: "The photograph is AI-generated and illustrates
