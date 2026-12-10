@@ -6,6 +6,7 @@ import {
 import { PARES, parPorSlug, comComparacao, compararPar, fraseParComparado, breadcrumbLd, hojeLisboa, porUnidade, euros } from "../../lib/seoPrecos";
 import { resumosRecentes, paraProps } from "../../lib/seoPrecosDados";
 import { URL_SITE } from "../../lib/site";
+import { urlImagemPrecos, diaCurto } from "../../lib/imagemPrecos";
 import { cortar } from "../../lib/seoFormato";
 
 import { jsonLdSeguro } from "../../lib/escapar";
@@ -22,6 +23,15 @@ export default function CompararPar({ par, r, frase, atualizado, outros }) {
     ? `${frase} Preços de hoje, artigo a artigo, por kg e por litro.`
     : `${a.nome} ou ${b.nome}: qual é mais barato? Comparamos os mesmos artigos nas duas cadeias, por kg e por litro.`;
   const passos = [{ nome: "PoupeJá", path: "/" }, { nome: "Comparar", path: "/comparar" }, { nome: `${a.nome} vs ${b.nome}`, path: `/comparar/${slug}` }];
+  const [primeiro, segundo] = r.ganhaA >= r.ganhaB ? [[a, r.ganhaA], [b, r.ganhaB]] : [[b, r.ganhaB], [a, r.ganhaA]];
+  const IMG = r.linhas.length ? urlImagemPrecos(URL_SITE, {
+    rotulo: `Os mesmos ${r.linhas.length} artigos, preços de hoje`,
+    titulo: `${a.nome} ou ${b.nome}: qual é mais barato?`,
+    linhas: [primeiro, segundo].map(([l, n]) => ({ nome: l.nome, valor: `${n} de ${r.linhas.length}`, sub: "artigos mais baratos" })),
+    destaque: primeiro[1] > segundo[1],
+    nota: `Preços online${atualizado ? ` a ${diaCurto(atualizado)}` : ""}, por kg e por litro.`,
+  }) : null;
+  const ALT = `${a.nome} vs ${b.nome}: quantos artigos são mais baratos em cada um`;
   const cab = { fontSize: 11, fontWeight: 600, color: "var(--pj-text-faint)", textTransform: "uppercase", letterSpacing: "0.06em", padding: "10px 12px", textAlign: "right" };
 
   return (
@@ -34,6 +44,9 @@ export default function CompararPar({ par, r, frase, atualizado, outros }) {
         <meta property="og:title" content={`${a.nome} vs ${b.nome}: qual é mais barato?`} key="og:title" />
         <meta property="og:description" content={cortar(descricao)} key="og:description" />
         <meta property="og:url" content={`${URL_SITE}/comparar/${slug}`} key="og:url" />
+        {IMG && <meta property="og:image" content={IMG} key="og:image" />}
+        {IMG && <meta property="og:image:alt" content={ALT} key="og:image:alt" />}
+        {IMG && <meta name="twitter:image" content={IMG} key="twitter:image" />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
 

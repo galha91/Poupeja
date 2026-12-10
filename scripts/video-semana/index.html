@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #f6f5f0; }
+      #bg { position: absolute; inset: 0; background: #f6f5f0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1080" data-height="1920">
+      <div id="bg"></div>
+      <div id="hook" data-composition-id="hook" data-composition-src="compositions/hook.html" data-start="0" data-duration="2.8" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="cabaz" data-composition-id="cabaz" data-composition-src="compositions/cabaz.html" data-start="2.8" data-duration="4.6" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="comb" data-composition-id="comb" data-composition-src="compositions/comb.html" data-start="7.4" data-duration="4.2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="fim" data-composition-id="fim" data-composition-src="compositions/fim.html" data-start="11.6" data-duration="3.4" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+
+      <audio id="sfx-flap0" class="clip" src="assets/sfx/typing.mp3" data-start="0.1" data-duration="1.5" data-track-index="3" data-volume="0.45"></audio>
+      <audio id="sfx-wh1" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="2.7" data-duration="0.57" data-track-index="4" data-volume="0.5"></audio>
+      <audio id="sfx-flap1" class="clip" src="assets/sfx/typing.mp3" data-start="3.0" data-duration="1.5" data-track-index="3" data-volume="0.7"></audio>
+      <audio id="sfx-click1" class="clip" src="assets/sfx/click.mp3" data-start="4.8" data-duration="0.36" data-track-index="3" data-volume="0.9"></audio>
+      <audio id="sfx-pop1" class="clip" src="assets/sfx/pop.mp3" data-start="5.4" data-duration="0.72" data-track-index="3" data-volume="0.8"></audio>
+      <audio id="sfx-wh2" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="7.3" data-duration="0.57" data-track-index="4" data-volume="0.5"></audio>
+      <audio id="sfx-flap2" class="clip" src="assets/sfx/typing.mp3" data-start="7.6" data-duration="1.2" data-track-index="3" data-volume="0.7"></audio>
+      <audio id="sfx-key1" class="clip" src="assets/sfx/key-press.mp3" data-start="8.9" data-duration="0.43" data-track-index="4" data-volume="0.8"></audio>
+      <audio id="sfx-flap3" class="clip" src="assets/sfx/typing.mp3" data-start="10.2" data-media-start="0.3" data-duration="0.7" data-track-index="3" data-volume="0.55"></audio>
+      <audio id="sfx-pop2" class="clip" src="assets/sfx/pop.mp3" data-start="11.7" data-duration="0.72" data-track-index="4" data-volume="0.8"></audio>
+      <audio id="sfx-flap4" class="clip" src="assets/sfx/typing.mp3" data-start="11.9" data-duration="1.0" data-track-index="3" data-volume="0.7"></audio>
+      <audio id="sfx-impact" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="12.9" data-duration="1.1" data-track-index="5" data-volume="0.55"></audio>
+    </div>
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

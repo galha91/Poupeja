@@ -5,6 +5,7 @@ import { Preco, LinhaPreco } from "../../Preco";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
 import { dadosMunicipio } from "../../lib/municipios";
 import { URL_SITE } from "../../lib/site";
+import { urlImagemPrecos } from "../../lib/imagemPrecos";
 import { FONTES } from "../../lib/fontes";
 import { slugify } from "../../lib/slug";
 import SubscreverCombustivel from "../../SubscreverCombustivel";
@@ -68,6 +69,15 @@ export default function CombustiveisConcelho({ dados, serieGasoleo = [] }) {
     `Combustíveis em ${municipio.nome}${hoje} | PoupeJá`,
   ].filter(Boolean).find(t => t.length <= 60) || `Combustíveis em ${municipio.nome} | PoupeJá`;
   const canonical = `${URL_SITE}/combustiveis/${municipio.slug}`;
+  // Na imagem de partilha: o posto mais barato de cada combustível no concelho.
+  const IMG = urlImagemPrecos(URL_SITE, {
+    rotulo: `Dados oficiais DGEG · ${idade.deHoje ? "hoje" : "últimos preços"}`,
+    titulo: `Combustível mais barato em ${municipio.nome}`,
+    linhas: destaques.slice(0, 3).map((d) => ({ nome: d.tipoLabel, valor: `${eur(d.preco, 3)} €/L`, sub: d.nome || "" })),
+    destaque: false,
+    nota: `${municipio.nPostos} postos comparados no concelho. Fonte: DGEG.`,
+  });
+  const ALT = `Preço do combustível mais barato em ${municipio.nome}`;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -88,6 +98,9 @@ export default function CombustiveisConcelho({ dados, serieGasoleo = [] }) {
         <meta property="og:title" content={`Preço dos combustíveis em ${municipio.nome} hoje`} key="og:title" />
         <meta property="og:description" content={descricao} key="og:description" />
         <meta property="og:url" content={canonical} key="og:url" />
+        {IMG && <meta property="og:image" content={IMG} key="og:image" />}
+        {IMG && <meta property="og:image:alt" content={ALT} key="og:image:alt" />}
+        {IMG && <meta name="twitter:image" content={IMG} key="twitter:image" />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 

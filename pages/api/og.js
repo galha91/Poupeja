@@ -1,8 +1,83 @@
 import { ImageResponse } from "next/og";
+import { lerImagemPrecos } from "../../lib/imagemPrecos";
 
 export const config = { runtime: "edge" };
 
-export default function handler(req) {
+const CACHE = "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800";
+
+/* Noto Sans normal e negrito (latim, 17 KB cada), dentro da função: o
+   tipo de letra por omissão só tem o normal e os preços saíam sem peso. */
+let fontes = null;
+function lerFontes() {
+  if (!fontes) {
+    fontes = Promise.all([
+      fetch(new URL("../../lib/og-fontes/noto-sans-latin-400-normal.woff", import.meta.url)).then((r) => r.arrayBuffer()),
+      fetch(new URL("../../lib/og-fontes/noto-sans-latin-700-normal.woff", import.meta.url)).then((r) => r.arrayBuffer()),
+    ]).then(([normal, negrito]) => [
+      { name: "Noto Sans", data: normal, weight: 400, style: "normal" },
+      { name: "Noto Sans", data: negrito, weight: 700, style: "normal" },
+    ]).catch(() => { fontes = null; return []; });
+  }
+  return fontes;
+}
+
+/*
+ * Preços numa imagem (lib/imagemPrecos): o fundo creme e o verde do site,
+ * a loja mais barata destacada, a fonte dos dados em baixo. 1200×630 para
+ * o WhatsApp e as redes; 1080×1080 (quadrado) para publicar à segunda.
+ */
+function imagemPrecos(d, fonts = []) {
+  const W = d.quadrado ? 1080 : 1200;
+  const H = d.quadrado ? 1080 : 630;
+  const q = d.quadrado;
+  const n = d.linhas.length + d.linhas2.length;
+  const comSub = d.linhas.some((l) => l.sub);
+  const alturaLinha = q ? (n > 5 ? 92 : 108) : (comSub ? 96 : d.linhas.length > 3 ? 74 : 84);
+  const VERDE = "#0b6b4f", ESCURO = "#163126", SUAVE = "#5b6b63", FUNDO = "#f6f5f0", CARTAO = "#ffffff", BORDA = "#e4e2d9";
+  const Linha = ({ l, i, destaque }) => (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: alturaLinha, padding: q ? "0 36px" : "0 32px",
+      borderTop: i ? `2px solid ${BORDA}` : "none", background: destaque ? "#e3f1ea" : CARTAO, borderLeft: destaque ? `8px solid ${VERDE}` : "8px solid transparent" }}>
+      <div style={{ display: "flex", flexDirection: "column", maxWidth: q ? 600 : 700 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <div style={{ display: "flex", fontSize: q ? 40 : 36, fontWeight: 700, color: ESCURO }}>{l.nome}</div>
+          {destaque && <div style={{ display: "flex", fontSize: q ? 20 : 18, fontWeight: 700, letterSpacing: 1, color: "#fff", background: VERDE, padding: "4px 12px", borderRadius: 8 }}>MAIS BARATO</div>}
+        </div>
+        {l.sub && <div style={{ display: "flex", fontSize: q ? 26 : 22, color: SUAVE, marginTop: 2 }}>{l.sub}</div>}
+      </div>
+      <div style={{ display: "flex", fontSize: q ? 48 : 42, fontWeight: 700, color: destaque ? VERDE : ESCURO }}>{l.valor}</div>
+    </div>
+  );
+  return new ImageResponse(
+    (
+      <div style={{ width: W, height: H, display: "flex", flexDirection: "column", background: FUNDO, padding: q ? "64px 64px 52px" : "44px 64px 36px", fontFamily: "Noto Sans", color: ESCURO }}>
+        {d.rotulo && <div style={{ display: "flex", fontSize: q ? 26 : 22, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase", color: SUAVE }}>{d.rotulo}</div>}
+        <div style={{ display: "flex", fontSize: q ? 64 : (d.titulo.length > 40 ? 46 : 54), fontWeight: 700, lineHeight: 1.08, marginTop: 10, letterSpacing: -1 }}>{d.titulo}</div>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: q ? 36 : 22, borderRadius: 24, overflow: "hidden", border: `2px solid ${BORDA}`, background: CARTAO }}>
+          {d.linhas.map((l, i) => <Linha key={`a${i}`} l={l} i={i} destaque={d.destaque && i === 0 && d.linhas.length > 1} />)}
+        </div>
+        {d.linhas2.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 28 }}>
+            {d.subtitulo && <div style={{ display: "flex", fontSize: 26, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase", color: SUAVE, marginBottom: 12 }}>{d.subtitulo}</div>}
+            <div style={{ display: "flex", flexDirection: "column", borderRadius: 24, overflow: "hidden", border: `2px solid ${BORDA}`, background: CARTAO }}>
+              {d.linhas2.map((l, i) => <Linha key={`b${i}`} l={l} i={i} destaque={false} />)}
+            </div>
+          </div>
+        )}
+        <div style={{ display: "flex", flex: 1 }} />
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24 }}>
+          <div style={{ display: "flex", fontSize: q ? 22 : 19, color: SUAVE, maxWidth: q ? 600 : 760, lineHeight: 1.3 }}>{d.nota}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: q ? 52 : 46, height: q ? 52 : 46, borderRadius: 12, background: VERDE, color: "#fff", fontSize: q ? 22 : 20, fontWeight: 700 }}>PJ</div>
+            <div style={{ display: "flex", fontSize: q ? 32 : 28, fontWeight: 700, color: VERDE }}>poupejá.com</div>
+          </div>
+        </div>
+      </div>
+    ),
+    { width: W, height: H, fonts, headers: { "Cache-Control": CACHE } }
+  );
+}
+
+export default async function handler(req) {
   let variante = "default", valorRaw = null, mesRaw = "", taloesRaw = null, streakRaw = null;
   let nomeRaw = "", tempoRaw = 0, custoRaw = 1, ppRaw = 0, fotoRaw = null, origem = "";
   try {
@@ -22,6 +97,13 @@ export default function handler(req) {
     if (/^[a-z0-9-]{1,80}$/.test(f)) fotoRaw = f;
     origem = new URL(req.url).origin;
   } catch {}
+  if (variante === "precos") {
+    try {
+      const d = lerImagemPrecos(new URL(req.url).searchParams);
+      if (d.linhas.length) return imagemPrecos(d, await lerFontes());
+    } catch {}
+  }
+
   const lista = variante === "lista";
   const retrato = variante === "retrato";
   const receita = variante === "receita";
