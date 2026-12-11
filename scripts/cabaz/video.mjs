@@ -57,6 +57,15 @@ el("lista").innerHTML=C.itens.map(i=>'<div class="item"><b>'+i.nome+'</b><span>'
 el("corrida").innerHTML=C.lojas.map(l=>'<div class="linha" data-l="'+l+'"><div class="nome">'+C.nomesLojas[l]+'</div><div class="total"></div><div class="fundo"></div><div class="barra"></div></div>').join("");
 el("fim").querySelector(".n").textContent="Preço mais baixo de cada artigo, por loja. Preços de "+C.dia.split("-").reverse().join("/")+".";
 const maxTot=Math.max(...C.lojas.map(l=>C.totais[l]));
+// Quantas lojas (sem a mais cara) ficam a menos de 5% da mais barata: o texto não pode dizer "as 3" se só 2 empatam.
+function textoEmpate(C){
+  const min=Math.min(...C.lojas.map(l=>C.totais[l]));
+  const k=C.lojas.filter(l=>l!==C.maisCara&&C.totais[l]<=min*1.05).length;
+  const outras=C.lojas.length-1;
+  if(k>=outras) return "As "+outras+" grandes quase empatam.";
+  if(k===2) return "As 2 mais baratas quase empatam.";
+  return "Sem vencedor claro.";
+}
 function desenhar(t){
   const tI=t-TG, tR=TG+N*TI, itens=document.querySelectorAll(".item");
   [...el("gancho").children].forEach((d,k)=>{const p=ease((t-0.15-k*0.55)/0.4);d.style.opacity=t<TG-0.3?p:Math.max(0,1-(t-(TG-0.3))/0.3);d.style.transform="translateY("+(1-p)*40+"px)"});
@@ -75,7 +84,7 @@ function desenhar(t){
     r.style.opacity=fim&&!C.empate&&l!==venc&&l!==C.maisCara?0.55:1;});
   const pr=ease((t-tR-0.3)/0.5);
   el("revela").style.opacity=pr; el("revela").style.transform="translateY("+(1-pr)*30+"px)";
-  el("revela").innerHTML=C.empate?"As 3 grandes quase empatam. "+C.nomesLojas[C.maisCara]+": <span style='color:#b4472e'>+"+C.extraMaisCaraPct+"%</span>":"Mesmo cabaz: <span style='color:#b4472e'>"+eur(C.poupanca)+"</span> de diferença";
+  el("revela").innerHTML=C.empate?textoEmpate(C)+" "+C.nomesLojas[C.maisCara]+": <span style='color:#b4472e'>+"+C.extraMaisCaraPct+"%</span>":"Mesmo cabaz: <span style='color:#b4472e'>"+eur(C.poupanca)+"</span> de diferença";
   const tF=tR+${T_REVELA};
   el("fim").style.opacity=ease((t-tF)/0.4);
 }
