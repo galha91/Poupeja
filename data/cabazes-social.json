@@ -25,7 +25,15 @@
       { "q": "queijo fresco", "nome": "Queijo fresco", "qtd": 0.25, "rotulo": "250 g" },
       { "q": "iogurte líquido", "nome": "Iogurte líquido", "qtd": 0.5, "rotulo": "500 ml" },
       { "q": "néctar", "nome": "Néctar", "qtd": 1, "rotulo": "1 L" },
-      { "q": "café em grão", "nome": "Café em grão", "qtd": 0.25, "rotulo": "250 g" }
+      { "q": "café em grão", "nome": "Café em grão", "qtd": 0.25, "rotulo": "250 g" },
+      { "q": "leite sem lactose", "nome": "Leite sem lactose", "qtd": 1, "rotulo": "1 L" },
+      { "q": "broa de milho", "nome": "Broa de milho", "qtd": 0.4, "rotulo": "400 g" },
+      { "q": "requeijão", "nome": "Requeijão", "qtd": 0.25, "rotulo": "250 g" },
+      { "q": "manteiga magra", "nome": "Manteiga magra", "qtd": 0.25, "rotulo": "250 g" },
+      { "q": "queijo cottage", "nome": "Queijo cottage", "qtd": 0.25, "rotulo": "250 g" },
+      { "q": "pastéis de nata", "nome": "Pastéis de nata", "qtd": 0.3, "rotulo": "4 unidades" },
+      { "q": "clementinas", "nome": "Clementinas", "qtd": 1, "rotulo": "1 kg" },
+      { "q": "kiwis", "nome": "Kiwis", "qtd": 0.5, "rotulo": "500 g" }
     ] },
     "despensa": { "titulo": "Despensa", "social": { "contexto": "da despensa", "hashtag": "#despensa", "apelo": "Guarda para a próxima vez que fores às compras." }, "artigos": [
       { "q": "arroz", "nome": "Arroz", "qtd": 1, "rotulo": "1 kg" },
