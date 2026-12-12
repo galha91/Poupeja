@@ -134,11 +134,13 @@ Contagem tirada do Supabase (`auth.users` + `auth.identities`) a 12/12/2026:
 
 ### Testes e compilação, ponto de partida
 
-- `npm test`: 643 testes, **637 passam, 6 falham**. Os 6 falham por faltar a
-  pasta `node_modules` nesta sessão (`Cannot find package
-  '@supabase/supabase-js'`), não por causa do login.
-- `next build`: não corre sem `node_modules`. As dependências não foram
-  instaladas (é preciso autorização).
+- `npm test`, com as dependências instaladas: **656 testes, 656 passam**.
+- `next build`: compila, mas a exportação falha numa página que não tem nada
+  a ver com o login (`/supermercado-mais-barato`). Nesta sessão não há rede
+  para o Supabase nem para as fontes externas (o registo mostra
+  `fetch failed`), a página recebe dados vazios e rebenta. As outras 539
+  páginas geram-se bem. Depois de cada mudança comparo com este ponto de
+  partida: o login não pode acrescentar nenhuma falha.
 
 ### Nota de partida: 26/100
 
