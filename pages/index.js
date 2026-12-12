@@ -35,6 +35,7 @@ import PainelAvisos from "../PainelAvisos";
 import RetratoMes from "../RetratoMes";
 import { retratoPorVer, calcularRetrato } from "../lib/retrato";
 import EcraAuth, { DefinirNovaPass, sessionParaUser } from "../EcraAuth";
+import { confirmarMetodoPendente } from "../lib/login";
 import ConteudoPublicoInicio, { HeadInicio } from "../ConteudoPublicoInicio";
 import { supabase } from "../lib/supabase";
 import { iniciarSync, pararSync } from "../lib/sync";
@@ -290,6 +291,7 @@ function PoupeJa({ cabaz, custosReceitas }) {
       setTimeout(limpar, 2000);
     }
     supabase.auth.getSession().then(({ data: { session } }) => {
+      confirmarMetodoPendente(session); // etiqueta "Última vez" (só com sessão)
       if (session) {
         largarConvidadoLocal();
         setUser(sessionParaUser(session));
@@ -303,6 +305,7 @@ function PoupeJa({ cabaz, custosReceitas }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (session && event === "SIGNED_IN") confirmarMetodoPendente(session);
       if (session) {
         largarConvidadoLocal();
         setUser(sessionParaUser(session));

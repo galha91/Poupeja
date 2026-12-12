@@ -2,7 +2,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { ArrowLeft, Eye, EyeOff, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { evento } from "./lib/analytics";
-import { normalizarEmail, emailValido, limparCodigo, nomeDoEmail, traduzErro, IMAGEM_LOGIN, LEGAL } from "./lib/login";
+import { normalizarEmail, emailValido, limparCodigo, nomeDoEmail, traduzErro, IMAGEM_LOGIN, LEGAL,
+  lerUltimoMetodo, guardarUltimoMetodo, marcarMetodoPendente } from "./lib/login";
 
 const origem = () => (typeof window !== "undefined" ? window.location.origin : undefined);
 const refConvite = () => { try { return localStorage.getItem("poupeja_ref") || undefined; } catch { return undefined; } };
@@ -27,6 +28,7 @@ export async function entrarComGoogle({ ligarAConta = false } = {}) {
     return "Sem ligação à internet. Tenta outra vez quando tiveres rede.";
   }
   evento("login", { method: "google_attempt" });
+  marcarMetodoPendente("google"); // só passa a "última vez" quando a sessão chegar
   const options = { redirectTo: origem() };
   try {
     /* Convidado com sessão anónima: liga a Google à MESMA conta. */
@@ -52,18 +54,22 @@ function useRepoeAoVoltar(repor) {
 
 /* Botão de um método: ícone e texto centrados em conjunto, cápsula de 50 pt
    que cresce com a letra do sistema. Mostra que está a trabalhar. */
-function BotaoMetodo({ icone, texto, textoOcupado, aOcupar, desativado, onClick, estilo }) {
+function BotaoMetodo({ icone, texto, textoOcupado, aOcupar, desativado, onClick, estilo, ultimaVez = false }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={desativado || aOcupar}
       aria-busy={aOcupar || undefined}
+      /* O leitor de ecrã ouve "Continuar com a Google, usado da última vez";
+         a cápsula é só para os olhos. */
+      aria-label={ultimaVez && !aOcupar ? `${texto}, usado da última vez` : undefined}
       className="pj-login-botao press pj-tap"
       style={estilo}
     >
       {aOcupar ? <span className="pj-login-roda" aria-hidden="true" /> : icone}
-      <span>{aOcupar ? textoOcupado : texto}</span>
+      <span className="pj-login-botao-texto">{aOcupar ? textoOcupado : texto}</span>
+      {ultimaVez && <span className="pj-login-etiqueta" aria-hidden="true">Última vez</span>}
     </button>
   );
 }
@@ -141,6 +147,7 @@ function PassoEmail({ email, setEmail, onCodigoEnviado, onPassword, onVoltar, de
     setAOcupar(false);
     if (error) return setErro(traduzErro(error));
     setEmail(limpo);
+    marcarMetodoPendente("email"); // para quem entrar pela ligação do email
     evento("login", { method: "email_codigo_pedido" });
     onCodigoEnviado();
   }
@@ -425,6 +432,7 @@ export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
   const [ocupado, setOcupado] = useState(null); // "google" enquanto a Google abre
   const [erroMetodo, setErroMetodo] = useState("");
   const [legal, setLegal] = useState(null); // página legal aberta na folha
+  const [ultimo] = useState(() => lerUltimoMetodo()); // "google" | "email" | null
   const fecharLegal = useCallback(() => setLegal(null), []);
   useRepoeAoVoltar(useCallback(() => setOcupado(null), []));
   const fundo = IMAGEM_LOGIN?.fundo || "#101512";
@@ -439,6 +447,7 @@ export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
 
   function entrou(u) {
     if (!u) return;
+    guardarUltimoMetodo("email"); // código ou password: entrou mesmo
     onAuth(sessionParaUser({ user: u }));
   }
 
@@ -456,13 +465,13 @@ export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
       <div className="pj-login-metodos">
         <BotaoMetodo
           icone={<IconGoogle size={20} />} texto="Continuar com a Google" textoOcupado="A abrir a Google…"
-          aOcupar={ocupado === "google"} onClick={google}
+          aOcupar={ocupado === "google"} onClick={google} ultimaVez={ultimo === "google"}
           estilo={{ background: "#fff", color: "#1f1f1f", border: "1px solid #dadce0" }}
         />
         {/* O email é o mais discreto dos métodos de propósito: abre o passo
             seguinte, com um campo só. */}
         <BotaoMetodo
-          texto="Continuar com email" desativado={!!ocupado}
+          texto="Continuar com email" desativado={!!ocupado} ultimaVez={ultimo === "email"}
           onClick={() => setPasso("email")}
           estilo={{ background: "var(--pj-login-email)", color: "#fff" }}
         />

@@ -53,3 +53,49 @@ test("CSP: a política de privacidade pode abrir dentro da app", async () => {
   assert.match(config, /"frame-src 'self' /);
   assert.match(config, /"frame-ancestors 'self'"/); // e só o próprio site a pode emoldurar
 });
+
+function armazemFalso() {
+  const m = new Map();
+  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), m };
+}
+const sessaoGoogle = { user: { identities: [{ provider: "google" }], app_metadata: { providers: ["google"] }, email: "a@b.pt" } };
+
+test("última vez: nada na primeira visita", async () => {
+  const { lerUltimoMetodo } = await import("../lib/login.js");
+  assert.equal(lerUltimoMetodo(armazemFalso()), null);
+});
+
+test("última vez: a Google só conta quando a sessão chega", async () => {
+  const L = await import("../lib/login.js");
+  const a = armazemFalso();
+  L.marcarMetodoPendente("google", a, 1000);
+  assert.equal(L.lerUltimoMetodo(a), null, "antes de voltar da Google não muda");
+  assert.equal(L.confirmarMetodoPendente(sessaoGoogle, a, 2000), "google");
+  assert.equal(L.lerUltimoMetodo(a), "google");
+});
+
+test("última vez: cancelar ou falhar não muda a etiqueta", async () => {
+  const L = await import("../lib/login.js");
+  const a = armazemFalso();
+  L.guardarUltimoMetodo("email", a);
+  L.marcarMetodoPendente("google", a, 1000);
+  assert.equal(L.confirmarMetodoPendente(null, a, 2000), null, "voltou sem sessão (cancelou)");
+  assert.equal(L.lerUltimoMetodo(a), "email");
+  L.marcarMetodoPendente("google", a, 1000);
+  assert.equal(L.confirmarMetodoPendente(sessaoGoogle, a, 1000 + 31 * 60 * 1000), null, "pendente velho");
+  assert.equal(L.lerUltimoMetodo(a), "email");
+  L.marcarMetodoPendente("google", a, 1000);
+  const soEmail = { user: { identities: [{ provider: "email" }], app_metadata: { providers: ["email"] } } };
+  assert.equal(L.confirmarMetodoPendente(soEmail, a, 2000), null, "a sessão não é da Google");
+  assert.equal(L.lerUltimoMetodo(a), "email");
+});
+
+test("última vez: guarda só o método, nunca o email ou o nome", async () => {
+  const L = await import("../lib/login.js");
+  const a = armazemFalso();
+  L.marcarMetodoPendente("google", a, 1);
+  L.confirmarMetodoPendente(sessaoGoogle, a, 2);
+  for (const v of a.m.values()) assert.doesNotMatch(v, /@|a@b/);
+  L.guardarUltimoMetodo("rui@mail.pt", a);
+  assert.equal(L.lerUltimoMetodo(a), "google", "valores estranhos são recusados");
+});

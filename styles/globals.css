@@ -468,7 +468,10 @@ html.dark body {
   position: relative;
   width: 100%;
   min-height: 50px;
-  padding: 10px 20px;
+  /* Espaço em cima e em baixo que cresce com a letra: a 17 pt dá 50 pt de
+     altura, como pedido; com letra grande deixa sempre lugar à metade de
+     dentro da etiqueta "Última vez", que assim nunca toca no texto. */
+  padding: calc(0.45em + 6px) 20px;
   border-radius: 25px;
   display: flex; align-items: center; justify-content: center; gap: 10px;
   font-size: 17px; font-weight: 600; line-height: 1.2; text-align: center;
@@ -622,3 +625,16 @@ body:has(.pj-cookies) .pj-login > .pj-login-fechar { top: calc(max(8px, env(safe
 .pj-login-folha-topo button:focus-visible { outline: 3px solid #8fd3b8; }
 .pj-login-folha-topo p { font-size: 16px; font-weight: 600; }
 .pj-login-folha iframe { flex: 1; width: 100%; border: 0; }
+
+/* Etiqueta "Última vez": cápsula pequena e escura (verde da marca, 6,4:1
+   com o branco), pousada no canto superior direito do botão, metade para
+   fora. Absoluta: não empurra os outros botões nem tapa o texto, que está
+   centrado e longe do canto. */
+.pj-login-etiqueta {
+  position: absolute; top: 0; right: 18px; transform: translateY(-50%);
+  padding: 3px 9px; border-radius: 999px;
+  background: #0b6b4f; color: #fff;
+  font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--pj-login-fundo, #101512);
+  pointer-events: none;
+}

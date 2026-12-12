@@ -488,3 +488,50 @@ de altura), o texto passa para duas ou três linhas e nada fica cortado.
 **Ficheiros:** `EcraAuth.jsx`, `lib/login.js`, `styles/globals.css`,
 `next.config.js`, `pages/privacidade.jsx`, `tests/login.test.mjs`.
 **Testes:** 663 passam. **Compilação:** igual ao ponto de partida.
+
+### 8 · A etiqueta "Última vez"
+
+- **Como estava:** não existia. Quem se esquecia de como tinha entrado
+  arriscava criar uma segunda conta vazia (não com o mesmo email, que o
+  Supabase liga, mas com outro, por exemplo o Gmail em vez do email do
+  trabalho).
+- **Como ficou:** depois de cada entrada **com sucesso** o dispositivo guarda
+  só o método (`"google"` ou `"email"`) em `poupeja_ultimo_metodo`
+  (`lib/login.js`: `guardarUltimoMetodo`, `lerUltimoMetodo`). Nunca o email
+  nem o nome. Esta chave fica fora da sincronização (`CHAVES_SYNC` em
+  `lib/sync.js`), por isso é só deste telemóvel. A Google sai da app para
+  entrar, por isso o toque marca um "pendente" (`marcarMetodoPendente`) e
+  só quando a sessão chega (`confirmarMetodoPendente`, chamado em
+  `pages/index.js` no arranque e no `SIGNED_IN`) passa a "última vez". Sem
+  sessão (cancelou, falhou) o pendente é deitado fora e a etiqueta não muda.
+  O mesmo vale para a ligação que chega por email.
+- **No ecrã:** cápsula "Última vez" (11 pt, peso 600, branco sobre o verde
+  escuro da marca `#0b6b4f`, 6,4:1), pousada no canto superior direito do
+  botão, metade para fora (`.pj-login-etiqueta`). É absoluta: não empurra os
+  outros botões. Os botões têm um espaço vertical que cresce com a letra
+  (`padding: calc(0.45em + 6px)`), por isso a etiqueta nunca toca no texto.
+  O botão tem `aria-label` "Continuar com a Google, usado da última vez".
+- **Porque é melhor:** semanas depois a pessoa vê logo por onde entrou, e não
+  cria uma conta vazia por engano.
+
+| Teste | Resultado |
+|---|---|
+| Primeira visita | Sem etiqueta |
+| Entrar com email, sair, abrir o ecrã | Etiqueta no email |
+| Entrar com a Google, sair, abrir o ecrã | A etiqueta mudou para a Google |
+| Leitor de ecrã | "Continuar com a Google, usado da última vez" (e o mesmo para o email) |
+| O que fica no telemóvel | `{"poupeja_ultimo_metodo":"google"}`, sem email |
+| Cancelar a Google | A etiqueta continua no método anterior |
+| Password errada | A etiqueta não mexe |
+| Letra normal e a 200 % | Não tapa o texto; os botões ficam exatamente no mesmo sítio com e sem etiqueta; metade fora (10 de 19 px; 16 de 32 px) |
+| Apagar os dados da app | A etiqueta desaparece |
+| Testes de unidade (`tests/login.test.mjs`) | Pendente só conta com sessão do mesmo método; pendente com mais de 30 min é ignorado; valores estranhos (um email) são recusados |
+
+**Ficheiros:** `EcraAuth.jsx`, `lib/login.js`, `pages/index.js`,
+`styles/globals.css`, `tests/login.test.mjs`. **Testes:** 667 passam.
+**Compilação:** igual ao ponto de partida.
+
+**Convidado, de novo, depois das 8 mudanças:** um convidado com uma lista de
+compras no telemóvel entra pelo ecrã novo (código por email); a lista sobe
+para a conta (2 envios para `dados_utilizador` com "Leite"), continua no
+telemóvel e ele deixa de ser convidado local.
