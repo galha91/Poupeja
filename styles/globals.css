@@ -463,6 +463,7 @@ html.dark body {
    Botões dos métodos: cápsula de 50 pt (raio = metade), texto de 17 pt
    peso 600, ícone e texto centrados em conjunto. min-height e não height:
    com a letra do sistema no máximo o botão cresce, nada fica cortado. */
+:root { --pj-login-email: #2a2a2d; } /* botão do email: o mais discreto */
 .pj-login-botao {
   position: relative;
   width: 100%;
@@ -484,3 +485,13 @@ html.dark body {
 @media (prefers-reduced-motion: reduce) {
   .pj-login-roda { animation: none; border-right-color: currentColor; opacity: .5; }
 }
+
+/* Passos do email (um campo de cada vez): começam logo abaixo da barra do
+   sistema e usam o fundo do tema. */
+.pj-login-passo {
+  min-height: 100dvh;
+  display: flex; flex-direction: column;
+  padding: max(12px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  background: var(--pj-surface);
+}
+.pj-login-passo form { width: 100%; max-width: 420px; margin: 0 auto; }

@@ -257,3 +257,40 @@ Contagem tirada do Supabase (`auth.users` + `auth.identities`) a 12/12/2026:
 **Ficheiros:** `EcraAuth.jsx`, `ModalCriarConta.jsx`, `pages/index.js`,
 `styles/globals.css`. **Testes:** 661 passam. **Compilação:** igual ao ponto
 de partida.
+
+### 3 · O email passa a ser um botão
+
+- **Como estava:** dois campos (email e password) e "Esqueceu a
+  palavra-passe?" ocupavam o ecrã inteiro, para os 36 % que usam email.
+- **Como ficou:** o primeiro ecrã não tem campos: "Continuar com a Google"
+  e "Continuar com email" (fundo `#2a2a2d`, texto branco, sem ícone, o mais
+  discreto; token `--pj-login-email` em `styles/globals.css`). O email abre
+  o passo seguinte (`.pj-login-passo`): **um** campo (`type="email"`,
+  `inputMode="email"`, `autoComplete="email"`, foco já lá) e "Continuar".
+  Depois, o código (`autoComplete="one-time-code"`, teclado numérico; colar
+  ou a sugestão do teclado entram sozinhos) ou, para quem prefere,
+  "Entrar com password" (campo `current-password` e o email escondido como
+  `username`, para o gestor de passwords). "Esqueci-me da password" vive no
+  passo da password. Não há "Lembrar-me": o Supabase guarda a sessão.
+  Há sempre "Voltar" ou "Usar outro email" (44 pt).
+- **Erros:** por baixo do campo, com `role="alert"`, `aria-invalid` e
+  `aria-describedby` ("Esse email não parece completo. Falta alguma coisa
+  depois do @?"). Nada de caixas de alerta.
+- **Teclado:** os passos começam logo abaixo da barra do sistema, sem
+  título, e quando o teclado abre o botão desliza para a vista
+  (`mostrarBotaoAcimaDoTeclado`).
+- **Porque é melhor:** a primeira coisa que a pessoa vê é uma escolha de
+  um toque, não um formulário.
+
+| Caso | Resultado |
+|---|---|
+| Primeiro ecrã | 0 campos, 2 botões |
+| Passo do email | 1 campo, teclado de email, preenchimento automático, foco no campo |
+| Voltar | Regressa aos botões |
+| Gestor de passwords | Vê o email (`username`) e a password (`current-password`) |
+| Código | Teclado numérico, `one-time-code`, aceita colar |
+| 320 × 568 com teclado (fica 320 × 308 visível) | "Continuar" acaba a 273 de 308: à vista |
+| 375 × 667 com teclado | "Continuar" acaba a 261 de 407 |
+
+**Ficheiros:** `EcraAuth.jsx`, `styles/globals.css`. **Testes:** 661 passam.
+**Compilação:** igual ao ponto de partida.

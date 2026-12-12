@@ -341,6 +341,15 @@ export function DefinirNovaPass({ onConcluido }) {
   );
 }
 
+/* Quando o teclado abre, o browser encolhe a área visível: o botão do
+   passo tem de continuar à vista sem a pessoa ter de o procurar. */
+function mostrarBotaoAcimaDoTeclado(e) {
+  if (e.target?.tagName !== "INPUT") return;
+  const botao = e.currentTarget.querySelector('button[type="submit"]');
+  if (!botao) return;
+  setTimeout(() => botao.scrollIntoView({ block: "nearest" }), 300); // depois do teclado abrir
+}
+
 /* ── Export principal: um caminho só, sem "Entrar" contra "Criar conta" ── */
 export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
   const [passo, setPasso] = useState(ecraInicial === "email" ? "email" : "inicio");
@@ -378,9 +387,25 @@ export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
           aOcupar={ocupado === "google"} onClick={google}
           estilo={{ background: "#fff", color: "#1f1f1f", border: "1px solid #dadce0" }}
         />
+        {/* O email é o mais discreto dos métodos de propósito: abre o passo
+            seguinte, com um campo só. */}
+        <BotaoMetodo
+          texto="Continuar com email" desativado={!!ocupado}
+          onClick={() => setPasso("email")}
+          estilo={{ background: "var(--pj-login-email)", color: "#fff" }}
+        />
         {erroMetodo && <p role="alert" className="text-[13px] font-semibold text-center" style={{ color: "var(--pj-danger)" }}>{erroMetodo}</p>}
-        <PassoEmail email={email} setEmail={setEmail} onCodigoEnviado={() => setPasso("codigo")} onPassword={() => setPasso("password")} onVoltar={onCancelar} desativado={!!ocupado} />
       </div>
+    );
+  }
+
+  if (passo !== "inicio") {
+    /* Passos do email: sem título, a começar logo no topo, para o botão
+       caber acima do teclado mesmo num ecrã de 320 × 568. */
+    return (
+      <main className="pj-login-passo" onFocus={mostrarBotaoAcimaDoTeclado}>
+        {conteudo}
+      </main>
     );
   }
 
