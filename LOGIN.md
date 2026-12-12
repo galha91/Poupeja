@@ -1,10 +1,204 @@
 # Ecrã de entrar do PoupeJá: redesenho
 
-Documento de trabalho do redesenho do ecrã de entrar. Atualizado no fim de
-cada mudança. Estado atual: **as mudanças estão a ser feitas, por ordem**.
+Feito a 12/12/2026, no ramo `claude/sharp-feynman-fj3gz9`. Primeiro vem o
+relatório final; por baixo fica o registo de trabalho (Fase 0 e cada uma das
+8 mudanças, com ficheiros e testes).
 
 ---
 
+# Relatório final
+
+## 1. Nota do ecrã de entrar: 26 → 81 (em 100)
+
+No "depois" só conta o que ficou provado nos testes desta sessão.
+
+| # | Critério | Antes | Depois | Porquê |
+|---|---|---|---|---|
+| 1 | Um caminho só | 2 | **9** | Antes: "Entrar" e "Criar conta" eram sítios diferentes. Agora um botão leva ao mesmo sítio, com conta ou sem ela, e a resposta é igual nos dois casos (testado). Falta 1 ponto porque a password continua a existir como alternativa dentro do email |
+| 2 | Apple e Google à vista e a funcionar | 2 | **6** | A Google é o primeiro botão, com estado de carregamento, cancelar e sem rede testados (com o Supabase simulado). A Apple não está, por decisão tua. A entrada real na Google não pôde ser feita daqui |
+| 3 | Email como botão, sem atrito | 2 | **8** | Um botão, um campo, teclado e preenchimento certos, código que entra sozinho (testado). Faltam 2 pontos: o código só chega no email depois de mudares o modelo do email, e quem usa password tem mais um toque |
+| 4 | Zero texto que não serve | 5 | **10** | O ecrã diz só "PoupeJá · Continuar com a Google · Continuar com email · Política de privacidade" (testado) |
+| 5 | Fundo com identidade e legível | 2 | **5** | Legível e medido (18,5:1), com a estrutura da fotografia provada com uma imagem de teste. Sem fotografia tua ainda não tem identidade |
+| 6 | Botões ao alcance do polegar | 3 | **10** | Marca a 58 % e botões a 68 % em 7 tamanhos de ecrã, sem scroll, e a letra a 200 % não corta nada (medido) |
+| 7 | Ligações legais | 1 | **6** | A privacidade aparece, abre dentro da app e o leitor de ecrã lê-a como ligação (testado). Os termos não existem |
+| 8 | Etiqueta "Última vez" | 0 | **10** | Todos os casos testados: primeira visita, troca de método, cancelar, falhar, apagar os dados, leitor de ecrã |
+| 9 | Acessibilidade | 4 | **9** | Contraste medido (o mais baixo é 6,4:1), toque de 44 pt, nomes para o leitor de ecrã, ordem de foco, letra grande e "reduzir movimento" testados. Falta 1 ponto porque não testei com VoiceOver ou TalkBack a sério |
+| 10 | Estados de carregamento e erro | 5 | **8** | A trabalhar, erros por baixo do campo, sem rede e cancelar testados. Faltam 2 pontos: os erros reais do Supabase (limite de emails, código expirado) só foram simulados |
+| | **Total** | **26** | **81** | |
+
+## 2. As 8 mudanças
+
+| # | Mudança | Como estava | Como ficou | Estado | Ficheiros |
+|---|---|---|---|---|---|
+| 1 | Tirar "Entrar" / "Criar conta" | Dois sítios: ecrã de entrar com password e folha de criar conta com outro formulário | Um caminho: email → código (conta nova ou antiga, a mesma resposta); a password é uma alternativa | Feito | `EcraAuth.jsx`, `ModalCriarConta.jsx`, `EcraInicio.jsx`, `SecaoDefinicoes.jsx`, `pages/index.js`, `lib/login.js` |
+| 2 | Apple e Google primeiro | A Google só na folha de criar conta | "Continuar com a Google" é o primeiro botão, a toda a largura | Feito (Google) · Apple: não se aplica por agora | `EcraAuth.jsx`, `ModalCriarConta.jsx`, `styles/globals.css` |
+| 3 | Email como botão | 2 campos e "Esqueceu…" logo à entrada | Botão discreto, depois um campo de cada vez | Feito · o código no email está à espera de ti | `EcraAuth.jsx`, `styles/globals.css` |
+| 4 | Tirar texto e caixa | "Bem-vindo de volta / Entrar na conta / Usa as credenciais…" | Símbolo + "PoupeJá", e o X para o convidado | Feito | `EcraAuth.jsx`, `styles/globals.css` |
+| 5 | Uma imagem a sério | Creme liso do tema | Escuro da marca, estrutura da fotografia pronta e testada | À espera de ti (a fotografia) | `EcraAuth.jsx`, `lib/login.js`, `styles/globals.css` |
+| 6 | Botões em baixo | Formulário na metade de cima | Marca a 58 %, botões a 68 %, privacidade em baixo | Feito | `EcraAuth.jsx`, `styles/globals.css` |
+| 7 | Privacidade e termos | Nenhuma ligação | Privacidade numa folha dentro da app; termos desligados | Feito (privacidade) · À espera de ti (termos) | `EcraAuth.jsx`, `lib/login.js`, `next.config.js`, `pages/privacidade.jsx` |
+| 8 | Etiqueta "Última vez" | Não existia | No botão do último método, só neste telemóvel | Feito | `EcraAuth.jsx`, `lib/login.js`, `pages/index.js`, `styles/globals.css` |
+
+Testes novos: `tests/login.test.mjs` (12 testes). Testes do projeto: 667, todos passam.
+
+## 3. Antes e depois
+
+**Inventário do ecrã de entrar**
+
+| Antes (11 elementos) | Depois (6 elementos, 7 com a etiqueta) |
+|---|---|
+| ← Voltar | X (fechar, continuar como convidado) |
+| "BEM-VINDO DE VOLTA" | Símbolo da app |
+| "Entrar na conta" | "PoupeJá" |
+| "Usa as credenciais que criaste." | Continuar com a Google |
+| Rótulo EMAIL + campo | Continuar com email |
+| Rótulo PASSWORD + campo + olho | ("Última vez", no método usado) |
+| Entrar → | Política de privacidade |
+| Esqueceu a palavra-passe? | |
+
+**Toques e campos para entrar** (a contar do Início, em modo convidado)
+
+| Método | Antes | Depois |
+|---|---|---|
+| Google, conta que já existe | Não havia Google em "Entrar". Só por "Criar conta" → Google → escolher conta: **3 toques**, e era preciso adivinhar | Entrar → Google → escolher conta: **3 toques, 0 campos**, pela porta certa |
+| Email, conta nova | Criar conta → "ou por email" → **2 campos** (email, password) → Criar → abrir o email e tocar na ligação: **4 toques e sair da app** | Entrar → Continuar com email → **1 campo** → Continuar → **código** (sugerido pelo teclado, entra sozinho): **3 toques + 2 campos, sem password** |
+| Email, conta com password | Entrar → **2 campos** → Entrar: **2 toques** | Pelo código, como acima (**3 toques**), ou Entrar → email → campo → "Entrar com password" → password → Entrar: **4 toques + 2 campos** (mais 1 toque, para 30 pessoas ativas) |
+
+**Capturas (393 × 852)** em `docs/login/`: `antes-entrar.webp`,
+`depois-entrar.webp`, `depois-ultima-vez.webp`, `depois-email.webp`,
+`depois-codigo.webp`.
+
+## 4. O que só tu podes fazer (por ordem de urgência)
+
+1. **Pôr o código no email do Supabase (5 min, o mais urgente).** Supabase →
+   projeto Poupejá → **Authentication → Emails → Templates**. Em **Magic
+   Link** e em **Confirm signup**, junta ao texto, por exemplo:
+   `O teu código: {{ .Token }}` (mantém a ligação `{{ .ConfirmationURL }}`).
+   Em **Authentication → Providers → Email**, deixa o **Email OTP Length**
+   em **6** (o ecrã entra sozinho aos 6 algarismos). Sem isto, o email só
+   traz a ligação: entra na mesma, mas abre no browser, e o campo do código
+   não serve de nada.
+2. **Confirmar o envio de emails (10–20 min).** **Authentication → Emails
+   → SMTP Settings**. Se não houver SMTP próprio, o Supabase só manda **2
+   emails por hora** para todo o site, e com o código toda a gente que
+   entra por email recebe um. O projeto já usa o Resend: cria lá uma chave
+   SMTP e preenche (host `smtp.resend.com`, porta 465, utilizador `resend`,
+   remetente do teu domínio). Vê também **Authentication → Rate Limits**.
+3. **Ver o ecrã de consentimento da Google (10 min).** Google Cloud Console
+   → **APIs e serviços → Ecrã de consentimento OAuth**: confirma que está
+   **Em produção** (não "Em teste"), com o nome "PoupeJá", o logótipo e o
+   link da política (`https://poupejá.com/privacidade`). As credenciais já
+   existem e funcionam (136 contas): não é preciso criar nada.
+4. **Escrever e publicar os termos de serviço (1–2 h, com apoio jurídico se
+   possível).** Cria a página `/termos` e muda uma linha em
+   `lib/login.js` → `LEGAL.termos`. A ligação aparece sozinha.
+5. **Corrigir um parágrafo da política (10 min).** Em "Tenho de criar
+   conta?" ainda diz "conta anónima" e "na app de telemóvel é preciso
+   conta". Hoje o convidado fica só no telemóvel e a app Android também
+   abre em modo convidado.
+6. **A fotografia (30 min a escolher).** As 3 direções, as licenças e o
+   tamanho estão na mudança 5, mais abaixo. Manda-me o ficheiro: eu otimizo e
+   ligo. Nos computadores o corte `cover` tira muito da fotografia: se
+   puderes, arranja também uma versão horizontal.
+7. **"Iniciar sessão com a Apple": só quando houver app iOS (≈ 1 h + 99
+   $/ano).** developer.apple.com → **Certificates, Identifiers & Profiles**:
+   (a) no App ID `com.poupeja.app` liga **Sign in with Apple**; (b) cria um
+   **Services ID** com o domínio `poupejá.com` e o retorno
+   `https://qpwzqlswobjryrnqpvsk.supabase.co/auth/v1/callback`; (c) cria uma
+   **Key** com Sign in with Apple e descarrega o `.p8`. No Supabase →
+   **Authentication → Providers → Apple**: Services ID, Team ID, Key ID e o
+   segredo (renova-o de 6 em 6 meses). No Xcode: **Signing & Capabilities →
+   + Sign in with Apple**. Depois eu ponho o botão com o símbolo oficial.
+   Com a Google na app iOS, a Apple obriga a isto (regra 4.8).
+
+## 5. Testes de 1 minuto no telemóvel
+
+Faz isto depois de publicar (e depois dos passos 1 e 2 de cima).
+
+1. **Um caminho só:** no Início, como convidado, toca em "Entrar" →
+   "Continuar com email" → escreve um email que **não** tem conta →
+   "Continuar". *Certo:* "Enviámos um email para…", igual a um email com
+   conta. Escreve o código: entras numa conta nova.
+2. **Google:** Entrar → "Continuar com a Google". *Certo:* o botão diz "A
+   abrir a Google…", o do email fica cinzento, e voltas à app com sessão.
+   **Cancela** na Google (seta para trás ou fecha): *certo:* a app volta
+   normal, sem mensagem vermelha.
+3. **Email com o teclado aberto:** num telemóvel pequeno, "Continuar com
+   email". *Certo:* o teclado de email abre sozinho e o botão "Continuar"
+   vê-se por cima dele. No código, o teclado sugere o código do email: um
+   toque e entras. "Entrar com password": o gestor de passwords oferece-se
+   para preencher.
+4. **Sem texto a mais:** abre o ecrã. *Certo:* só se lê "PoupeJá", os dois
+   botões e "Política de privacidade".
+5. **Fundo:** *certo:* escuro, sem gradiente, e a barra do sistema também
+   escura. Ao fechar (X), a barra volta ao verde.
+6. **Só com o polegar:** segura o telemóvel com uma mão e entra só com o
+   polegar dessa mão. *Certo:* chegas aos dois botões sem mudar de mão.
+7. **Privacidade:** toca em "Política de privacidade". *Certo:* abre por
+   cima, dentro da app; o X fecha e o ecrã de entrar continua igual.
+8. **Última vez:** entra com a Google → Perfil → "Sair da conta" → Início
+   → "Entrar". *Certo:* "Última vez" no botão da Google. Entra por email,
+   sai, volta: a etiqueta passou para o email. Apaga os dados da app (ou
+   usa uma janela anónima): a etiqueta desaparece.
+9. **Convidado:** como convidado, acrescenta um artigo à lista de compras e
+   entra. *Certo:* o artigo continua lá depois de entrar. Abre a app noutro
+   telemóvel com a mesma conta: o artigo também lá está.
+
+## 6. O que não consegui verificar, e o risco que isso deixa
+
+- **O Supabase real.** A rede desta sessão não chega ao Supabase: os
+  fluxos foram testados num browser a sério, mas com as respostas do
+  Supabase simuladas. *Risco:* se o modelo do email não tiver
+  `{{ .Token }}`, o campo do código não serve (a ligação funciona na mesma).
+  Se não houver SMTP próprio, a partir do 3.º email numa hora aparece
+  "Foram pedidos muitos emails seguidos".
+- **A configuração do Supabase** (fornecedores, SMTP, modelos): não a
+  consegui ler daqui. O que escrevi sobre a Apple e o anónimo vem dos dados
+  (0 contas) e do código.
+- **Contas Google + email com o mesmo endereço.** O Supabase liga-as à mesma
+  conta. Os dados mostram isso (2 contas com os dois métodos, 0 emails
+  repetidos), mas não fiz uma entrada real com os dois.
+- **Telemóveis reais:** áreas seguras do iPhone (`env(safe-area-inset-*)`
+  não se consegue simular no Chromium), teclado do Android dentro do TWA,
+  VoiceOver e TalkBack a sério, gestores de passwords a sério, e a página a
+  voltar da memória do browser ao carregar no "atrás" depois da Google.
+- **O CSP em produção:** nos testes de browser a CSP estava desligada, porque
+  o modo de desenvolvimento não arranca com ela. O `frame-src 'self'` só foi
+  verificado no texto da configuração. *Risco baixo:* se falhar, a folha
+  da privacidade fica em branco, mas a ligação continua a funcionar no
+  computador com Ctrl+clique.
+- **A ligação do email aberta noutra app ou noutro browser:** os dados do
+  convidado ficam no browser onde estavam e só sobem quando ele entrar lá.
+  O código evita isto, e por isso o passo 1 de cima é urgente.
+- **A compilação completa:** 1 de 540 páginas (`/supermercado-mais-barato`)
+  falha nesta sessão por falta de rede, como já falhava antes de mexer. Na
+  Vercel há rede.
+- **Publicação:** juntar este ramo é **um** deploy de produção (regra 5 do
+  CLAUDE.md: apaga a cache ISR uma vez). Não mexi em nada pesado por pedido:
+  o ecrã não lê nenhuma tabela.
+
+## 7. Próximos passos que mais valem a pena
+
+1. **Voltar ao ecrã onde a pessoa estava.** Hoje, quem entra com a Google ou
+   pela ligação do email volta sempre ao Início, porque o `redirectTo` é a
+   origem do site. Quem tocou em "Entrar" a meio de uma lista de compras
+   perde o sítio. Guardar o separador antes de sair e voltar a ele custa
+   pouco e é o maior ganho que falta neste fluxo.
+2. **O primeiro ecrã depois de entrar.** Hoje a app volta em silêncio. Uma
+   confirmação curta ("Entraste. A tua lista e os teus 12,40 € de poupança
+   estão guardados") fecha o ciclo e mostra que os dados do convidado não se
+   perderam. Junta a isto a correção do nome: as contas por código ficam
+   com o nome tirado do email ("rui.silva"); pede o primeiro nome uma vez,
+   nesse ecrã, com um campo só.
+3. **Medir onde as pessoas desistem.** Os eventos já existem
+   (`google_attempt`, `email_codigo_pedido`, `email_codigo`, `email`).
+   Um quadro no `/admin` com o funil por método (tentou → entrou) mostra se
+   o código por email está a funcionar ou se as pessoas ficam à espera de um
+   email que não chega.
+
+---
+
+# Registo de trabalho
 ## Fase 0 · Conhecer o login
 
 ### As três linhas (preenchidas a partir do código, a confirmar)
