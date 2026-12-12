@@ -305,10 +305,11 @@ export default function SecaoDefinicoes({ user, onLogout, onVoltar, onCriarConta
         </div>
       </div>
 
-      {/* Convidado → convite a criar conta */}
+      {/* Convidado → uma entrada só: o ecrã de entrar serve quem tem conta e
+          quem não tem (se a conta existe, entra nela; se não, cria-a). */}
       {user?.convidado && (
         <button
-          onClick={onCriarConta}
+          onClick={onEntrar || onCriarConta}
           className="pj-tap press mx-4 mb-8 w-[calc(100%-2rem)] text-left rounded-2xl px-4 py-3.5 flex items-center gap-3"
           style={{ background: "var(--pj-brand-wash)", border: "1.5px dashed var(--pj-brand-soft)" }}
         >
@@ -316,20 +317,10 @@ export default function SecaoDefinicoes({ user, onLogout, onVoltar, onCriarConta
             <Heart size={16} className="text-white" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[13.5px] font-semibold" style={{ color: "var(--pj-text)" }}>Cria a tua conta grátis</p>
-            <p className="text-[12px] mt-0.5" style={{ color: "var(--pj-text-muted)" }}>Guarda o teu progresso e desbloqueia avisos, sincronização e email semanal</p>
+            <p className="text-[13.5px] font-semibold" style={{ color: "var(--pj-text)" }}>Guarda o teu progresso numa conta</p>
+            <p className="text-[12px] mt-0.5" style={{ color: "var(--pj-text-muted)" }}>Com a Google ou com email. Se já tens conta, entras nela.</p>
           </div>
           <ChevronRight size={16} style={{ color: "var(--pj-brand-ink)" }} />
-        </button>
-      )}
-      {/* Quem já tem conta (ou saiu sem querer) tem de conseguir voltar a entrar daqui. */}
-      {user?.convidado && onEntrar && (
-        <button
-          onClick={onEntrar}
-          className="pj-tap press mx-4 -mt-5 mb-8 w-[calc(100%-2rem)] py-3 rounded-2xl font-semibold text-[14px]"
-          style={{ border: "1.5px solid var(--pj-brand)", color: "var(--pj-brand-ink)" }}
-        >
-          Já tenho conta — entrar
         </button>
       )}
 

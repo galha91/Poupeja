@@ -219,6 +219,14 @@ Contagem tirada do Supabase (`auth.users` + `auth.identities`) a 12/12/2026:
 `pages/index.js`, `lib/login.js`, `tests/login.test.mjs`.
 **Testes:** 661 passam. **Compilação:** igual ao ponto de partida.
 
+**Completado no fim (commit à parte):** nas Definições o convidado ainda
+tinha duas portas ("Cria a tua conta grátis" e "Já tenho conta — entrar").
+Ficou uma só, "Guarda o teu progresso numa conta · Com a Google ou com
+email. Se já tens conta, entras nela.", que abre o ecrã novo
+(`SecaoDefinicoes.jsx`). Testado: Definições → ecrã de entrar; folha de
+criar conta → "Continuar com email" → passo do email → "Voltar" devolve a
+app.
+
 ### 2 · Apple e Google em primeiro lugar
 
 - **Como estava:** o Google não aparecia no ecrã de entrar: só na folha de
