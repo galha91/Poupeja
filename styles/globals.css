@@ -496,17 +496,33 @@ html.dark body {
 }
 .pj-login-passo form { width: 100%; max-width: 420px; margin: 0 auto; }
 
-/* Primeiro ecrã de entrar: marca (símbolo + nome) e os botões dos métodos */
+/* Primeiro ecrã de entrar, composto para o polegar (referência 393 × 852):
+   o que é para ver fica em cima (fotografia, marca a ~58 %), o que é para
+   tocar fica em baixo (botões a partir de ~68 %, ligações legais a ~92 %).
+   Altura fixa (100dvh) para os espaçadores poderem encolher: num ecrã mais
+   baixo encolhe o espaço da fotografia, nunca os botões (flex-shrink: 0).
+   Se a letra do sistema for enorme e nem assim couber, o ecrã passa a
+   deslizar (overflow-y): nada fica cortado. */
 .pj-login {
-  position: relative;
-  min-height: 100dvh;
-  display: flex; flex-direction: column; justify-content: center;
-  padding: max(16px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
-  background: var(--pj-surface);
+  /* fixo e por baixo da faixa dos cookies (z 60): a faixa continua à vista
+     e a usar-se, e não empurra o ecrã para fora da área visível */
+  position: fixed; inset: 0; z-index: 50;
+  height: 100dvh;
+  overflow-y: auto;
+  display: flex; flex-direction: column;
+  padding: max(16px, env(safe-area-inset-top)) 24px calc(max(12px, env(safe-area-inset-bottom)) + 12px);
 }
+.pj-login > * { flex-shrink: 0; }
+.pj-login-esp-topo  { flex: 0 1 auto !important; height: calc(58dvh - 20px - max(16px, env(safe-area-inset-top))); min-height: 56px; }
+.pj-login-esp-marca { flex: 0 1 auto !important; height: calc(10dvh - 20px); min-height: 24px; }
+.pj-login-esp-fundo { flex: 1 1 0 !important; min-height: 8px; }
 .pj-login-marca {
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  margin-bottom: 40px;
+  min-height: 40px;
+}
+.pj-login-metodos {
+  width: 100%; max-width: 440px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 12px;
 }
 .pj-login-marca img { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
 .pj-login-marca h1 {
@@ -576,3 +592,5 @@ html.dark body {
 }
 .pj-login > :not(.pj-login-imagem) { position: relative; z-index: 1; }
 .pj-login > .pj-login-fechar { position: absolute; z-index: 2; }
+/* Com a faixa dos cookies aberta no topo, o X desce para não ficar tapado */
+body:has(.pj-cookies) .pj-login > .pj-login-fechar { top: calc(max(8px, env(safe-area-inset-top)) + 52px); }

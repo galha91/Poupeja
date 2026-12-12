@@ -401,3 +401,45 @@ de baixo a partir dos tons escuros da própria fotografia.
 
 **Ficheiros:** `EcraAuth.jsx`, `lib/login.js`, `styles/globals.css`.
 **Testes:** 661 passam. **Compilação:** igual ao ponto de partida.
+
+### 6 · Puxar os botões para baixo
+
+- **Como estava:** cabeçalho, campos e botão "Entrar" na metade de cima; o
+  "Voltar" no canto superior esquerdo, o mais difícil de alcançar com o
+  polegar.
+- **Como ficou:** o que é para ver em cima (espaço da fotografia e marca a
+  58 %), o que é para tocar em baixo (botões a partir de 68 %). Espaçadores
+  que encolhem (`.pj-login-esp-topo`, `-marca`, `-fundo` em
+  `styles/globals.css`): num ecrã mais baixo encolhe o espaço da
+  fotografia, os botões nunca (`flex-shrink: 0`). Dentro da área segura
+  (`env(safe-area-inset-*)`). Sem scroll. Ecrã em `position: fixed` por
+  baixo da faixa dos cookies, para ela não o empurrar para fora da vista
+  (o X desce quando a faixa está aberta). Nos ecrãs largos (tablet,
+  computador) os botões ficam com 440 px no máximo, centrados. A app é só
+  vertical (`manifest.json` → `orientation: portrait`): não há paisagem a
+  testar.
+- **Com 2 botões em vez de 3:** a posição de cada elemento é a que pediste
+  (marca a 58 %, botões a 68 %). Sem a Apple, o bloco de botões é 62 pt mais
+  curto e sobra esse espaço por baixo. Quando a Apple entrar, o espaço fica
+  preenchido sem mexer em nada.
+- **Porque é melhor:** num telemóvel grande segura-se e entra-se com uma
+  mão só.
+
+**Medidas no browser (posição do centro da marca e do topo do 1.º botão):**
+
+| Ecrã | Marca | Botões | Último botão → fundo do ecrã | Sem scroll |
+|---|---|---|---|---|
+| 393 × 852 (referência) | 58 % | 68 % | 161 px | sim |
+| 320 × 568 (o mais pequeno, iPhone SE 1.ª) | 58 % | 68 % | 70 px | sim |
+| 375 × 667 (iPhone SE 2/3) | 58 % | 68 % | 101 px | sim |
+| 360 × 780 (Android médio) | 58 % | 68 % | 138 px | sim |
+| 440 × 956 (o maior, iPhone 16 Pro Max) | 58 % | 68 % | 194 px | sim |
+| 820 × 1180 (tablet) | 58 % | 68 % | 266 px | sim |
+| 1440 × 900 (computador) | 58 % | 68 % | 176 px | sim |
+
+Em todos: botões de 50 px, 12 px entre eles e margens de 24 px.
+**Letra a 200 %** (393 × 852 e 320 × 568): os botões crescem (104 e 144 px
+de altura), o texto passa para duas ou três linhas e nada fica cortado.
+
+**Ficheiros:** `EcraAuth.jsx`, `styles/globals.css`. **Testes:** 661 passam.
+**Compilação:** igual ao ponto de partida.

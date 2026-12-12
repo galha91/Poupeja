@@ -412,7 +412,7 @@ export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
     conteudo = <PassoEmail email={email} setEmail={setEmail} onCodigoEnviado={() => setPasso("codigo")} onPassword={() => setPasso("password")} onVoltar={() => (ecraInicial === "email" ? onCancelar?.() : setPasso("inicio"))} />;
   } else {
     conteudo = (
-      <div className="flex flex-col gap-3">
+      <div className="pj-login-metodos">
         <BotaoMetodo
           icone={<IconGoogle size={20} />} texto="Continuar com a Google" textoOcupado="A abrir a Google…"
           aOcupar={ocupado === "google"} onClick={google}
@@ -452,11 +452,14 @@ export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
       )}
       {/* Marca: o símbolo da app (o mesmo do ícone instalado) e o nome. Sem
           título, sem frase de boas-vindas. */}
+      <div className="pj-login-esp-topo" aria-hidden="true" />
       <div className="pj-login-marca">
         <img src="/icon.svg" alt="" width={40} height={40} />
         <h1>PoupeJá</h1>
       </div>
+      <div className="pj-login-esp-marca" aria-hidden="true" />
       {conteudo}
+      <div className="pj-login-esp-fundo" aria-hidden="true" />
     </main>
   );
 }
