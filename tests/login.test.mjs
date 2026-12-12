@@ -37,3 +37,19 @@ test("erros: português e sem dizer se o email tem conta", () => {
   // Nunca a mensagem crua em inglês
   assert.doesNotMatch(traduzErro({ message: "Something odd" }), /[Ss]omething/);
 });
+
+test("ligações legais: só aparecem páginas que existem", async () => {
+  const { LEGAL } = await import("../lib/login.js");
+  const { existsSync } = await import("node:fs");
+  for (const p of Object.values(LEGAL).filter(Boolean)) {
+    const ficheiro = `pages${p.href}`;
+    assert.ok(existsSync(`${ficheiro}.jsx`) || existsSync(`${ficheiro}.js`), `falta a página ${p.href}`);
+  }
+});
+
+test("CSP: a política de privacidade pode abrir dentro da app", async () => {
+  const { readFileSync } = await import("node:fs");
+  const config = readFileSync("next.config.js", "utf8");
+  assert.match(config, /"frame-src 'self' /);
+  assert.match(config, /"frame-ancestors 'self'"/); // e só o próprio site a pode emoldurar
+});

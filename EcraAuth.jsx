@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { ArrowLeft, Eye, EyeOff, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { evento } from "./lib/analytics";
-import { normalizarEmail, emailValido, limparCodigo, nomeDoEmail, traduzErro, IMAGEM_LOGIN } from "./lib/login";
+import { normalizarEmail, emailValido, limparCodigo, nomeDoEmail, traduzErro, IMAGEM_LOGIN, LEGAL } from "./lib/login";
 
 const origem = () => (typeof window !== "undefined" ? window.location.origin : undefined);
 const refConvite = () => { try { return localStorage.getItem("poupeja_ref") || undefined; } catch { return undefined; } };
@@ -379,12 +379,53 @@ function useCorDaBarra(cor) {
   }, [cor]);
 }
 
+/* Página legal numa folha dentro da app (não atira a pessoa para fora e não
+   perde o ecrã de entrar). A ligação continua a ser uma ligação a sério:
+   o leitor de ecrã lê-a como tal e abrir num separador novo funciona. */
+function FolhaLegal({ pagina, onFechar }) {
+  const fechar = useRef(null);
+  useEffect(() => {
+    fechar.current?.focus();
+    const tecla = e => { if (e.key === "Escape") onFechar(); };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [onFechar]);
+  return (
+    <div className="pj-login-folha" role="dialog" aria-modal="true" aria-label={pagina.texto}>
+      <div className="pj-login-folha-topo">
+        <button ref={fechar} type="button" onClick={onFechar} className="pj-tap" aria-label={`Fechar: ${pagina.texto}`}>
+          <X size={22} aria-hidden="true" />
+        </button>
+        <p>{pagina.texto}</p>
+      </div>
+      <iframe src={pagina.href} title={pagina.texto} />
+    </div>
+  );
+}
+
+function LigacoesLegais({ onAbrir }) {
+  const paginas = [LEGAL.privacidade, LEGAL.termos].filter(Boolean);
+  if (!paginas.length) return null;
+  return (
+    <nav className="pj-login-legal" aria-label="Informação legal">
+      {paginas.map(p => (
+        <a key={p.href} href={p.href}
+          onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onAbrir(p); }}>
+          {p.texto}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 /* ── Export principal: um caminho só, sem "Entrar" contra "Criar conta" ── */
 export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
   const [passo, setPasso] = useState(ecraInicial === "email" ? "email" : "inicio");
   const [email, setEmail] = useState("");
   const [ocupado, setOcupado] = useState(null); // "google" enquanto a Google abre
   const [erroMetodo, setErroMetodo] = useState("");
+  const [legal, setLegal] = useState(null); // página legal aberta na folha
+  const fecharLegal = useCallback(() => setLegal(null), []);
   useRepoeAoVoltar(useCallback(() => setOcupado(null), []));
   const fundo = IMAGEM_LOGIN?.fundo || "#101512";
   useCorDaBarra(fundo);
@@ -441,6 +482,7 @@ export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
   }
 
   return (
+    <>
     <main className="pj-login" style={IMAGEM_LOGIN?.fundo ? { "--pj-login-fundo": IMAGEM_LOGIN.fundo } : undefined}>
       <ImagemLogin imagem={IMAGEM_LOGIN} />
       {/* O convidado tem de poder sair: a app abre em modo convidado e este
@@ -460,7 +502,11 @@ export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
       <div className="pj-login-esp-marca" aria-hidden="true" />
       {conteudo}
       <div className="pj-login-esp-fundo" aria-hidden="true" />
+      <LigacoesLegais onAbrir={setLegal} />
     </main>
+    {/* Fora do <main> (que tem z-index 50) para ficar acima da faixa dos cookies */}
+    {legal && <FolhaLegal pagina={legal} onFechar={fecharLegal} />}
+    </>
   );
 }
 

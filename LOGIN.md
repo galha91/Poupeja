@@ -443,3 +443,48 @@ de altura), o texto passa para duas ou três linhas e nada fica cortado.
 
 **Ficheiros:** `EcraAuth.jsx`, `styles/globals.css`. **Testes:** 661 passam.
 **Compilação:** igual ao ponto de partida.
+
+### 7 · Privacidade e termos em baixo
+
+- **Como estava:** nenhuma ligação legal no ecrã de entrar. A política só
+  aparecia no `Registo`, que ninguém via, e abria noutro separador
+  (`target="_blank"`).
+- **Como ficou:** "Política de privacidade" por baixo dos botões, centrada,
+  13 pt, `#9a9aa0`, com 44 pt de área de toque (`LigacoesLegais` em
+  `EcraAuth.jsx`, `.pj-login-legal` em `styles/globals.css`). É um `<a>` a
+  sério dentro de `<nav aria-label="Informação legal">`: o leitor de ecrã lê
+  "ligação". Abre numa **folha dentro da app** (`FolhaLegal`: a página real
+  `/privacidade` num `iframe`), com o foco no botão de fechar, e fecha-se
+  com o X ou com Escape. O ecrã de entrar continua por baixo, sem perder
+  nada. Para isso:
+  - `next.config.js`: o CSP passa a deixar o site emoldurar-se a si próprio
+    (`frame-src 'self' …`). O `frame-ancestors 'self'` continua: nenhum
+    outro site pode emoldurar o PoupeJá.
+  - `pages/privacidade.jsx`: dentro da folha, o "Voltar" da página
+    esconde-se (abriria a app dentro da própria folha).
+- **"Termos de serviço": desligado.** Não existe nenhuma página nem texto de
+  termos no projeto e não inventei texto legal. A ligação está pronta em
+  `lib/login.js` → `LEGAL.termos`: basta criar a página e preencher. O
+  teste `tests/login.test.mjs` impede que uma ligação aponte para uma página
+  que não existe.
+- **A política está desatualizada num ponto** (não lhe mexi, é texto legal):
+  em "Tenho de criar conta?" diz que o convidado "fica só uma conta
+  anónima" e que "na app de telemóvel (Android/iOS) é preciso conta". Hoje o
+  convidado é local (não há nenhuma conta anónima no Supabase) e a app
+  Android também abre em modo convidado.
+- **Porque é melhor:** quem cria conta pode ler o que aceita sem sair da app,
+  e a Apple exige isto (regra 5.1.1) quando houver app iOS.
+
+| Verificação | Resultado |
+|---|---|
+| Leitor de ecrã | 1 ligação, "Política de privacidade", em "Informação legal" |
+| Tamanho e toque | 13 px, área de 44 px |
+| Posição | 95 % da altura no browser sem barra do sistema (92 % num iPhone com barra de 34 pt) |
+| Contraste `#9a9aa0` sobre `#101512` | 6,6:1 |
+| Abrir | Folha dentro da app com a página certa ("Política de Privacidade") |
+| Foco | Vai para "Fechar: Política de privacidade" |
+| Fechar | Escape ou X; o ecrã de entrar continua lá |
+
+**Ficheiros:** `EcraAuth.jsx`, `lib/login.js`, `styles/globals.css`,
+`next.config.js`, `pages/privacidade.jsx`, `tests/login.test.mjs`.
+**Testes:** 663 passam. **Compilação:** igual ao ponto de partida.
