@@ -568,7 +568,9 @@ html.dark body {
   color: var(--pj-text);
 }
 .pj-login-marca h1 { color: #fff; }
-.pj-login-fechar { color: #fff; }
+/* Círculo escuro meio transparente: o X continua legível por cima de uma
+   fotografia clara (medido sobre uma fotografia de teste bege). */
+.pj-login-fechar { color: #fff; background: rgba(16,21,18,.55); }
 
 /* A fotografia: ocupa o topo até ~55 % da altura, cortada para preencher
    (cover) com o ponto de interesse definido. A cor lisa está por baixo
@@ -638,3 +640,8 @@ body:has(.pj-cookies) .pj-login > .pj-login-fechar { top: calc(max(8px, env(safe
   box-shadow: 0 0 0 2px var(--pj-login-fundo, #101512);
   pointer-events: none;
 }
+
+/* Foco dos campos no fundo escuro: o verde da marca (#0d7a5a) mal se via
+   (2,4:1). O verde claro do tema escuro dá 7,6:1 sobre o campo. */
+.pj-login-passo input:focus { border-color: #57b392 !important; box-shadow: 0 0 0 3px rgba(87,179,146,.3) !important; }
+.pj-login-passo button:focus-visible { outline: 3px solid #8fd3b8; outline-offset: 2px; }
