@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { evento } from "./lib/analytics";
 import { normalizarEmail, emailValido, limparCodigo, nomeDoEmail, traduzErro } from "./lib/login";
@@ -410,10 +410,22 @@ export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col px-6 pt-12 pb-10" style={{ background: "var(--pj-surface)" }}>
-      <h1 className="font-display text-2xl mb-6" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Entrar no PoupeJá</h1>
+    <main className="pj-login">
+      {/* O convidado tem de poder sair: a app abre em modo convidado e este
+          ecrã é só para quem quer guardar os dados numa conta. */}
+      {onCancelar && (
+        <button type="button" onClick={onCancelar} className="pj-login-fechar pj-tap" aria-label="Fechar e continuar sem conta">
+          <X size={22} aria-hidden="true" />
+        </button>
+      )}
+      {/* Marca: o símbolo da app (o mesmo do ícone instalado) e o nome. Sem
+          título, sem frase de boas-vindas. */}
+      <div className="pj-login-marca">
+        <img src="/icon.svg" alt="" width={40} height={40} />
+        <h1>PoupeJá</h1>
+      </div>
       {conteudo}
-    </div>
+    </main>
   );
 }
 

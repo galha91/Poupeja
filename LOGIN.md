@@ -294,3 +294,41 @@ de partida.
 
 **Ficheiros:** `EcraAuth.jsx`, `styles/globals.css`. **Testes:** 661 passam.
 **Compilação:** igual ao ponto de partida.
+
+### 4 · Tirar o texto foleiro e a caixa
+
+- **Como estava:** "BEM-VINDO DE VOLTA", "Entrar na conta", "Usa as
+  credenciais que criaste." (e, no código morto, "A tua carteira digital
+  portuguesa", 4 cartões de funcionalidades e "Grátis · Sem cartão…").
+  Não havia emoji nem inglês, nem cartão com sombra.
+- **Como ficou:** o primeiro ecrã tem só o símbolo da app (`/icon.svg`, o
+  mesmo porquinho do ícone instalado) ao lado do nome "PoupeJá" (Fraunces,
+  a letra dos títulos do projeto, 32 pt, peso 600), e os botões. Todo o
+  texto do ecrã: "PoupeJá · Continuar com a Google · Continuar com email".
+  Sem título, sem frase, sem cartão, sem sombras (`.pj-login-marca`).
+- **Fechar (X):** 44 × 44 pt no canto superior esquerdo, dentro da área
+  segura, com o nome "Fechar e continuar sem conta" para o leitor de ecrã
+  (`.pj-login-fechar`). Devolve a app em modo convidado, onde a pessoa
+  estava.
+- **Logótipo:** o projeto tem o símbolo (`public/icon.svg`) mas não tem um
+  logótipo com o nome desenhado; o nome é texto. Se quiseres um logótipo a
+  sério, é uma tarefa à parte.
+- **Frases que podes escolher (não pus nenhuma):**
+  1. "Compara, guarda e poupa todos os meses" (6 palavras)
+  2. "Folhetos, talões e combustível num só sítio" (6)
+  3. "Gasta menos no supermercado e na bomba" (6)
+  A minha opinião: o ecrã fica melhor sem nenhuma. Quem chega aqui já está
+  na app e já sabe para que serve.
+- **Porque é melhor:** sem ruído, o olho vai direto para a escolha.
+
+| Verificação | Resultado |
+|---|---|
+| Texto do ecrã | "PoupeJá", "Continuar com a Google", "Continuar com email" |
+| Inglês, Lorem, texto de modelo | Nenhum |
+| Emoji / boas-vindas | Nenhum |
+| Marca | "PoupeJá" a 32 px, peso 600, símbolo ao lado |
+| Cartão / sombras | 0 elementos com sombra |
+| X | Fecha e volta ao modo convidado |
+
+**Ficheiros:** `EcraAuth.jsx`, `styles/globals.css`. **Testes:** 661 passam.
+**Compilação:** igual ao ponto de partida.
