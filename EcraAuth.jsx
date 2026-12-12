@@ -1,63 +1,13 @@
-import { useState } from "react";
-import Link from "next/link";
-import {
-  PiggyBank, Receipt, Tag, Fuel, BarChart2, ShieldCheck,
-  ArrowRight, ArrowLeft, Eye, EyeOff, Check, AlertCircle, KeyRound,
-} from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { evento } from "./lib/analytics";
-import { emAppNativa } from "./lib/plataforma";
-import BannerInstalar from "./BannerInstalar";
+import { normalizarEmail, emailValido, limparCodigo, nomeDoEmail, traduzErro } from "./lib/login";
 
-const FEATURES = [
-  { icon: Receipt,     text: "Guarda talões e garantias digitalmente" },
-  { icon: BarChart2,   text: "Acompanha quanto já poupaste por mês" },
-  { icon: Tag,         text: "Folhetos de todos os supermercados" },
-  { icon: Fuel,        text: "Preços de combustível em tempo real" },
-];
+const origem = () => (typeof window !== "undefined" ? window.location.origin : undefined);
+const refConvite = () => { try { return localStorage.getItem("poupeja_ref") || undefined; } catch { return undefined; } };
 
-/* Mensagens de erro do Supabase traduzidas */
-function traduzErro(msg = "") {
-  const m = msg.toLowerCase();
-  if (m.includes("invalid login credentials")) return "Email ou password incorretos. Tenta novamente.";
-  if (m.includes("email not confirmed"))       return "Confirma primeiro o teu email. Verifica a caixa de entrada (e o spam).";
-  if (m.includes("user already registered"))   return "Já existe uma conta com este email. Entra em vez disso.";
-  if (m.includes("rate limit"))                return "Demasiadas tentativas. Aguarda uns minutos e tenta de novo.";
-  if (m.includes("password should be"))        return "A password precisa de ter pelo menos 6 caracteres.";
-  return msg || "Ocorreu um erro. Tenta novamente.";
-}
-
-/* ── Campo de input reutilizável ── */
-function Campo({ label, type = "text", value, onChange, placeholder, action }) {
-  return (
-    <div>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.09em] mb-1.5" style={{ color: "var(--pj-text-faint)" }}>{label}</p>
-      <div className="relative">
-        <input
-          type={type}
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          onInput={e => onChange(e.target.value)}
-          placeholder={placeholder}
-          className="w-full px-4 py-3.5 rounded-2xl border font-medium text-sm placeholder:text-[color:var(--pj-text-faint)] focus:outline-none focus:border-[color:var(--pj-brand)] focus:shadow-[0_0_0_3px_rgba(11,107,79,0.12)] transition-all"
-          style={{ background: "var(--pj-card)", borderColor: "var(--pj-border)", color: "var(--pj-text)" }}
-        />
-        {action && (
-          <button
-            type="button"
-            onClick={action.onClick}
-            className="pj-tap absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center"
-            style={{ color: "var(--pj-text-faint)" }}
-          >
-            {action.icon}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* Logótipo oficial do Google, para o botão "Continuar com Google" */
+/* Logótipo oficial do Google, para o botão "Continuar com a Google" */
 export function IconGoogle({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
@@ -69,553 +19,305 @@ export function IconGoogle({ size = 18 }) {
   );
 }
 
-async function entrarComGoogle() {
-  evento("login", { method: "google_attempt" });
-  await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: typeof window !== "undefined" ? window.location.origin : undefined },
-  });
-}
-
-/* ── Ecrã Landing ── */
-function Landing({ onRegister, onLogin, onConvidado, convidadoLoading, convidadoErro, comConvidado = true }) {
+/* Campo com <label> a sério (o leitor de ecrã liga-o ao input) e o erro
+   por baixo, ligado por aria-describedby. */
+function Campo({ id, label, erro, acao, ...props }) {
   return (
-    <div className="min-h-dvh flex flex-col" style={{ background: "var(--pj-surface)" }}>
-      {/* Hero */}
-      <div className="flex flex-col items-center justify-center px-6 pt-16 pb-8">
-        <div
-          className="w-20 h-20 rounded-3xl flex items-center justify-center mb-5"
-          style={{ background: "var(--pj-brand)" }}
-        >
-          <PiggyBank size={38} className="text-white" />
-        </div>
-
-        <p className="text-[11px] font-semibold uppercase tracking-[0.09em] mb-2" style={{ color: "var(--pj-text-faint)" }}>
-          A tua carteira digital portuguesa
-        </p>
-        <h1 className="font-display text-4xl text-center leading-tight" style={{ color: "var(--pj-text)", fontWeight: 600, letterSpacing: "-0.01em" }}>
-          Poupe<span style={{ color: "var(--pj-brand-ink)" }}>Já</span>
-        </h1>
-
-        {/* Features */}
-        <div className="mt-6 flex flex-col gap-2.5 w-full max-w-xs">
-          {FEATURES.map((f, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-3 rounded-2xl px-4 py-3"
-              style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}
-            >
-              <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "var(--pj-subtle)" }}>
-                <f.icon size={15} style={{ color: "var(--pj-brand-ink)" }} />
-              </div>
-              <p className="font-semibold text-[13px]" style={{ color: "var(--pj-text)" }}>{f.text}</p>
-            </div>
-          ))}
-        </div>
+    <div>
+      <label htmlFor={id} className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--pj-text-muted)" }}>{label}</label>
+      <div className="relative">
+        <input
+          id={id}
+          aria-invalid={erro ? true : undefined}
+          aria-describedby={erro ? `${id}-erro` : undefined}
+          className="w-full px-4 rounded-2xl border font-medium text-[16px] focus:outline-none focus:border-[color:var(--pj-brand)] focus:shadow-[0_0_0_3px_rgba(11,107,79,0.18)]"
+          style={{ height: 52, background: "var(--pj-card)", borderColor: erro ? "var(--pj-danger)" : "var(--pj-border)", color: "var(--pj-text)", paddingRight: acao ? 52 : undefined }}
+          {...props}
+        />
+        {acao}
       </div>
-
-      {/* CTAs */}
-      <div className="flex-1 px-6 pt-2 flex flex-col gap-3" style={{ paddingBottom: "max(2rem, env(safe-area-inset-bottom, 2rem) + 1rem)" }}>
-        <p className="text-center text-[11px] font-medium mb-1" style={{ color: "var(--pj-text-faint)" }}>
-          Grátis · Sem cartão · Conta válida em qualquer dispositivo
-        </p>
-        <button
-          onClick={entrarComGoogle}
-          className="press pj-tap w-full py-4 rounded-2xl font-semibold text-[15px] flex items-center justify-center gap-2.5"
-          /* Fundo branco fixo (exigência da marca Google) → tinta e borda
-             também fixas, senão no tema escuro fica branco sobre branco. */
-          style={{ background: "#fff", color: "#14231c", border: "1.5px solid #dadce0" }}
-        >
-          <IconGoogle /> Continuar com Google
-        </button>
-        {comConvidado ? (
-          <>
-            <button
-              onClick={onConvidado}
-              disabled={convidadoLoading}
-              className="press pj-tap w-full py-4 rounded-2xl font-semibold text-[14px]"
-              style={{ background: "var(--pj-card)", color: "var(--pj-brand-ink)", border: "1.5px dashed var(--pj-brand-soft)", opacity: convidadoLoading ? 0.6 : 1 }}
-            >
-              {convidadoLoading ? "A preparar a tua conta…" : "Espreitar como convidado — sem registo"}
-            </button>
-            <p className="text-center text-[11px] font-medium -mt-1" style={{ color: "var(--pj-text-faint)" }}>
-              A conta é opcional · conhece a app primeiro, regista-te quando quiseres
-            </p>
-            {convidadoErro && (
-              <p className="text-center text-[12px] font-semibold" style={{ color: "var(--pj-danger)" }}>{convidadoErro}</p>
-            )}
-          </>
-        ) : (
-          <p className="text-center text-[12px] leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>
-            Os teus talões, listas e poupança ficam guardados na conta — trocas de telemóvel e está tudo lá.
-          </p>
-        )}
-        <p className="text-center text-[12.5px] font-medium mt-1.5" style={{ color: "var(--pj-text-faint)" }}>
-          Preferes email?{" "}
-          <button onClick={onRegister} className="press font-semibold underline underline-offset-2" style={{ color: "var(--pj-brand-ink)" }}>
-            Criar conta
-          </button>
-          {" · "}
-          <button onClick={onLogin} className="press font-semibold underline underline-offset-2" style={{ color: "var(--pj-brand-ink)" }}>
-            Já tenho conta
-          </button>
-        </p>
-
-        <BannerInstalar inline />
-      </div>
+      {erro && <p id={`${id}-erro`} role="alert" className="text-[13px] font-semibold mt-1.5" style={{ color: "var(--pj-danger)" }}>{erro}</p>}
     </div>
   );
 }
 
-/* ── Ecrã Registo ── */
-function Registo({ onVoltar }) {
-  const [nome, setNome]           = useState("");
-  const [email, setEmail]         = useState("");
-  const [pass, setPass]           = useState("");
-  const [showPass, setShowPass]   = useState(false);
-  const [aceitou, setAceitou]     = useState(false);
-  const [erro, setErro]           = useState("");
-  const [loading, setLoading]     = useState(false);
-  const [emailEnviado, setEmailEnviado] = useState(false);
+function BotaoPrincipal({ children, aOcupar, ...props }) {
+  return (
+    <button
+      type="submit"
+      disabled={aOcupar}
+      aria-busy={aOcupar || undefined}
+      className="press pj-tap w-full rounded-full text-white font-semibold text-[17px] flex items-center justify-center gap-2"
+      style={{ minHeight: 50, background: "var(--pj-brand)", opacity: aOcupar ? 0.7 : 1 }}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+function LigacaoTexto({ children, ...props }) {
+  return (
+    <button type="button" className="pj-tap w-full font-semibold text-[15px]" style={{ minHeight: 44, color: "var(--pj-brand-ink)" }} {...props}>
+      {children}
+    </button>
+  );
+}
+
+function Voltar({ onClick, texto = "Voltar" }) {
+  return (
+    <button type="button" onClick={onClick} className="press pj-tap flex items-center gap-1.5 text-[15px] font-semibold -ml-2 px-2" style={{ minHeight: 44, color: "var(--pj-text-muted)" }}>
+      <ArrowLeft size={18} aria-hidden="true" /> {texto}
+    </button>
+  );
+}
+
+/* ── Passo do email: um campo, um botão. O servidor decide o resto. ── */
+function PassoEmail({ email, setEmail, onCodigoEnviado, onPassword, onVoltar }) {
+  const [erro, setErro] = useState("");
+  const [aOcupar, setAOcupar] = useState(false);
 
   async function submeter(e) {
     e.preventDefault();
+    if (!emailValido(email)) return setErro("Esse email não parece completo. Falta alguma coisa depois do @?");
     setErro("");
-    if (!nome.trim())           return setErro("Escreve o teu nome.");
-    if (!email.includes("@"))   return setErro("Escreve um email válido.");
-    if (pass.length < 6)        return setErro("A password precisa de ter pelo menos 6 caracteres.");
-    if (!aceitou)               return setErro("Tens de aceitar a Política de Privacidade para continuar.");
-
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email: email.toLowerCase().trim(),
-        password: pass,
-        options: {
-          data: { nome: nome.trim(), ref: (() => { try { return localStorage.getItem("poupeja_ref") || undefined; } catch { return undefined; } })() },
-          emailRedirectTo: typeof window !== "undefined" ? window.location.origin : undefined,
-        },
-      });
-      if (error) throw new Error(traduzErro(error.message));
-      // Quando o email já existe, o Supabase devolve user sem identities
-      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-        throw new Error("Já existe uma conta com este email. Entra em vez disso.");
-      }
-      evento("sign_up", { method: "email" });
-      setEmailEnviado(true);
-    } catch (err) {
-      setErro(err.message);
-    } finally {
-      setLoading(false);
-    }
+    setAOcupar(true);
+    const limpo = normalizarEmail(email);
+    /* Conta nova ou antiga, a resposta é a mesma: um código por email.
+       Assim ninguém fica a saber, por este ecrã, se um email tem conta. */
+    const { error } = await supabase.auth.signInWithOtp({
+      email: limpo,
+      options: { shouldCreateUser: true, emailRedirectTo: origem(), data: { nome: nomeDoEmail(limpo), ref: refConvite() } },
+    });
+    setAOcupar(false);
+    if (error) return setErro(traduzErro(error));
+    setEmail(limpo);
+    evento("login", { method: "email_codigo_pedido" });
+    onCodigoEnviado();
   }
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "var(--pj-surface)" }}>
-      {/* Header */}
-      <div className="px-4 pt-12 pb-6">
-        <button onClick={onVoltar} className="press pj-tap flex items-center gap-1.5 text-sm font-semibold mb-4" style={{ color: "var(--pj-text-muted)" }}>
-          <ArrowLeft size={16} /> Voltar
-        </button>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Nova conta</p>
-        <h2 className="font-display text-2xl mt-0.5" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Cria a tua conta</h2>
-        <p className="text-[12px] mt-0.5" style={{ color: "var(--pj-text-muted)" }}>Grátis, sem cartão, sem compromisso.</p>
-      </div>
-
-      {emailEnviado ? (
-        <div className="flex-1 flex flex-col items-center justify-center px-8 text-center gap-4">
-          <div className="w-20 h-20 rounded-3xl flex items-center justify-center mb-2" style={{ background: "var(--pj-subtle)" }}>
-            <ShieldCheck size={36} style={{ color: "var(--pj-brand-ink)" }} />
-          </div>
-          <h2 className="font-display text-2xl" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Confirma o teu email</h2>
-          <p className="text-[14px] leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>
-            Enviámos um email para <strong style={{ color: "var(--pj-text)" }}>{email}</strong>.{" "}
-            Clica no link para ativar a tua conta.
-          </p>
-          <div className="rounded-2xl p-3.5 w-full text-left" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-            <p className="text-[12px] leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>
-              Não vês o email? Verifica a pasta de spam ou lixo.
-            </p>
-          </div>
-          <button type="button" onClick={onVoltar} className="press pj-tap text-sm font-semibold mt-2" style={{ color: "var(--pj-text-faint)" }}>
-            Voltar ao início
-          </button>
-        </div>
-      ) : (
-      <form onSubmit={submeter} className="flex-1 px-5 pt-6 pb-10 flex flex-col gap-4">
-        <Campo
-          label="O teu nome"
-          value={nome}
-          onChange={setNome}
-          placeholder="Ex: João Silva"
-        />
-        <Campo
-          label="Email"
-          type="email"
-          value={email}
-          onChange={setEmail}
-          placeholder="exemplo@email.com"
-        />
-        <Campo
-          label="Password"
-          type={showPass ? "text" : "password"}
-          value={pass}
-          onChange={setPass}
-          placeholder="Mínimo 6 caracteres"
-          action={{
-            onClick: () => setShowPass(s => !s),
-            icon: showPass ? <EyeOff size={16} /> : <Eye size={16} />,
-          }}
-        />
-
-        {erro && (
-          <div className="flex items-center gap-2 rounded-xl px-3 py-2.5" style={{ background: "rgba(207,90,60,0.08)", border: "1px solid rgba(207,90,60,0.25)" }}>
-            <AlertCircle size={14} className="flex-shrink-0" style={{ color: "var(--pj-danger)" }} />
-            <p className="text-[12px] font-semibold" style={{ color: "var(--pj-danger)" }}>{erro}</p>
-          </div>
-        )}
-
-        <div className="rounded-xl p-3 flex gap-2" style={{ background: "var(--pj-subtle)", border: "1px solid var(--pj-border)" }}>
-          <ShieldCheck size={14} className="flex-shrink-0 mt-0.5" style={{ color: "var(--pj-brand-ink)" }} />
-          <p className="text-[11px] leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>
-            Guardamos o teu nome e email e o que registas, para os teres em qualquer aparelho. Nunca vendemos dados nem os usamos para publicidade.{" "}
-            <Link href="/privacidade#resumo" target="_blank" className="pj-tap font-semibold underline underline-offset-2" style={{ color: "var(--pj-brand-ink)" }}>
-              Ver o resumo
-            </Link>
-          </p>
-        </div>
-
-        {/* Checkbox privacidade */}
-        <label className="flex items-start gap-3 cursor-pointer">
-          <button
-            type="button"
-            onClick={() => setAceitou(a => !a)}
-            className="pj-tap w-5 h-5 rounded-md flex-shrink-0 mt-0.5 flex items-center justify-center transition-all"
-            style={{
-              background: aceitou ? "var(--pj-brand)" : "var(--pj-card)",
-              border: aceitou ? "2px solid #0b6b4f" : "2px solid #e4e2d8",
-            }}
-          >
-            {aceitou && <Check size={12} className="text-white" strokeWidth={3} />}
-          </button>
-          <p className="text-[12px] leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>
-            Li e aceito a{" "}
-            <Link href="/privacidade" target="_blank" className="pj-tap font-semibold underline underline-offset-2" style={{ color: "var(--pj-brand-ink)" }}>
-              Política de Privacidade
-            </Link>
-            .
-          </p>
-        </label>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="press pj-tap w-full py-4 rounded-2xl text-white font-semibold text-[15px] flex items-center justify-center gap-2 mt-2"
-          style={{ background: "var(--pj-brand)", opacity: loading ? 0.7 : 1 }}
-        >
-          {loading ? "A criar conta..." : <>Criar conta <ArrowRight size={17} /></>}
-        </button>
-      </form>
-      )}
-    </div>
+    <form onSubmit={submeter} noValidate className="flex flex-col gap-4">
+      {onVoltar && <Voltar onClick={onVoltar} />}
+      <Campo
+        id="login-email" label="Email" type="email" name="email" inputMode="email"
+        autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+        enterKeyHint="go" autoFocus value={email} erro={erro}
+        onChange={e => { setEmail(e.target.value); if (erro) setErro(""); }}
+      />
+      <BotaoPrincipal aOcupar={aOcupar}>{aOcupar ? "A enviar o código…" : "Continuar"}</BotaoPrincipal>
+      <LigacaoTexto onClick={() => { if (!emailValido(email)) return setErro("Escreve primeiro o teu email."); setEmail(normalizarEmail(email)); onPassword(); }}>
+        Entrar com password
+      </LigacaoTexto>
+    </form>
   );
 }
 
-/* ── Ecrã Recuperar Password ── */
-function RecuperarPass({ onVoltar }) {
-  const [email, setEmail]     = useState("");
+/* ── Passo do código: aceita colar, a sugestão do teclado e a ligação do email ── */
+function PassoCodigo({ email, onAuth, onPassword, onOutroEmail }) {
+  const [codigo, setCodigo] = useState("");
+  const [erro, setErro] = useState("");
+  const [aOcupar, setAOcupar] = useState(false);
+  const [espera, setEspera] = useState(60);
+  const aVerificar = useRef(false);
+
+  useEffect(() => {
+    if (espera <= 0) return;
+    const t = setTimeout(() => setEspera(s => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [espera]);
+
+  async function verificar(token) {
+    if (aVerificar.current) return;
+    if (token.length < 6) return setErro("O código tem 6 algarismos.");
+    aVerificar.current = true;
+    setErro("");
+    setAOcupar(true);
+    const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+    aVerificar.current = false;
+    setAOcupar(false);
+    if (error) return setErro(traduzErro(error));
+    evento("login", { method: "email_codigo" });
+    onAuth?.(data?.user, "email");
+  }
+
+  async function reenviar() {
+    setErro("");
+    setEspera(60);
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: origem() } });
+    if (error) setErro(traduzErro(error));
+  }
+
+  return (
+    <form onSubmit={e => { e.preventDefault(); verificar(codigo); }} noValidate className="flex flex-col gap-4">
+      <Voltar onClick={onOutroEmail} texto="Usar outro email" />
+      <p className="text-[15px] leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>
+        Enviámos um email para <strong style={{ color: "var(--pj-text)" }}>{email}</strong>. Escreve o código que lá vem, ou toca na ligação do email.
+      </p>
+      <Campo
+        id="login-codigo" label="Código" type="text" name="code" inputMode="numeric" pattern="[0-9]*"
+        autoComplete="one-time-code" enterKeyHint="go" autoFocus value={codigo} erro={erro}
+        style={{ height: 52, letterSpacing: "0.3em", fontSize: 20, background: "var(--pj-card)", borderColor: erro ? "var(--pj-danger)" : "var(--pj-border)", color: "var(--pj-text)" }}
+        onChange={e => {
+          const c = limparCodigo(e.target.value);
+          setCodigo(c);
+          if (erro) setErro("");
+          if (c.length === 6) verificar(c); // colar ou a sugestão do teclado entram logo
+        }}
+      />
+      <BotaoPrincipal aOcupar={aOcupar}>{aOcupar ? "A entrar…" : "Entrar"}</BotaoPrincipal>
+      <LigacaoTexto onClick={reenviar} disabled={espera > 0} style={{ minHeight: 44, color: espera > 0 ? "var(--pj-text-faint)" : "var(--pj-brand-ink)" }}>
+        {espera > 0 ? `Reenviar o código (${espera} s)` : "Reenviar o código"}
+      </LigacaoTexto>
+      <LigacaoTexto onClick={onPassword}>Entrar com password</LigacaoTexto>
+    </form>
+  );
+}
+
+/* ── Passo da password (para quem a criou) ── */
+function PassoPassword({ email, onAuth, onCodigo, onEsqueceu, onOutroEmail }) {
+  const [pass, setPass] = useState("");
+  const [ver, setVer] = useState(false);
+  const [erro, setErro] = useState("");
+  const [aOcupar, setAOcupar] = useState(false);
+
+  async function submeter(e) {
+    e.preventDefault();
+    if (!pass) return setErro("Escreve a tua password.");
+    setErro("");
+    setAOcupar(true);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+    setAOcupar(false);
+    if (error) return setErro(traduzErro(error));
+    evento("login", { method: "email" });
+    onAuth?.(data?.user, "email");
+  }
+
+  return (
+    <form onSubmit={submeter} noValidate className="flex flex-col gap-4">
+      <Voltar onClick={onOutroEmail} texto="Usar outro email" />
+      {/* O gestor de passwords precisa de ver o email junto da password */}
+      <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
+      <p className="text-[15px]" style={{ color: "var(--pj-text-muted)" }}>A entrar como <strong style={{ color: "var(--pj-text)" }}>{email}</strong></p>
+      <Campo
+        id="login-password" label="Password" type={ver ? "text" : "password"} name="password"
+        autoComplete="current-password" enterKeyHint="go" autoFocus value={pass} erro={erro}
+        onChange={e => { setPass(e.target.value); if (erro) setErro(""); }}
+        acao={
+          <button type="button" onClick={() => setVer(v => !v)} aria-label={ver ? "Esconder a password" : "Mostrar a password"} aria-pressed={ver}
+            className="pj-tap absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center" style={{ width: 44, height: 44, color: "var(--pj-text-muted)" }}>
+            {ver ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          </button>
+        }
+      />
+      <BotaoPrincipal aOcupar={aOcupar}>{aOcupar ? "A entrar…" : "Entrar"}</BotaoPrincipal>
+      <LigacaoTexto onClick={onEsqueceu}>Esqueci-me da password</LigacaoTexto>
+      <LigacaoTexto onClick={onCodigo}>Enviar-me antes um código</LigacaoTexto>
+    </form>
+  );
+}
+
+/* ── Recuperar password: a resposta não diz se o email tem conta ── */
+function PassoRecuperar({ email, onVoltar }) {
   const [enviado, setEnviado] = useState(false);
-  const [erro, setErro]       = useState("");
-  const [loading, setLoading] = useState(false);
+  const [erro, setErro] = useState("");
+  const [aOcupar, setAOcupar] = useState(false);
 
   async function submeter(e) {
     e.preventDefault();
     setErro("");
-    if (!email.includes("@")) return setErro("Escreve um email válido.");
-    setLoading(true);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.toLowerCase().trim(), {
-        redirectTo: typeof window !== "undefined" ? window.location.origin : undefined,
-      });
-      if (error) throw new Error(traduzErro(error.message));
-      setEnviado(true);
-    } catch (err) {
-      setErro(err.message);
-    } finally {
-      setLoading(false);
-    }
+    setAOcupar(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: origem() });
+    setAOcupar(false);
+    if (error) return setErro(traduzErro(error));
+    setEnviado(true);
   }
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "var(--pj-surface)" }}>
-      <div className="px-4 pt-12 pb-6">
-        <button onClick={onVoltar} className="press pj-tap flex items-center gap-1.5 text-sm font-semibold mb-4" style={{ color: "var(--pj-text-muted)" }}>
-          <ArrowLeft size={16} /> Voltar
-        </button>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Recuperar acesso</p>
-        <h2 className="font-display text-2xl mt-0.5" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Esqueceu a password?</h2>
-        <p className="text-[12px] mt-0.5" style={{ color: "var(--pj-text-muted)" }}>
-          Enviamos-te um link por email para definires uma nova.
-        </p>
-      </div>
-
+    <form onSubmit={submeter} noValidate className="flex flex-col gap-4">
+      <Voltar onClick={onVoltar} />
       {enviado ? (
-        <div className="flex-1 flex flex-col items-center justify-center px-8 text-center gap-4">
-          <div className="w-20 h-20 rounded-3xl flex items-center justify-center mb-2" style={{ background: "var(--pj-subtle)" }}>
-            <ShieldCheck size={36} style={{ color: "var(--pj-brand-ink)" }} />
-          </div>
-          <h2 className="font-display text-2xl" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Verifica o teu email</h2>
-          <p className="text-[14px] leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>
-            Se existir uma conta com <strong style={{ color: "var(--pj-text)" }}>{email}</strong>,{" "}
-            vais receber um link para definir uma nova password.
-          </p>
-          <button type="button" onClick={onVoltar} className="press pj-tap text-sm font-semibold mt-2" style={{ color: "var(--pj-text-faint)" }}>
-            Voltar ao login
-          </button>
-        </div>
+        <p role="status" className="text-[15px] leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>
+          Se houver uma conta com <strong style={{ color: "var(--pj-text)" }}>{email}</strong>, enviámos-lhe uma ligação para definir uma password nova. Vê também o spam.
+        </p>
       ) : (
-        <form onSubmit={submeter} className="flex-1 px-5 pt-6 pb-10 flex flex-col gap-4">
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: "var(--pj-subtle)" }}>
-            <KeyRound size={26} style={{ color: "var(--pj-brand-ink)" }} />
-          </div>
-
-          <Campo
-            label="Email da conta"
-            type="email"
-            value={email}
-            onChange={setEmail}
-            placeholder="exemplo@email.com"
-          />
-
-          {erro && (
-            <div className="flex items-center gap-2 rounded-xl px-3 py-2.5" style={{ background: "rgba(207,90,60,0.08)", border: "1px solid rgba(207,90,60,0.25)" }}>
-              <AlertCircle size={14} className="flex-shrink-0" style={{ color: "var(--pj-danger)" }} />
-              <p className="text-[12px] font-semibold" style={{ color: "var(--pj-danger)" }}>{erro}</p>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="press pj-tap w-full py-4 rounded-2xl text-white font-semibold text-[15px] flex items-center justify-center gap-2 mt-2"
-            style={{ background: "var(--pj-brand)", opacity: loading ? 0.7 : 1 }}
-          >
-            {loading ? "A enviar..." : <>Enviar link <ArrowRight size={17} /></>}
-          </button>
-        </form>
+        <>
+          <p className="text-[15px] leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>
+            Enviamos uma ligação para <strong style={{ color: "var(--pj-text)" }}>{email}</strong> para definires uma password nova.
+          </p>
+          {erro && <p role="alert" className="text-[13px] font-semibold" style={{ color: "var(--pj-danger)" }}>{erro}</p>}
+          <BotaoPrincipal aOcupar={aOcupar}>{aOcupar ? "A enviar…" : "Enviar a ligação"}</BotaoPrincipal>
+        </>
       )}
-    </div>
+    </form>
   );
 }
 
 /* ── Ecrã Definir Nova Password (após clicar no link de recuperação) ── */
 export function DefinirNovaPass({ onConcluido }) {
   const [novaPass, setNovaPass] = useState("");
-  const [showPass, setShowPass] = useState(false);
-  const [erro, setErro]         = useState("");
-  const [loading, setLoading]   = useState(false);
+  const [ver, setVer] = useState(false);
+  const [erro, setErro] = useState("");
+  const [aOcupar, setAOcupar] = useState(false);
 
   async function submeter(e) {
     e.preventDefault();
-    setErro("");
     if (novaPass.length < 6) return setErro("A password precisa de ter pelo menos 6 caracteres.");
-    setLoading(true);
-    try {
-      const { error } = await supabase.auth.updateUser({ password: novaPass });
-      if (error) throw new Error(traduzErro(error.message));
-      onConcluido();
-    } catch (err) {
-      setErro(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <div className="min-h-screen flex flex-col" style={{ background: "var(--pj-surface)" }}>
-      <div className="px-4 pt-12 pb-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Recuperar acesso</p>
-        <h2 className="font-display text-2xl mt-0.5" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Define a nova password</h2>
-        <p className="text-[12px] mt-0.5" style={{ color: "var(--pj-text-muted)" }}>Escolhe uma password segura para a tua conta.</p>
-      </div>
-
-      <form onSubmit={submeter} className="flex-1 px-5 pt-6 pb-10 flex flex-col gap-4">
-        <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: "var(--pj-subtle)" }}>
-          <KeyRound size={26} style={{ color: "var(--pj-brand-ink)" }} />
-        </div>
-
-        <Campo
-          label="Nova password"
-          type={showPass ? "text" : "password"}
-          value={novaPass}
-          onChange={setNovaPass}
-          placeholder="Mínimo 6 caracteres"
-          action={{
-            onClick: () => setShowPass(s => !s),
-            icon: showPass ? <EyeOff size={16} /> : <Eye size={16} />,
-          }}
-        />
-
-        {erro && (
-          <div className="flex items-center gap-2 rounded-xl px-3 py-2.5" style={{ background: "rgba(207,90,60,0.08)", border: "1px solid rgba(207,90,60,0.25)" }}>
-            <AlertCircle size={14} className="flex-shrink-0" style={{ color: "var(--pj-danger)" }} />
-            <p className="text-[12px] font-semibold" style={{ color: "var(--pj-danger)" }}>{erro}</p>
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="press pj-tap w-full py-4 rounded-2xl text-white font-semibold text-[15px] flex items-center justify-center gap-2 mt-2"
-          style={{ background: "var(--pj-brand)", opacity: loading ? 0.7 : 1 }}
-        >
-          {loading ? "A guardar..." : <>Guardar nova password <ArrowRight size={17} /></>}
-        </button>
-      </form>
-    </div>
-  );
-}
-
-/* ── Ecrã Login ── */
-function Login({ onVoltar, onAuth, onEsqueceu }) {
-  const [email, setEmail]       = useState("");
-  const [pass, setPass]         = useState("");
-  const [showPass, setShowPass] = useState(false);
-  const [erro, setErro]         = useState("");
-  const [loading, setLoading]   = useState(false);
-
-  async function submeter(e) {
-    e.preventDefault();
     setErro("");
-    if (!email || !pass) return setErro("Preenche o email e a password.");
-
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.toLowerCase().trim(),
-        password: pass,
-      });
-      if (error) throw new Error(traduzErro(error.message));
-      const u = data.user;
-      evento("login", { method: "email" });
-      onAuth({
-        nome: u.user_metadata?.nome || u.email.split("@")[0],
-        email: u.email,
-        criado: u.created_at,
-      });
-    } catch (err) {
-      setErro(err.message);
-      setLoading(false);
-    }
+    setAOcupar(true);
+    const { error } = await supabase.auth.updateUser({ password: novaPass });
+    setAOcupar(false);
+    if (error) return setErro(traduzErro(error));
+    onConcluido();
   }
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "var(--pj-surface)" }}>
-      <div className="px-4 pt-12 pb-6">
-        <button onClick={onVoltar} className="press pj-tap flex items-center gap-1.5 text-sm font-semibold mb-4" style={{ color: "var(--pj-text-muted)" }}>
-          <ArrowLeft size={16} /> Voltar
-        </button>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Bem-vindo de volta</p>
-        <h2 className="font-display text-2xl mt-0.5" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Entrar na conta</h2>
-        <p className="text-[12px] mt-0.5" style={{ color: "var(--pj-text-muted)" }}>Usa as credenciais que criaste.</p>
-      </div>
-
-      <form onSubmit={submeter} className="flex-1 px-5 pt-6 pb-10 flex flex-col gap-4">
+    <div className="min-h-dvh flex flex-col px-6 pt-12" style={{ background: "var(--pj-surface)" }}>
+      <h1 className="font-display text-2xl mb-6" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Password nova</h1>
+      <form onSubmit={submeter} noValidate className="flex flex-col gap-4">
         <Campo
-          label="Email"
-          type="email"
-          value={email}
-          onChange={setEmail}
-          placeholder="exemplo@email.com"
+          id="nova-password" label="Password nova (mínimo 6 caracteres)" type={ver ? "text" : "password"} name="new-password"
+          autoComplete="new-password" autoFocus value={novaPass} erro={erro}
+          onChange={e => { setNovaPass(e.target.value); if (erro) setErro(""); }}
+          acao={
+            <button type="button" onClick={() => setVer(v => !v)} aria-label={ver ? "Esconder a password" : "Mostrar a password"} aria-pressed={ver}
+              className="pj-tap absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center" style={{ width: 44, height: 44, color: "var(--pj-text-muted)" }}>
+              {ver ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
+          }
         />
-        <Campo
-          label="Password"
-          type={showPass ? "text" : "password"}
-          value={pass}
-          onChange={setPass}
-          placeholder="A tua password"
-          action={{
-            onClick: () => setShowPass(s => !s),
-            icon: showPass ? <EyeOff size={16} /> : <Eye size={16} />,
-          }}
-        />
-
-        {erro && (
-          <div className="flex items-center gap-2 rounded-xl px-3 py-2.5" style={{ background: "rgba(207,90,60,0.08)", border: "1px solid rgba(207,90,60,0.25)" }}>
-            <AlertCircle size={14} className="flex-shrink-0" style={{ color: "var(--pj-danger)" }} />
-            <p className="text-[12px] font-semibold" style={{ color: "var(--pj-danger)" }}>{erro}</p>
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="press pj-tap w-full py-4 rounded-2xl text-white font-semibold text-[15px] flex items-center justify-center gap-2 mt-2"
-          style={{ background: "var(--pj-brand)", opacity: loading ? 0.7 : 1 }}
-        >
-          {loading ? "A entrar..." : <>Entrar <ArrowRight size={17} /></>}
-        </button>
-
-        <button
-          type="button"
-          onClick={onEsqueceu}
-          className="press pj-tap text-center text-sm font-semibold mt-1 py-1"
-          style={{ color: "var(--pj-brand-ink)" }}
-        >
-          Esqueceu a palavra-passe?
-        </button>
+        <BotaoPrincipal aOcupar={aOcupar}>{aOcupar ? "A guardar…" : "Guardar a password"}</BotaoPrincipal>
       </form>
     </div>
   );
 }
 
-/* ── Export principal ── */
-export default function EcraAuth({ onAuth, ecraInicial, onCancelar }) {
-  const [convidadoLoading, setConvidadoLoading] = useState(false);
-  const [convidadoErro, setConvidadoErro] = useState("");
+/* ── Export principal: um caminho só, sem "Entrar" contra "Criar conta" ── */
+export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
+  const [passo, setPasso] = useState(ecraInicial === "email" ? "email" : "email");
+  const [email, setEmail] = useState("");
 
-  /* Modo convidado: conta anónima Supabase — o user_id fica desde já e
-     mantém-se quando a pessoa se registar (updateUser), sem migrar dados. */
-  async function entrarConvidado() {
-    setConvidadoErro("");
-    setConvidadoLoading(true);
-    try {
-      const { data, error } = await supabase.auth.signInAnonymously({
-        options: { data: { nome: "Convidado", entrou_como_convidado: true } },
-      });
-      if (error) throw error;
-      evento("login", { method: "convidado" });
-      const u = data.user;
-      onAuth({ id: u.id, nome: "Convidado", email: null, criado: u.created_at, convidado: true });
-    } catch (_) {
-      // Fallback: convidado LOCAL (sem Supabase). Os dados vivem no
-      // localStorage e sobem para a conta quando a pessoa se registar —
-      // o pull() do lib/sync.js envia as chaves locais para contas novas.
-      try { localStorage.setItem("poupeja_convidado_local", "1"); } catch {}
-      evento("login", { method: "convidado_local" });
-      onAuth({ id: null, nome: "Convidado", email: null, criado: new Date().toISOString(), convidado: true, local: true });
-    } finally {
-      setConvidadoLoading(false);
-    }
+  function entrou(u) {
+    if (!u) return;
+    onAuth(sessionParaUser({ user: u }));
   }
 
-  /* Os 3 slides de apresentação que havia aqui saíram: a app abre direta
-     no Início (com os preços à vista) e este ecrã só aparece a quem toca
-     em "Já tenho conta". */
-  const [ecra, setEcra] = useState(ecraInicial || "landing");
+  let conteudo;
+  if (passo === "codigo") {
+    conteudo = <PassoCodigo email={email} onAuth={entrou} onPassword={() => setPasso("password")} onOutroEmail={() => setPasso("email")} />;
+  } else if (passo === "password") {
+    conteudo = <PassoPassword email={email} onAuth={entrou} onCodigo={() => setPasso("email")} onEsqueceu={() => setPasso("recuperar")} onOutroEmail={() => setPasso("email")} />;
+  } else if (passo === "recuperar") {
+    conteudo = <PassoRecuperar email={email} onVoltar={() => setPasso("password")} />;
+  } else {
+    conteudo = <PassoEmail email={email} setEmail={setEmail} onCodigoEnviado={() => setPasso("codigo")} onPassword={() => setPasso("password")} onVoltar={onCancelar} />;
+  }
 
-  if (ecra === "registo")   return <Registo      onVoltar={() => setEcra("landing")} />;
-  if (ecra === "login")     return <Login        onVoltar={() => (onCancelar ? onCancelar() : setEcra("landing"))} onAuth={onAuth} onEsqueceu={() => setEcra("recuperar")} />;
-  if (ecra === "recuperar") return <RecuperarPass onVoltar={() => setEcra("login")} />;
   return (
-    <Landing
-      onRegister={() => setEcra("registo")}
-      onLogin={() => setEcra("login")}
-      onConvidado={entrarConvidado}
-      convidadoLoading={convidadoLoading}
-      convidadoErro={convidadoErro}
-      comConvidado={!emAppNativa()}
-    />
+    <div className="min-h-dvh flex flex-col px-6 pt-12 pb-10" style={{ background: "var(--pj-surface)" }}>
+      <h1 className="font-display text-2xl mb-6" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Entrar no PoupeJá</h1>
+      {conteudo}
+    </div>
   );
 }
 

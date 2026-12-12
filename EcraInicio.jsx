@@ -1021,8 +1021,6 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
         {user?.convidado && !convPendente && (
           <p style={{ marginTop: 28, fontSize: 12, color: "var(--pj-text-faint)", textAlign: "center" }}>
             Queres guardar os teus dados noutros dispositivos?{" "}
-            <button onClick={onCriarConta} className="pj-tap pj-alvo" style={{ fontWeight: 600, color: "var(--pj-brand-ink)", textDecoration: "underline", textUnderlineOffset: 2 }}>Criar conta</button>
-            {" · "}
             <button onClick={onEntrar} className="pj-tap pj-alvo" style={{ fontWeight: 600, color: "var(--pj-brand-ink)", textDecoration: "underline", textUnderlineOffset: 2 }}>Entrar</button>
           </p>
         )}

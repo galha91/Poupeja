@@ -624,9 +624,11 @@ function PoupeJa({ cabaz, custosReceitas }) {
     return <DefinirNovaPass onConcluido={() => setRecovery(false)} />;
   }
 
-  /* Quem já tem conta toca em "Já tenho conta" no convite a registar. */
+  /* Ecrã de entrar: um caminho só, para quem tem conta e para quem não tem.
+     `ecraEntrar === "email"` abre logo no passo do email (vem da folha de
+     criar conta). O X volta ao modo convidado, onde a pessoa estava. */
   if (ecraEntrar || !user) {
-    return <EcraAuth onAuth={u => { setEcraEntrar(false); handleAuth(u); }} ecraInicial="login" onCancelar={() => setEcraEntrar(false)} />;
+    return <EcraAuth onAuth={u => { setEcraEntrar(false); handleAuth(u); }} ecraInicial={ecraEntrar === "email" ? "email" : undefined} onCancelar={() => setEcraEntrar(false)} />;
   }
 
   const info = TITULOS[tab] || TITULOS.inicio;
@@ -842,8 +844,7 @@ function PoupeJa({ cabaz, custosReceitas }) {
           <ModalCriarConta
             local={!!user?.local}
             onFechar={() => setModalConta(false)}
-            onEntrar={() => { setModalConta(false); setEcraEntrar(true); }}
-            onConvertido={(nome, email) => setUser(u => ({ ...u, nome, email }))}
+            onEmail={() => { setModalConta(false); setEcraEntrar("email"); }}
           />
         )}
 

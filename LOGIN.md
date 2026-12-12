@@ -1,8 +1,7 @@
 # Ecrã de entrar do PoupeJá: redesenho
 
 Documento de trabalho do redesenho do ecrã de entrar. Atualizado no fim de
-cada mudança. Estado atual: **Fase 0 concluída, à espera de 4 decisões**
-(ver o fim deste ficheiro).
+cada mudança. Estado atual: **as mudanças estão a ser feitas, por ordem**.
 
 ---
 
@@ -159,23 +158,63 @@ Contagem tirada do Supabase (`auth.users` + `auth.identities`) a 12/12/2026:
 
 ---
 
-## Decisões em aberto (preciso delas antes da mudança 1)
+## Decisões tomadas (12/12/2026)
 
-1. **As três linhas:** confirma as de cima ou corrige-as. E indica a imagem,
-   se tiveres uma.
-2. **Email: código ou password?** Proposta: código de 6 dígitos por email
-   (`signInWithOtp`). Um só caminho, igual para quem tem conta e para quem
-   não tem, e serve as 78 contas de email sem perderem nada. Para isso é
-   preciso mexer na **configuração do Supabase**: o template "Magic Link"
-   tem de incluir `{{ .Token }}`, e é preciso SMTP próprio, porque o SMTP do
-   Supabase só manda 2 emails por hora. A alternativa sem mexer na
-   configuração: email → password → "Continuar". Quem não tem conta recebe
-   o email de confirmação, e a resposta é igual nos dois casos.
-3. **Saída para o convidado:** um "Fechar" (X) de 44 pt por cima da imagem,
-   no canto superior esquerdo. O spec não tem saída, mas a app abre em modo
-   convidado e sem ela a pessoa fica presa.
-4. **A folha "Criar conta" do convidado (`ModalCriarConta`):** proposta:
-   o Início passa a ter uma ligação só ("Entrar"), que abre o ecrã novo. A
-   folha fica como convite em contexto ("guarda os teus X € de poupança"),
-   mas os botões passam a levar ao mesmo ecrã novo, em vez de terem um
-   formulário próprio.
+1. **Apple: fora.** Não há conta Apple Developer nem app iOS. Não há botão
+   nem código; o que é preciso para o ligar está no relatório final.
+2. **Email: código.** Escreves o email e recebes um código (ou uma ligação)
+   por email. Para quem já usa password, há "Entrar com password". Não
+   mexi na configuração do Supabase.
+3. **Fechar (X) para o convidado:** sim.
+4. **Folha "Criar conta":** os botões levam ao mesmo ecrã de entrar.
+5. **Imagem:** não tenho. Fica fundo liso escuro, com a estrutura pronta.
+
+---
+
+## As mudanças
+
+### 1 · Tirar os separadores "Entrar" e "Criar conta"
+
+- **Como estava:** dois caminhos. "Entrar" (`EcraAuth`, ecrã `Login`) pedia
+  email e password a quem já tinha conta; "Criar conta" era outra folha
+  (`ModalCriarConta`), com o seu próprio formulário (email + password +
+  confirmação por email), e havia ainda um ecrã `Registo` (nome, email,
+  password, caixa de aceitação), que já ninguém via. No Início: "Criar conta
+  · Entrar".
+- **Como ficou:** um caminho só. O passo do email
+  (`EcraAuth.jsx`, `PassoEmail`) pede só o email e chama
+  `signInWithOtp({ shouldCreateUser: true })`: conta nova ou antiga, o
+  servidor manda um código (e uma ligação) e a resposta no ecrã é a mesma.
+  O passo do código (`PassoCodigo`) entra com `verifyOtp`. Quem prefere a
+  password tem "Entrar com password" (`PassoPassword`) e, aí,
+  "Esqueci-me da password" (`PassoRecuperar`). Saíram `Landing`, `Registo`,
+  `Login`, `RecuperarPass` e o botão de convidado anónimo (código morto).
+  A folha de criar conta deixou de ter formulário: "Continuar com email"
+  abre o mesmo ecrã, já no passo do email (`pages/index.js:631`,
+  `ecraEntrar === "email"`). O Início tem uma ligação só, "Entrar"
+  (`EcraInicio.jsx:1024`).
+- **Regras em `lib/login.js`** (testadas em `tests/login.test.mjs`):
+  `normalizarEmail` (minúsculas, sem espaços), `emailValido`,
+  `limparCodigo` (aceita "123 456" colado), `nomeDoEmail` (nome de uma conta
+  nova) e `traduzErro` (português, nunca diz se o email tem conta).
+- **Porque é melhor:** ninguém tem de saber se já tem conta antes de dizer
+  quem é, e ninguém leva com "email já registado" ou "conta não encontrada".
+
+**Testes (browser com o Supabase simulado, 393 × 852):**
+
+| Caso | Resultado |
+|---|---|
+| Email com maiúsculas e espaço no fim (`  Rui.Silva@Mail.PT `) | Vai para o servidor como `rui.silva@mail.pt` |
+| Conta nova e conta existente | O mesmo pedido (`create_user: true`) e o mesmo ecrã: "Enviámos um email para…". Nada diz se a conta existe |
+| Código errado | "Esse código não está certo ou já passou do prazo. Pede outro.", por baixo do campo |
+| Código colado com espaço ("123 456") | Entra sozinho, sem tocar em "Entrar" |
+| Password errada | "O email ou a password não estão certos." (igual se o email não existir) |
+| Recuperar password | Pedido enviado; resposta "Se houver uma conta com…" |
+| Password certa | Entra |
+| Sem rede | "Sem ligação à internet. Tenta outra vez quando tiveres rede." |
+| Convidado | A app continua a abrir direto, sem ecrã de entrar |
+| A mesma pessoa com Google e depois com o mesmo email | O Supabase liga as duas à mesma conta (ligação automática por email verificado). Prova nos dados: 2 contas já têm Google + email e **nenhum email está em duas contas**. Não há duplicados, não é preciso ligar nada |
+
+**Ficheiros:** `EcraAuth.jsx`, `ModalCriarConta.jsx`, `EcraInicio.jsx`,
+`pages/index.js`, `lib/login.js`, `tests/login.test.mjs`.
+**Testes:** 661 passam. **Compilação:** igual ao ponto de partida.
