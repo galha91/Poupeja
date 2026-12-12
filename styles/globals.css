@@ -458,3 +458,29 @@ html.dark body {
 @media (min-width: 1024px) {
   body:has(aside.w-60) .pj-cookies { z-index: 30 !important; padding-left: 252px !important; }
 }
+
+/* ── Ecrã de entrar (EcraAuth.jsx) ──────────────────────────────────────
+   Botões dos métodos: cápsula de 50 pt (raio = metade), texto de 17 pt
+   peso 600, ícone e texto centrados em conjunto. min-height e não height:
+   com a letra do sistema no máximo o botão cresce, nada fica cortado. */
+.pj-login-botao {
+  position: relative;
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 20px;
+  border-radius: 25px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-size: 17px; font-weight: 600; line-height: 1.2; text-align: center;
+}
+.pj-login-botao:disabled { cursor: default; }
+.pj-login-botao:disabled:not([aria-busy]) { opacity: .55; }
+.pj-login-botao:focus-visible { outline: 3px solid #8fd3b8; outline-offset: 3px; }
+@keyframes pjLoginRoda { to { transform: rotate(360deg); } }
+.pj-login-roda {
+  width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: pjLoginRoda .8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pj-login-roda { animation: none; border-right-color: currentColor; opacity: .5; }
+}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { evento } from "./lib/analytics";
@@ -16,6 +16,55 @@ export function IconGoogle({ size = 18 }) {
       <path fill="#4CAF50" d="M24 44c4.8 0 9.2-1.8 12.5-4.9l-5.8-4.7C28.9 36 26.6 36.8 24 36.8c-5.3 0-9.7-3.4-11.3-8l-6 4.6C9.9 39.6 16.4 44 24 44z"/>
       <path fill="#1976D2" d="M43.6 20.5H42V20.4H24v7.2h11.3c-.8 2.3-2.2 4.2-4.1 5.6l5.8 4.7C40.5 35 44 30.1 44 24c0-1.3-.1-2.3-.4-3.5z"/>
     </svg>
+  );
+}
+
+/* Entrar (ou criar conta) com a Google. Se a conta é nova, a Google cria-a;
+   se já existe, entra nela. O browser sai para a Google e volta à app.
+   Devolve uma mensagem de erro, ou null se a navegação começou. */
+export async function entrarComGoogle({ ligarAConta = false } = {}) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return "Sem ligação à internet. Tenta outra vez quando tiveres rede.";
+  }
+  evento("login", { method: "google_attempt" });
+  const options = { redirectTo: origem() };
+  try {
+    /* Convidado com sessão anónima: liga a Google à MESMA conta. */
+    const { error } = ligarAConta
+      ? await supabase.auth.linkIdentity({ provider: "google", options })
+      : await supabase.auth.signInWithOAuth({ provider: "google", options });
+    if (error) return traduzErro(error);
+    return null;
+  } catch (e) {
+    return traduzErro(e);
+  }
+}
+
+/* Quem volta da Google com o botão "atrás" do telemóvel recebe a página da
+   memória do browser (bfcache), ainda com o botão em "A abrir…". */
+function useRepoeAoVoltar(repor) {
+  useEffect(() => {
+    const f = e => { if (e.persisted) repor(); };
+    window.addEventListener("pageshow", f);
+    return () => window.removeEventListener("pageshow", f);
+  }, [repor]);
+}
+
+/* Botão de um método: ícone e texto centrados em conjunto, cápsula de 50 pt
+   que cresce com a letra do sistema. Mostra que está a trabalhar. */
+function BotaoMetodo({ icone, texto, textoOcupado, aOcupar, desativado, onClick, estilo }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={desativado || aOcupar}
+      aria-busy={aOcupar || undefined}
+      className="pj-login-botao press pj-tap"
+      style={estilo}
+    >
+      {aOcupar ? <span className="pj-login-roda" aria-hidden="true" /> : icone}
+      <span>{aOcupar ? textoOcupado : texto}</span>
+    </button>
   );
 }
 
@@ -73,7 +122,7 @@ function Voltar({ onClick, texto = "Voltar" }) {
 }
 
 /* ── Passo do email: um campo, um botão. O servidor decide o resto. ── */
-function PassoEmail({ email, setEmail, onCodigoEnviado, onPassword, onVoltar }) {
+function PassoEmail({ email, setEmail, onCodigoEnviado, onPassword, onVoltar, desativado = false }) {
   const [erro, setErro] = useState("");
   const [aOcupar, setAOcupar] = useState(false);
 
@@ -105,7 +154,7 @@ function PassoEmail({ email, setEmail, onCodigoEnviado, onPassword, onVoltar }) 
         enterKeyHint="go" autoFocus value={email} erro={erro}
         onChange={e => { setEmail(e.target.value); if (erro) setErro(""); }}
       />
-      <BotaoPrincipal aOcupar={aOcupar}>{aOcupar ? "A enviar o código…" : "Continuar"}</BotaoPrincipal>
+      <BotaoPrincipal aOcupar={aOcupar} disabled={aOcupar || desativado}>{aOcupar ? "A enviar o código…" : "Continuar"}</BotaoPrincipal>
       <LigacaoTexto onClick={() => { if (!emailValido(email)) return setErro("Escreve primeiro o teu email."); setEmail(normalizarEmail(email)); onPassword(); }}>
         Entrar com password
       </LigacaoTexto>
@@ -294,8 +343,18 @@ export function DefinirNovaPass({ onConcluido }) {
 
 /* ── Export principal: um caminho só, sem "Entrar" contra "Criar conta" ── */
 export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
-  const [passo, setPasso] = useState(ecraInicial === "email" ? "email" : "email");
+  const [passo, setPasso] = useState(ecraInicial === "email" ? "email" : "inicio");
   const [email, setEmail] = useState("");
+  const [ocupado, setOcupado] = useState(null); // "google" enquanto a Google abre
+  const [erroMetodo, setErroMetodo] = useState("");
+  useRepoeAoVoltar(useCallback(() => setOcupado(null), []));
+
+  async function google() {
+    setErroMetodo("");
+    setOcupado("google");
+    const erro = await entrarComGoogle();
+    if (erro) { setOcupado(null); setErroMetodo(erro); }
+  }
 
   function entrou(u) {
     if (!u) return;
@@ -309,8 +368,20 @@ export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
     conteudo = <PassoPassword email={email} onAuth={entrou} onCodigo={() => setPasso("email")} onEsqueceu={() => setPasso("recuperar")} onOutroEmail={() => setPasso("email")} />;
   } else if (passo === "recuperar") {
     conteudo = <PassoRecuperar email={email} onVoltar={() => setPasso("password")} />;
+  } else if (passo === "email") {
+    conteudo = <PassoEmail email={email} setEmail={setEmail} onCodigoEnviado={() => setPasso("codigo")} onPassword={() => setPasso("password")} onVoltar={() => (ecraInicial === "email" ? onCancelar?.() : setPasso("inicio"))} />;
   } else {
-    conteudo = <PassoEmail email={email} setEmail={setEmail} onCodigoEnviado={() => setPasso("codigo")} onPassword={() => setPasso("password")} onVoltar={onCancelar} />;
+    conteudo = (
+      <div className="flex flex-col gap-3">
+        <BotaoMetodo
+          icone={<IconGoogle size={20} />} texto="Continuar com a Google" textoOcupado="A abrir a Google…"
+          aOcupar={ocupado === "google"} onClick={google}
+          estilo={{ background: "#fff", color: "#1f1f1f", border: "1px solid #dadce0" }}
+        />
+        {erroMetodo && <p role="alert" className="text-[13px] font-semibold text-center" style={{ color: "var(--pj-danger)" }}>{erroMetodo}</p>}
+        <PassoEmail email={email} setEmail={setEmail} onCodigoEnviado={() => setPasso("codigo")} onPassword={() => setPasso("password")} onVoltar={onCancelar} desativado={!!ocupado} />
+      </div>
+    );
   }
 
   return (

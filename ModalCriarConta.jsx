@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { UserPlus, X } from "lucide-react";
-import { supabase } from "./lib/supabase";
 import { evento } from "./lib/analytics";
-import { IconGoogle } from "./EcraAuth";
+import { IconGoogle, entrarComGoogle } from "./EcraAuth";
 import { lerRegistos, somarPeriodos } from "./lib/poupancaListas";
 import { eur } from "./lib/formato";
 
@@ -16,27 +15,22 @@ export default function ModalCriarConta({ local = false, onFechar, onEmail }) {
   const [erro, setErro]       = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
 
+  /* A mesma função do ecrã de entrar. Convidado local: entra/regista com a
+     Google; convidado com sessão anónima: liga a Google à mesma conta. */
   async function continuarComGoogle() {
     setErro("");
     setGoogleLoading(true);
     evento("sign_up", { method: "convidado_upgrade_google" });
-    const redirectTo = typeof window !== "undefined" ? window.location.origin : undefined;
-    try {
-      if (local) {
-        // Convidado local (sem sessão Supabase): entra/regista com Google normalmente.
-        const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
-        if (error) throw error;
-      } else {
-        // Convidado com sessão anónima: liga a identidade Google à MESMA conta
-        // (mesmo user_id) — zero migração.
-        const { error } = await supabase.auth.linkIdentity({ provider: "google", options: { redirectTo } });
-        if (error) throw error;
-      }
-    } catch (err) {
-      setErro("Não foi possível abrir a Google agora. Tenta outra vez ou continua com email.");
-      setGoogleLoading(false);
-    }
+    const falhou = await entrarComGoogle({ ligarAConta: !local });
+    if (falhou) { setErro(falhou); setGoogleLoading(false); }
   }
+
+  useEffect(() => {
+    const f = e => { if (e.persisted) setGoogleLoading(false); };
+    window.addEventListener("pageshow", f);
+    return () => window.removeEventListener("pageshow", f);
+  }, []);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end" style={{ background: "rgba(20,35,28,0.55)" }} onClick={onFechar}>
       <div className="w-full rounded-t-3xl overflow-hidden" style={{ maxHeight: "92vh", overflowY: "auto", background: "var(--pj-card)" }} onClick={e => e.stopPropagation()}>

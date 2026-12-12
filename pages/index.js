@@ -276,6 +276,19 @@ function PoupeJa({ cabaz, custosReceitas }) {
 
   /* Lê a sessão Supabase e fica a ouvir alterações (login, logout, recuperação) */
   useEffect(() => {
+    /* Quem cancela na Google volta com "#error=access_denied". Cancelar não
+       é um erro: a app abre como estava, sem mensagem e sem o lixo no URL. */
+    /* O Next, ao hidratar, faz ele próprio um replace com o URL inicial
+       (hash incluído). Limpar antes disso não serve: espera-se por ele. */
+    if (/error=access_denied/.test(window.location.hash)) {
+      const limpo = window.location.pathname + window.location.search;
+      const limpar = () => {
+        Router.events.off("routeChangeComplete", limpar);
+        if (/error=access_denied/.test(window.location.hash)) Router.replace(limpo, undefined, { shallow: true, scroll: false });
+      };
+      Router.events.on("routeChangeComplete", limpar);
+      setTimeout(limpar, 2000);
+    }
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         largarConvidadoLocal();

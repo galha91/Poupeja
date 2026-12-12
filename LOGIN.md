@@ -218,3 +218,42 @@ Contagem tirada do Supabase (`auth.users` + `auth.identities`) a 12/12/2026:
 **Ficheiros:** `EcraAuth.jsx`, `ModalCriarConta.jsx`, `EcraInicio.jsx`,
 `pages/index.js`, `lib/login.js`, `tests/login.test.mjs`.
 **Testes:** 661 passam. **Compilação:** igual ao ponto de partida.
+
+### 2 · Apple e Google em primeiro lugar
+
+- **Como estava:** o Google não aparecia no ecrã de entrar: só na folha de
+  criar conta, com um botão de 15 px. A Apple não existe.
+- **Como ficou:** "Continuar com a Google" é o primeiro botão, a toda a
+  largura (345 pt em 393), com o G oficial a cores sobre fundo branco e
+  texto `#1f1f1f`, como pede a Google (`EcraAuth.jsx`, `BotaoMetodo` e
+  `entrarComGoogle`). A mesma função serve a folha de criar conta, que liga
+  a Google à mesma conta se o convidado tiver sessão anónima
+  (`linkIdentity`). Não há Apple, GitHub nem Facebook: o código não os
+  tinha, e no Supabase há 0 contas desses métodos.
+- **Estados:** depois do toque, o botão mostra uma roda e "A abrir a
+  Google…", e os outros botões ficam desativados (não há dois pedidos).
+  Sem rede: "Sem ligação à internet…" e o botão volta a ficar ativo.
+  Quem volta da Google com o "atrás" do telemóvel encontra o botão normal
+  (evento `pageshow`, `useRepoeAoVoltar`). Quem cancela na Google volta com
+  `#error=access_denied`: a app abre como estava, sem mensagem, e o lixo
+  sai do endereço (`pages/index.js`, depois de o Next fazer o seu próprio
+  replace). A roda fica parada com "reduzir movimento".
+- **Botões em CSS num só sítio:** `.pj-login-botao` em
+  `styles/globals.css` (cápsula de 50 pt, raio 25, 17 pt/600, ícone e texto
+  centrados juntos, `min-height` para crescer com a letra grande).
+- **Regra 4.8 da App Store:** não se aplica enquanto não houver app iOS.
+  Quando houver, a Apple obriga a oferecer o "Iniciar sessão com a Apple"
+  ao lado da Google (ver "O que só tu podes fazer").
+- **Porque é melhor:** 64 % das contas são Google; agora entram num toque
+  a partir do ecrã onde procuram, sem password para esquecer.
+
+| Caso | Resultado |
+|---|---|
+| Ordem e largura | Google acima do email, 345 px de largura |
+| Toque em "Continuar com a Google" | "A abrir a Google…", botão do email desativado, sai para `…/authorize?provider=google&redirect_to=<site>` |
+| Cancelar na Google | App normal, sem mensagem vermelha, endereço limpo |
+| Sem rede | Mensagem em português, botão volta a ativo |
+
+**Ficheiros:** `EcraAuth.jsx`, `ModalCriarConta.jsx`, `pages/index.js`,
+`styles/globals.css`. **Testes:** 661 passam. **Compilação:** igual ao ponto
+de partida.
