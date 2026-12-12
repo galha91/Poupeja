@@ -332,3 +332,72 @@ de partida.
 
 **Ficheiros:** `EcraAuth.jsx`, `styles/globals.css`. **Testes:** 661 passam.
 **Compilação:** igual ao ponto de partida.
+
+### 5 · Uma imagem a sério
+
+- **Como estava:** a cor lisa do tema (`--pj-surface`, creme `#f6f5f0` no
+  claro). Sem gradiente roxo, mas igual a qualquer ecrã de definições.
+- **Como ficou (sem fotografia, porque não há):** fundo liso escuro
+  `#101512`. Não inventei a cor: é o fundo do **tema escuro que o projeto
+  já tem** (`html.dark` em `styles/globals.css`), um escuro quente com laivo
+  verde da marca. Todo o fluxo de entrar (primeiro ecrã e passos do email)
+  usa os valores desse tema, seja qual for o tema da app (`.pj-login`,
+  `.pj-login-passo`). Assim não salta de escuro para claro a meio. A barra do
+  sistema (Android, PWA) passa a `#101512` enquanto o ecrã está aberto e
+  volta ao verde `#0b6b4f` à saída (`useCorDaBarra`).
+- **A estrutura da fotografia está pronta** (`ImagemLogin` em
+  `EcraAuth.jsx`, `.pj-login-imagem` em `styles/globals.css`,
+  `IMAGEM_LOGIN` em `lib/login.js`): ocupa até 55 % da altura com
+  `object-fit: cover` e ponto de interesse (`foco`); a cor lisa fica por
+  baixo enquanto carrega e a fotografia aparece com um desvanecer de 0,4 s
+  (nenhum com "reduzir movimento"); os últimos 30 % desvanecem para a cor
+  lisa. Para a ligar basta preencher `IMAGEM_LOGIN` com o ficheiro, o foco
+  e a cor escura de baixo.
+- **Porque é melhor:** o ecrã deixa de parecer uma página de definições e
+  fica pronto para receber a fotografia, sem voltar a mexer no código.
+
+**Contraste medido nas cores calculadas pelo browser (tema claro e escuro
+da app, iguais):**
+
+| Par | Contraste | Mínimo |
+|---|---|---|
+| "PoupeJá" (branco) sobre `#101512` | 18,5:1 | 4,5:1 |
+| X (branco) sobre `#101512` | 18,5:1 | 3:1 |
+| "Continuar com a Google" `#1f1f1f` sobre branco | 16,5:1 | 4,5:1 |
+| "Continuar com email" branco sobre `#2a2a2d` | 14,3:1 | 4,5:1 |
+| Rótulo "Email" sobre o fundo | 8,6:1 | 4,5:1 |
+| Texto escrito no campo | 14,9:1 | 4,5:1 |
+| Erro `#e0806b` sobre o fundo | 6,6:1 | 4,5:1 |
+
+**Três direções para a fotografia (é a única coisa que pode ser só tua):**
+
+1. **O produto em uso:** mãos a segurar um talão de supermercado amarrotado
+   ao lado do telemóvel com o PoupeJá aberto, numa bancada de cozinha, luz
+   de janela. É a fotografia que diz o que a app faz. Onde: fotografa tu
+   próprio (é a melhor opção e não tem licença a tratar) ou procura
+   "receipt phone kitchen" no Unsplash ou no Pexels.
+2. **Um lugar:** um corredor de supermercado português ou uma banca de
+   mercado (fruta, preços escritos à mão), tirado de cima ou ao nível dos
+   olhos, com o fundo desfocado. Diz "isto é sobre as compras de todos os
+   dias, cá". Onde: Unsplash ou Pexels ("mercado Lisboa", "Portuguese
+   market"), ou uma fotografia tua num mercado municipal.
+3. **Um pormenor de textura:** moedas de euro e um talão em grande plano,
+   ou o porquinho mealheiro sobre madeira, com luz quente. É a mais
+   discreta e a que melhor aguenta texto por cima. Onde: Unsplash/Pexels
+   ("euro coins close up") ou fotografa um mealheiro em casa.
+
+**Licenças que podes usar:** fotografias tuas; **Unsplash License** e
+**Pexels License** (uso comercial grátis, sem atribuição obrigatória,
+podes alterar; não podes revender a fotografia tal como está). Evita o
+Google Imagens, o Pinterest e bancos pagos sem licença comprada. Não uses
+fotografias com pessoas reconhecíveis ou marcas visíveis (logótipos de
+supermercados), por causa dos direitos de imagem e das marcas.
+
+**De que preciso:** vertical, pelo menos **1290 × 1400 px** (a largura de um
+iPhone grande a 3×), com o motivo principal no **terço de cima e ao
+centro**. A metade de baixo deve ser escura ou simples, porque desvanece
+para a cor lisa. Eu converto-a para WebP abaixo de 300 KB e escolho a cor
+de baixo a partir dos tons escuros da própria fotografia.
+
+**Ficheiros:** `EcraAuth.jsx`, `lib/login.js`, `styles/globals.css`.
+**Testes:** 661 passam. **Compilação:** igual ao ponto de partida.

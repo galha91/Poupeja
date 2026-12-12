@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { ArrowLeft, Eye, EyeOff, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { evento } from "./lib/analytics";
-import { normalizarEmail, emailValido, limparCodigo, nomeDoEmail, traduzErro } from "./lib/login";
+import { normalizarEmail, emailValido, limparCodigo, nomeDoEmail, traduzErro, IMAGEM_LOGIN } from "./lib/login";
 
 const origem = () => (typeof window !== "undefined" ? window.location.origin : undefined);
 const refConvite = () => { try { return localStorage.getItem("poupeja_ref") || undefined; } catch { return undefined; } };
@@ -350,6 +350,35 @@ function mostrarBotaoAcimaDoTeclado(e) {
   setTimeout(() => botao.scrollIntoView({ block: "nearest" }), 300); // depois do teclado abrir
 }
 
+/* A fotografia carrega por cima da cor lisa e aparece sem salto. */
+function ImagemLogin({ imagem }) {
+  const [pronta, setPronta] = useState(false);
+  if (!imagem) return null;
+  return (
+    <div className="pj-login-imagem" aria-hidden="true">
+      <img
+        src={imagem.src} alt="" width={imagem.largura} height={imagem.altura}
+        decoding="async" fetchpriority="high"
+        style={{ objectPosition: imagem.foco || "50% 50%" }}
+        className={pronta ? "pronta" : undefined}
+        onLoad={() => setPronta(true)}
+      />
+    </div>
+  );
+}
+
+/* A barra do sistema (Android, PWA) acompanha o fundo escuro enquanto o
+   ecrã de entrar está aberto, e volta ao verde da marca à saída. */
+function useCorDaBarra(cor) {
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const antes = meta.getAttribute("content");
+    meta.setAttribute("content", cor);
+    return () => meta.setAttribute("content", antes);
+  }, [cor]);
+}
+
 /* ── Export principal: um caminho só, sem "Entrar" contra "Criar conta" ── */
 export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
   const [passo, setPasso] = useState(ecraInicial === "email" ? "email" : "inicio");
@@ -357,6 +386,8 @@ export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
   const [ocupado, setOcupado] = useState(null); // "google" enquanto a Google abre
   const [erroMetodo, setErroMetodo] = useState("");
   useRepoeAoVoltar(useCallback(() => setOcupado(null), []));
+  const fundo = IMAGEM_LOGIN?.fundo || "#101512";
+  useCorDaBarra(fundo);
 
   async function google() {
     setErroMetodo("");
@@ -403,14 +434,15 @@ export default function EcraAuth({ onAuth, onCancelar, ecraInicial }) {
     /* Passos do email: sem título, a começar logo no topo, para o botão
        caber acima do teclado mesmo num ecrã de 320 × 568. */
     return (
-      <main className="pj-login-passo" onFocus={mostrarBotaoAcimaDoTeclado}>
+      <main className="pj-login-passo" onFocus={mostrarBotaoAcimaDoTeclado} style={IMAGEM_LOGIN?.fundo ? { "--pj-login-fundo": IMAGEM_LOGIN.fundo } : undefined}>
         {conteudo}
       </main>
     );
   }
 
   return (
-    <main className="pj-login">
+    <main className="pj-login" style={IMAGEM_LOGIN?.fundo ? { "--pj-login-fundo": IMAGEM_LOGIN.fundo } : undefined}>
+      <ImagemLogin imagem={IMAGEM_LOGIN} />
       {/* O convidado tem de poder sair: a app abre em modo convidado e este
           ecrã é só para quem quer guardar os dados numa conta. */}
       {onCancelar && (

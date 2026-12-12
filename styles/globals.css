@@ -522,3 +522,57 @@ html.dark body {
   color: var(--pj-text);
 }
 .pj-login-fechar:focus-visible { outline: 3px solid #8fd3b8; outline-offset: 2px; }
+
+/* ── Fundo do ecrã de entrar ────────────────────────────────────────────
+   O fluxo de entrar é sempre escuro (fotografia em cima, cor lisa em
+   baixo), seja qual for o tema da app. Em vez de inventar cores, usa os
+   VALORES do tema escuro que o projeto já tem (html.dark, acima): o
+   escuro quente com laivo verde da marca. --pj-login-fundo é a cor lisa de
+   baixo; quando houver fotografia, troca-se pelo tom escuro da própria
+   fotografia (lib/login.js → IMAGEM_LOGIN.fundo). */
+.pj-login, .pj-login-passo {
+  color-scheme: dark;
+  --pj-login-fundo: #101512;
+  --pj-surface:     var(--pj-login-fundo);
+  --pj-card:        #171d19;
+  --pj-subtle:      #202823;
+  --pj-border:      #2b342e;
+  --pj-text:        #eef0ea;
+  --pj-text-strong: #dce3dd;
+  --pj-text-muted:  #a8b4ac;
+  --pj-text-faint:  #839088;
+  --pj-brand:       #0d7a5a;
+  --pj-brand-ink:   #57b392;
+  --pj-brand-soft:  rgba(87,179,146,0.32);
+  --pj-danger:      #e0806b; /* 5,4:1 sobre o fundo */
+  background: var(--pj-login-fundo);
+  color: var(--pj-text);
+}
+.pj-login-marca h1 { color: #fff; }
+.pj-login-fechar { color: #fff; }
+
+/* A fotografia: ocupa o topo até ~55 % da altura, cortada para preencher
+   (cover) com o ponto de interesse definido. A cor lisa está por baixo
+   enquanto carrega (sem salto) e o desvanecer cobre os últimos 30 % da
+   fotografia: a marca e os botões nunca ficam sobre zonas claras. */
+.pj-login-imagem {
+  position: absolute; z-index: 0; inset: 0 0 auto 0;
+  height: 55%;
+  background: var(--pj-login-fundo);
+  overflow: hidden;
+  pointer-events: none;
+}
+.pj-login-imagem img {
+  width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity .4s ease;
+}
+.pj-login-imagem img.pronta { opacity: 1; }
+.pj-login-imagem::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 30%;
+  background: linear-gradient(to bottom, transparent, var(--pj-login-fundo));
+}
+@media (prefers-reduced-motion: reduce) {
+  .pj-login-imagem img { transition: none; }
+}
+.pj-login > :not(.pj-login-imagem) { position: relative; z-index: 1; }
+.pj-login > .pj-login-fechar { position: absolute; z-index: 2; }
