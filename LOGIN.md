@@ -1,0 +1,179 @@
+# Ecrã de entrar do PoupeJá: redesenho
+
+Documento de trabalho do redesenho do ecrã de entrar. Atualizado no fim de
+cada mudança. Estado atual: **Fase 0 concluída, à espera de 4 decisões**
+(ver o fim deste ficheiro).
+
+---
+
+## Fase 0 · Conhecer o login
+
+### As três linhas (preenchidas a partir do código, a confirmar)
+
+- **A minha app:** o PoupeJá compara preços de supermercados e combustíveis
+  e guarda talões, garantias e listas de compras, para famílias em Portugal
+  que querem gastar menos.
+- **A imagem:** não encontrei nenhuma fotografia para este ecrã no projeto
+  (`public/` só tem ícones, o `og.png` e as fotografias das receitas). Fica
+  "não tenho" até indicares outra.
+- **Métodos de login:** assumo "Apple, Google e email", que é o que o ecrã
+  pedido descreve.
+
+### A stack em 4 linhas
+
+1. **Plataforma:** web (Next.js 14, Pages Router, React 18) em
+   xn--poupej-uta.com, também instalável como PWA. A app Android é um TWA ou
+   um invólucro Capacitor que carrega o mesmo site (`capacitor.config.json`
+   → `server.url`). Não há pasta `ios/`: **ainda não existe app iOS**.
+2. **Estilos:** Tailwind 3 mais variáveis CSS próprias (`--pj-*`) em
+   `styles/globals.css`, com tema claro e escuro (a classe `.dark` no
+   `<html>`). Letras: DM Sans (texto) e Fraunces (`font-display`). Ícones:
+   `lucide-react`.
+3. **Autenticação:** Supabase Auth (`lib/supabase.js`), no cliente. Email e
+   password (`signUp`, `signInWithPassword`, `resetPasswordForEmail`),
+   Google (`signInWithOAuth`, `linkIdentity`) e conta anónima
+   (`signInAnonymously`, só como recurso).
+4. **Modo convidado:** quem não tem sessão entra sozinho como **convidado
+   local** (`convidadoLocalNovo()` em `pages/index.js:51`). Os dados ficam no
+   `localStorage` e sobem para a conta no primeiro login (`pull()` de
+   `lib/sync.js`). A conversão é contada por `registarConversaoConvidado()`
+   (`lib/convidado.js`).
+
+### O que a pessoa vê hoje (é diferente do que o pedido descreve)
+
+O pedido fala de um cartão com "Welcome back", separadores e ícones sociais.
+**O PoupeJá não tem esse ecrã.** O que existe:
+
+- O `EcraAuth.jsx` tem 4 ecrãs internos: `Landing`, `Registo`, `Login` e
+  `RecuperarPass`. Mas o `pages/index.js:629` abre-o **sempre** com
+  `ecraInicial="login"`, e o "Voltar" do Login chama `onCancelar`. Por isso
+  **a `Landing` e o `Registo` nunca aparecem a ninguém**: são código morto.
+  O `!user` da mesma linha também nunca acontece, porque sem sessão a app
+  cria logo um convidado local.
+- Para "criar conta" existe outro sítio: a folha `ModalCriarConta.jsx`
+  (Google ou email e password), aberta a partir de vários ecrãs.
+- No Início, o convidado vê a ligação "Criar conta · Entrar"
+  (`EcraInicio.jsx:1024-1026`).
+
+**Problema mais grave:** quem tem conta Google (136 das 214 contas) e toca em
+"Entrar" encontra só email e password. O Google só aparece na folha de
+**criar** conta. Funciona (o OAuth entra na conta que já existe), mas a
+pessoa tem de adivinhar que "Criar conta" é o caminho para entrar.
+
+### Inventário do ecrã atual, de cima para baixo
+
+**Ecrã "Entrar" (`Login`, `EcraAuth.jsx:470-560`), o único que se vê:**
+
+| # | Elemento | Decisão | Porquê |
+|---|---|---|---|
+| 1 | "← Voltar" | **Muda** para um "Fechar" (X) de 44 pt, no canto superior esquerdo, por cima da imagem | O convidado tem de poder sair sem entrar. O spec não tem nenhuma saída, e sem ela o convidado fica preso |
+| 2 | "BEM-VINDO DE VOLTA" (sobretítulo) | **Sai** | Não diz nada, e é falso para quem ainda não tem conta |
+| 3 | "Entrar na conta" (título) | **Sai** | Fica no lugar dele o símbolo e o nome da app |
+| 4 | "Usa as credenciais que criaste." | **Sai** | Supõe que a pessoa já tem password, o que não é verdade para as contas Google |
+| 5 | Rótulo "EMAIL" + campo | **Muda** para o 2.º passo do botão "Continuar com email" | O primeiro ecrã é uma escolha, não um formulário |
+| 6 | Rótulo "PASSWORD" + campo + olho | **Muda** para o 3.º passo, só se a pessoa usar password | Ver a decisão 2 no fim |
+| 7 | Caixa de erro vermelha | **Muda** para texto por baixo do campo, com `role="alert"` | O erro fica junto do campo que o causou |
+| 8 | Botão "Entrar →" | **Muda** para "Continuar" no passo do email | Um caminho só, sem "entrar" contra "criar" |
+| 9 | "Esqueceu a palavra-passe?" | **Muda de sítio** para o passo da password | Só faz sentido a quem tem password |
+
+**Ecrã `Landing` (código morto, `EcraAuth.jsx:86-170`):** porquinho num
+quadrado verde, "A tua carteira digital portuguesa", "PoupeJá", 4 cartões de
+funcionalidades, "Grátis · Sem cartão…", botão Google, botão de convidado com
+legenda, "Preferes email? Criar conta · Já tenho conta" e o banner de
+instalar. **Sai tudo.** O porquinho e o nome passam para a marca do ecrã novo.
+O convidado não precisa de botão, porque a app já abre em modo convidado.
+
+**Ecrã `Registo` (código morto):** nome, email, password, caixa de
+privacidade, aceitação da política. **Sai.** A aceitação passa a ser as
+ligações legais do ecrã principal. O nome continua a sair do email, como já
+acontece na `ModalCriarConta`, e muda-se nas Definições.
+
+**Fora do ecrã, mas ligados a ele:** a `ModalCriarConta` (folha de criar
+conta do convidado) e "Criar conta · Entrar" no Início. Ver a decisão 4.
+
+### Métodos de login: o que há de verdade
+
+Contagem tirada do Supabase (`auth.users` + `auth.identities`) a 12/12/2026:
+
+| Método | Configurado | Contas | Ativas nos últimos 30 dias | O que falta |
+|---|---|---|---|---|
+| **Google** | Sim, a funcionar | 136 | 106 | Só aparecer no ecrã de entrar |
+| **Email + password** | Sim, a funcionar | 78 | 30 | Passar a ser um botão; decidir código ou password |
+| **Apple** | **Não.** Não há código, não há nenhuma identidade Apple | 0 | 0 | Apple Developer (99 $/ano), Services ID, chave .p8, ligar no Supabase. Fica escondido atrás de uma opção desligada |
+| **Anónimo (Supabase)** | Há código (`signInAnonymously`), mas não existe nenhuma conta anónima | 0 | 0 | Nada. Na prática o convidado é **local** |
+| GitHub / Facebook | Não existem | 0 | 0 | Nada a retirar |
+
+- **2 contas** têm dois métodos ligados (Google + email) e **nenhum email
+  aparece em mais do que uma conta**. Ou seja, hoje não há contas duplicadas.
+- Não consegui ler a configuração de fornecedores do Supabase (o endpoint
+  `/auth/v1/settings` está bloqueado pela rede desta sessão). O estado da
+  Apple e do anónimo foi deduzido dos dados e do código.
+
+### Fluxos que dependem deste ecrã e não podem partir
+
+1. **Entrar com email e password:** `signInWithPassword` → `onAuth` →
+   `setEcraEntrar(false)`. A pessoa volta ao separador onde estava, porque o
+   estado do `index.js` não se perde.
+2. **Entrar ou criar conta com Google:** `signInWithOAuth`, `redirectTo` =
+   origem → `onAuthStateChange` → `largarConvidadoLocal()` +
+   `sessionParaUser`. **Volta sempre ao Início**, não ao ecrã onde estava
+   (falha que já existe hoje).
+3. **Criar conta por email (convidado local):** `signUp` com
+   `emailRedirectTo` → email de confirmação → o link abre a origem → sessão.
+   O `/confirmar` é uma rota antiga que redireciona para `/`.
+4. **Convidado anónimo → conta:** `updateUser` / `linkIdentity` mantêm o
+   mesmo `user_id`. Hoje não tem utilizadores, mas o código fica.
+5. **Recuperar password:** `resetPasswordForEmail` → link → evento
+   `PASSWORD_RECOVERY` → `DefinirNovaPass` (`index.js:623`).
+6. **Dados do convidado → conta:** o `pull()` do `lib/sync.js` sobe as chaves
+   locais no primeiro login. **Não mexo nisto.**
+7. **Sair:** `handleLogout` → `signOut` → volta a convidado local.
+8. **`/?entrar=1`:** abre o ecrã de entrar (usado pelo `/admin`).
+9. **Estatísticas:** `evento("login", { method })` e
+   `registarConversaoConvidado()`. Os nomes dos eventos mantêm-se.
+
+### Testes e compilação, ponto de partida
+
+- `npm test`: 643 testes, **637 passam, 6 falham**. Os 6 falham por faltar a
+  pasta `node_modules` nesta sessão (`Cannot find package
+  '@supabase/supabase-js'`), não por causa do login.
+- `next build`: não corre sem `node_modules`. As dependências não foram
+  instaladas (é preciso autorização).
+
+### Nota de partida: 26/100
+
+| # | Critério | Nota | Porquê |
+|---|---|---|---|
+| 1 | Um caminho só | 2 | "Entrar" e "Criar conta" são dois sítios diferentes (ecrã e folha), com campos diferentes |
+| 2 | Apple e Google à vista e a funcionar | 2 | O Google funciona, mas não está no ecrã de entrar. A Apple não existe |
+| 3 | Email como botão, sem atrito | 2 | Dois campos logo à cabeça. Os campos não têm `autoComplete` nem `name`, por isso o gestor de passwords tem de adivinhar |
+| 4 | Zero texto inútil | 5 | Três linhas de cabeçalho que não informam. Pelo menos não há emoji, cartão nem inglês |
+| 5 | Fundo com identidade | 2 | Cor lisa do tema (`--pj-surface`). Legível, mas igual a qualquer ecrã de definições |
+| 6 | Botões ao alcance do polegar | 3 | O formulário e o botão estão na metade de cima. O "Voltar" fica no canto mais difícil de alcançar |
+| 7 | Ligações legais | 1 | Nenhuma no ecrã de entrar. A política existe (`/privacidade`); os termos não existem |
+| 8 | Etiqueta "última vez" | 0 | Não existe |
+| 9 | Acessibilidade | 4 | Bom contraste nos tokens. Mas os rótulos são `<p>` e não `<label>` (o leitor de ecrã não os liga ao campo), o olho não tem nome e tem 32 px |
+| 10 | Estados de carregamento e erro | 5 | O botão mostra "A entrar…" e fica desativado, e os erros vêm traduzidos. Sem rede aparece a mensagem crua do browser |
+
+---
+
+## Decisões em aberto (preciso delas antes da mudança 1)
+
+1. **As três linhas:** confirma as de cima ou corrige-as. E indica a imagem,
+   se tiveres uma.
+2. **Email: código ou password?** Proposta: código de 6 dígitos por email
+   (`signInWithOtp`). Um só caminho, igual para quem tem conta e para quem
+   não tem, e serve as 78 contas de email sem perderem nada. Para isso é
+   preciso mexer na **configuração do Supabase**: o template "Magic Link"
+   tem de incluir `{{ .Token }}`, e é preciso SMTP próprio, porque o SMTP do
+   Supabase só manda 2 emails por hora. A alternativa sem mexer na
+   configuração: email → password → "Continuar". Quem não tem conta recebe
+   o email de confirmação, e a resposta é igual nos dois casos.
+3. **Saída para o convidado:** um "Fechar" (X) de 44 pt por cima da imagem,
+   no canto superior esquerdo. O spec não tem saída, mas a app abre em modo
+   convidado e sem ela a pessoa fica presa.
+4. **A folha "Criar conta" do convidado (`ModalCriarConta`):** proposta:
+   o Início passa a ter uma ligação só ("Entrar"), que abre o ecrã novo. A
+   folha fica como convite em contexto ("guarda os teus X € de poupança"),
+   mas os botões passam a levar ao mesmo ecrã novo, em vez de terem um
+   formulário próprio.
