@@ -709,9 +709,9 @@ function Utilizadores({ stats, cresc }) {
     <div className="space-y-4">
       <Grelha4>
         <Kpi rotulo="Contas registadas" ajuda={`${num(stats.confirmados)} com email confirmado · no total`} valor={stats.total} />
-        <Kpi rotulo="Ativas" ajuda={`fizeram login, ${txt}`} valor={stats.periodo?.ativos ?? stats.ativos7 ?? "—"} />
+        <Kpi rotulo="Ativas" ajuda={`usaram a conta, ${txt}`} valor={stats.periodo?.ativos ?? stats.ativos7 ?? "—"} />
         <Kpi rotulo="Convidados" ajuda={conv ? `${num(conv.converteram)} criaram conta (${pct(conv.converteram, conv.total)}%)` : "sem conta"} valor={conv?.total ?? stats.convidados ?? 0} />
-        <Kpi rotulo="Nunca voltaram" ajuda="contas sem 2.º login" valor={stats.nuncaVoltaram ?? "—"} />
+        <Kpi rotulo="Nunca voltaram" ajuda="sem atividade depois do registo" valor={stats.nuncaVoltaram ?? "—"} />
       </Grelha4>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -874,13 +874,13 @@ function ListaContas({ stats }) {
       <button onClick={() => setAberta(v => !v)} aria-expanded={aberta} className="w-full flex items-center gap-2 px-5 py-4 text-left">
         <h2 className="font-semibold text-slate-800">Contas</h2>
         <span className="text-xs font-semibold text-slate-500 bg-slate-100 rounded-full px-2 py-0.5 tabular-nums">{stats.recentes.length < stats.total ? `${stats.recentes.length} de ${stats.total}` : stats.recentes.length}</span>
-        <span className="text-xs text-slate-400 hidden sm:inline">{stats.recentes.length < stats.total ? "mais recentes e últimos logins" : "todas"}</span>
+        <span className="text-xs text-slate-400 hidden sm:inline">{stats.recentes.length < stats.total ? "mais recentes e últimas atividades" : "todas"}</span>
         <ChevronDown size={18} className={`ml-auto text-slate-400 transition-transform ${aberta ? "rotate-180" : ""}`} />
       </button>
       {aberta && (
         <div className="px-5 -mt-2 pb-2 text-right">
-          <BotaoCsv nome="contas" linhas={() => [["Email", "Registo", "Último login", "Confirmado", "Google", "Plataforma", "App", "Push"],
-            ...lista.map(u => [u.convidado ? "Convidado" : u.email, u.criado, u.ultimoAcesso || "", u.confirmado ? "sim" : "não", u.google ? "sim" : "não", u.dispositivo?.platform || "", u.dispositivo?.pwa ? "sim" : "não", comPush.has(u.email) ? "sim" : "não"])]} />
+          <BotaoCsv nome="contas" linhas={() => [["Email", "Registo", "Última atividade", "Dias ativos", "Confirmado", "Google", "Plataforma", "App", "Push"],
+            ...lista.map(u => [u.convidado ? "Convidado" : u.email, u.criado, u.ultimoAcesso || "", u.diasAtivos ?? "", u.confirmado ? "sim" : "não", u.google ? "sim" : "não", u.dispositivo?.platform || "", u.dispositivo?.pwa ? "sim" : "não", comPush.has(u.email) ? "sim" : "não"])]} />
         </div>
       )}
 
@@ -899,7 +899,7 @@ function ListaContas({ stats }) {
             <Segmentado
               valor={ordem}
               onChange={setOrdem}
-              opcoes={[["registo", "Registo"], ["login", "Último login"]]}
+              opcoes={[["registo", "Registo"], ["login", "Última atividade"]]}
             />
           </div>
 
@@ -917,7 +917,7 @@ function ListaContas({ stats }) {
                   <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                     Registo {fmtData(u.criado)}
                     <span className="text-slate-300"> · </span>
-                    {u.ultimoAcesso ? <>login {fmtRelativo(u.ultimoAcesso)}</> : <span className="text-slate-400">nunca voltou</span>}
+                    {u.ultimoAcesso ? <>ativo {fmtRelativo(u.ultimoAcesso)}{u.diasAtivos > 1 ? <span className="text-slate-400"> · {u.diasAtivos} dias</span> : null}</> : <span className="text-slate-400">sem atividade</span>}
                   </p>
                 </div>
                 <div className="hidden sm:flex items-center gap-1 shrink-0">
