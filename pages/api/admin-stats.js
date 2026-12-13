@@ -55,8 +55,13 @@ export default async function handler(req, res) {
     // PWA renova a sessão sozinha, por isso ficava igual ao registo. A função
     // admin_atividade lê a tabela atividade_utilizador (renovações de sessão
     // por dia, desde junho 2026). Se falhar, fica o last_sign_in_at.
-    const { data: atividade, error: atividadeErr } = await admin.rpc("admin_atividade");
+    const [{ data: atividade, error: atividadeErr }, { data: retencaoContas, error: retencaoErr }] = await Promise.all([
+      admin.rpc("admin_atividade"),
+      admin.rpc("admin_retencao_contas", { p_excluir: [...adminIds], p_dias: 90 }),
+    ]);
     if (atividadeErr) console.error("admin_atividade:", atividadeErr.message);
+    if (retencaoErr) console.error("admin_retencao_contas:", retencaoErr.message);
+    const emRisco = new Set(retencaoContas?.emRisco || []);
     const atividadeMap = Object.fromEntries((atividade || []).map(a => [a.user_id, a]));
     for (const u of todos) {
       const a = atividadeMap[u.id]?.ultima;
@@ -261,10 +266,18 @@ export default async function handler(req, res) {
         google: (u.app_metadata?.providers || []).includes("google"),
         ultimoAcesso: u.ultima_atividade || null,
         diasAtivos: u.dias_ativos,
+        emRisco: emRisco.has(u.id),
         dispositivo: dispositivoMap[u.id] || null,
       }));
 
     return res.status(200).json({
+      contasAtividade: retencaoContas ? {
+        serie: retencaoContas.serie || [],
+        coortes: (retencaoContas.coortes || []).slice(0, 8),
+        ativosHoje: retencaoContas.ativosHoje ?? 0,
+        ativos30: retencaoContas.ativos30 ?? 0,
+        emRisco: emRisco.size,
+      } : null,
       total,
       convidados,
       entradasConvidado,

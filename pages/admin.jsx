@@ -4,9 +4,9 @@ import Head from "next/head";
 import { supabase } from "../lib/supabase";
 import {
   ShieldCheck, RefreshCw, ArrowLeft, CheckCircle2, Bell, Send, ChevronDown, Search,
-  LayoutDashboard, BarChart3, Users, Megaphone, ArrowUpRight, ArrowDownRight, Minus,
+  LayoutDashboard, Users, Megaphone, ArrowUpRight, ArrowDownRight, Minus,
   MousePointerClick, Gauge, Store, Bug, Repeat, Mail, Globe, Activity, SearchX, Route, AlertTriangle, Hourglass,
-  Download, Target, Trash2, Copy, Plus, Newspaper as Publicacao, Timer, MessageSquare, Wallet, PiggyBank,
+  Download, Target, Copy, Newspaper as Publicacao, Timer, Wallet, PiggyBank,
 } from "lucide-react";
 
 // Painel privado do dono, do mais geral para o mais detalhado:
@@ -21,11 +21,9 @@ import {
 
 const ABAS = [
   { id: "geral", rotulo: "Geral", Icone: LayoutDashboard },
-  { id: "aquisicao", rotulo: "Aquisição", Icone: BarChart3 },
+  { id: "pessoas", rotulo: "Pessoas", Icone: Users },
   { id: "uso", rotulo: "Uso", Icone: MousePointerClick },
-  { id: "utilizadores", rotulo: "Utilizadores", Icone: Users },
-  { id: "qualidade", rotulo: "Qualidade", Icone: Gauge },
-  { id: "avisos", rotulo: "Avisos", Icone: Megaphone },
+  { id: "tecnico", rotulo: "Técnico", Icone: Gauge },
 ];
 
 // Nomes legíveis dos eventos de lib/analytics.js.
@@ -264,6 +262,17 @@ export default function Admin() {
             )}
             {estado === "ok" && (
               <button
+                onClick={() => { setAba(a => (a === "avisos" ? "geral" : "avisos")); window.scrollTo({ top: 0 }); }}
+                aria-label="Enviar notificação"
+                aria-pressed={aba === "avisos"}
+                className={`press inline-flex items-center gap-1.5 h-9 px-3 rounded-[10px] border text-sm font-semibold ${aba === "avisos" ? "border-[color:var(--pj-brand)] bg-[color:var(--pj-brand-wash)] text-[color:var(--pj-brand-ink)]" : "border-[color:var(--pj-border)] bg-[color:var(--pj-card)] text-[color:var(--pj-text-muted)] hover:bg-[color:var(--pj-subtle)] hover:text-[color:var(--pj-text)]"}`}
+              >
+                <Megaphone size={14} />
+                <span className="hidden sm:inline">Notificação</span>
+              </button>
+            )}
+            {estado === "ok" && (
+              <button
                 onClick={() => carregar()}
                 disabled={aAtualizar}
                 aria-label="Atualizar"
@@ -291,7 +300,7 @@ export default function Admin() {
           className="lg:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-md border-t"
           style={{ background: "var(--pj-nav)", borderColor: "var(--pj-border)", boxShadow: "0 -4px 24px rgba(20,35,28,.07)", paddingBottom: "env(safe-area-inset-bottom)" }}
         >
-          <div className="max-w-md mx-auto grid grid-cols-6 gap-0.5 px-1 py-1.5">
+          <div className="max-w-md mx-auto grid grid-cols-4 gap-0.5 px-1 py-1.5">
             {ABAS.map(({ id, rotulo, Icone }) => {
               const ativo = aba === id;
               return (
@@ -352,11 +361,10 @@ export default function Admin() {
         {estado === "ok" && stats && (
           <PeriodoCtx.Provider value={dias}>
           <div role="tabpanel" className={aAtualizar ? "opacity-60 transition-opacity" : "transition-opacity"}>
-            {aba === "geral" && <VisaoGeral stats={stats} trafego={trafego} cresc={crescimento} irPara={setAba} pedir={pedir} atualizarCresc={atualizarCresc} />}
-            {aba === "aquisicao" && <Trafego dados={trafego} cresc={crescimento} onRepor={reporVisitas} estadoRepor={estadoRepor} pedir={pedir} atualizarCresc={atualizarCresc} />}
-            {aba === "uso" && <Uso stats={stats} cresc={crescimento} />}
-            {aba === "utilizadores" && <Utilizadores stats={stats} cresc={crescimento} />}
-            {aba === "qualidade" && <Qualidade cresc={crescimento} />}
+            {aba === "geral" && <VisaoGeral stats={stats} trafego={trafego} cresc={crescimento} irPara={setAba} pedir={pedir} atualizarCresc={atualizarCresc} onRepor={reporVisitas} estadoRepor={estadoRepor} />}
+            {aba === "pessoas" && <Utilizadores stats={stats} cresc={crescimento} />}
+            {aba === "uso" && <Uso cresc={crescimento} />}
+            {aba === "tecnico" && <Qualidade cresc={crescimento} />}
             {aba === "avisos" && (
               <Avisos
                 stats={stats}
@@ -380,19 +388,23 @@ export default function Admin() {
 
 /* ───────────────────────── Separadores ───────────────────────── */
 
-function VisaoGeral({ stats, trafego, cresc, irPara, pedir, atualizarCresc }) {
+function VisaoGeral({ stats, trafego, cresc, irPara, pedir, atualizarCresc, onRepor, estadoRepor }) {
   const { dias, txt } = usePeriodo();
   const [editarMetas, setEditarMetas] = useState(false);
+  const [serie, setSerie] = useState("visitantes"); // visitantes | registos | ativos
   const p = trafego?.proprio;
   const r = cresc?.retencao;
-  const e = cresc?.emails;
   const conv = stats.entradasConvidado;
+  const ca = stats.contasAtividade;
   const metas = cresc?.metas || {};
   const escala = dias / 7; // as metas são semanais
   const meta = (k) => (metas[k] ? Math.round(metas[k] * escala) : null);
-  const totalEmails = (stats.subFolhetos ?? 0) + (stats.subCombustivel ?? 0);
-  const origens = (p?.origens || []).filter(o => o.origem !== "interno").map(o => ({ rotulo: NOMES_ORIGEM[o.origem] || o.origem, n: o.n }));
-  const paginas = (p?.paginas || []).map(o => ({ rotulo: o.caminho === "/" ? "/ (app)" : o.caminho, n: o.n }));
+  const nDias = Math.max(14, dias);
+  const serieContas = (ca?.serie || []).slice(-nDias);
+  const dadosSerie = serie === "visitantes"
+    ? (p?.serie || []).map(x => ({ dia: x.dia, n: x.visitantes }))
+    : serieContas.map(x => ({ dia: x.dia, n: x[serie] }));
+  const hojeContas = serieContas.at(-1);
 
   return (
     <div className="space-y-4">
@@ -410,49 +422,38 @@ function VisaoGeral({ stats, trafego, cresc, irPara, pedir, atualizarCresc }) {
       )}
       <Grelha4>
         <Kpi rotulo="Visitantes" ajuda={txt} valor={p ? p.periodo.visitantes : "…"} antes={p?.anterior?.visitantes} meta={meta("visitantes")} />
-        <Kpi rotulo="Novos na app" ajuda={`convidados, ${txt}`} valor={r ? r.novos : conv?.novos7 ?? "—"} antes={r ? r.novosAntes : conv?.novosAnteriores7} meta={meta("convidados")} />
         <Kpi rotulo="Contas novas" ajuda={txt} valor={stats.periodo?.contasNovas ?? stats.ultimos7} antes={stats.periodo?.contasAntes ?? stats.anteriores7} meta={meta("contas")} />
-        <Kpi rotulo="Emails novos" ajuda={`${num(totalEmails)} subscritores no total`} valor={e ? e.novos : "—"} antes={e?.novosAntes} meta={meta("emails")} />
+        <Kpi rotulo="Contas ativas" ajuda={`usaram a conta, ${txt}`} valor={stats.periodo?.ativos ?? stats.ativos7 ?? "—"} />
+        <Kpi rotulo="Convidados novos" ajuda={`sem conta, ${txt}`} valor={r ? r.novos : conv?.novos7 ?? "—"} antes={r ? r.novosAntes : conv?.novosAnteriores7} meta={meta("convidados")} />
       </Grelha4>
+
+      <Painel
+        titulo="Por dia"
+        nota={`últimos ${nDias} dias`}
+        acao={<Segmentado valor={serie} onChange={setSerie} opcoes={[["visitantes", "Visitas"], ["registos", "Registos"], ["ativos", "Ativas"]]} rotulo="Série" />}
+        csv={() => {
+          const porDia = {};
+          for (const x of p?.serie || []) (porDia[x.dia] ||= {}).visitantes = x.visitantes;
+          for (const x of serieContas) Object.assign((porDia[x.dia] ||= {}), { registos: x.registos, ativos: x.ativos });
+          return [["Dia", "Visitantes", "Contas novas", "Contas ativas"], ...Object.keys(porDia).sort().map(d => [d, porDia[d].visitantes ?? "", porDia[d].registos ?? "", porDia[d].ativos ?? ""])];
+        }}
+        nomeCsv="por-dia"
+      >
+        <Linha3
+          a={["Pessoas hoje (Portugal)", p ? p.hoje.visitantes : "…"]}
+          b={["Contas novas hoje", hojeContas?.registos ?? stats.hoje ?? "—"]}
+          c={["Contas ativas hoje", hojeContas?.ativos ?? stats.ativosHoje ?? "—"]}
+        />
+        {serie === "visitantes" && !p ? <Carregando /> : dadosSerie.length ? <Barras dados={dadosSerie} alto /> : <Vazio>Sem dados.</Vazio>}
+        {serie === "visitantes" && p?.hoje?.estrangeiro > 0 && (
+          <p className="text-xs text-slate-500 mt-2">Sem contar {num(p.hoje.estrangeiro)} visitantes do estrangeiro hoje (quase todos robôs).</p>
+        )}
+        {serie === "ativos" && <p className="text-xs text-slate-500 mt-2">Contas que abriram a app nesse dia (renovação de sessão), não só quem fez login.</p>}
+      </Painel>
 
       <Estado cresc={cresc} irPara={irPara} />
 
-      <div className="grid gap-4 md:grid-cols-5">
-        <Painel
-          className="md:col-span-3"
-          titulo="Visitantes por dia"
-          nota={`últimos ${Math.max(14, dias)} dias · os pontos são as tuas notas`}
-          acao={<LinkAba onClick={() => irPara("aquisicao")}>Aquisição</LinkAba>}
-        >
-          {p ? (
-            <>
-              <Linha3 a={["Pessoas hoje (Portugal)", p.hoje.visitantes]} b={["Páginas abertas hoje", p.hoje.vistas]} c={[`Páginas abertas ${txt}`, p.periodo.vistas]} />
-              <Barras dados={p.serie.map(s => ({ dia: s.dia, n: s.visitantes }))} notas={cresc?.notas} />
-              {p.hoje.estrangeiro > 0 && (
-                <p className="text-xs text-slate-500 mt-2">Sem contar {num(p.hoje.estrangeiro)} visitantes do estrangeiro hoje (quase todos robôs).</p>
-              )}
-            </>
-          ) : <Carregando />}
-        </Painel>
-
-        <Painel
-          className="md:col-span-2"
-          titulo="Percurso dos convidados"
-          nota="quem entrou nos últimos 7 dias"
-          acao={<LinkAba onClick={() => irPara("uso")}>Uso</LinkAba>}
-        >
-          {conv?.funil7?.entraram > 0 ? <FunilConvidados f={conv.funil7} compacto /> : <Vazio>Sem entradas nos últimos 7 dias.</Vazio>}
-        </Painel>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Painel titulo="De onde vêm" nota={`páginas vistas, ${txt}`} csv={() => [["Origem", "Páginas vistas"], ...origens.map(o => [o.rotulo, o.n])]} nomeCsv="origens">
-          {p ? <ListaBarras itens={origens} limite={5} /> : <Carregando />}
-        </Painel>
-        <Painel titulo="Páginas mais vistas" nota={txt} csv={() => [["Página", "Vistas"], ...paginas.map(o => [o.rotulo, o.n])]} nomeCsv="paginas">
-          {p ? <ListaBarras itens={paginas} limite={5} /> : <Carregando />}
-        </Painel>
-      </div>
+      <Trafego dados={trafego} cresc={cresc} onRepor={onRepor} estadoRepor={estadoRepor} />
     </div>
   );
 }
@@ -460,7 +461,7 @@ function VisaoGeral({ stats, trafego, cresc, irPara, pedir, atualizarCresc }) {
 function EditorMetas({ metas, onGuardar }) {
   const [v, setV] = useState({ visitantes: metas.visitantes || "", convidados: metas.convidados || "", contas: metas.contas || "", emails: metas.emails || "" });
   const [estado, setEstado] = useState("");
-  const campos = [["visitantes", "Visitantes"], ["convidados", "Convidados novos"], ["contas", "Contas novas"], ["emails", "Emails novos"]];
+  const campos = [["visitantes", "Visitantes"], ["contas", "Contas novas"], ["convidados", "Convidados novos"]];
   return (
     <Painel titulo="Metas por semana" nota="nos períodos de 30 e 90 dias a meta é ajustada; deixa vazio para não ter meta">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -486,9 +487,9 @@ function EditorMetas({ metas, onGuardar }) {
   );
 }
 
-function Trafego({ dados, cresc, onRepor, estadoRepor, pedir, atualizarCresc }) {
-  const { dias, txt } = usePeriodo();
-  if (!dados) return <Esqueleto />;
+function Trafego({ dados, cresc, onRepor, estadoRepor }) {
+  const { txt } = usePeriodo();
+  if (!dados) return <Carregando />;
   const { proprio: p, google: g } = dados;
   if (!p) return <EmRecolha>Não foi possível ler o contador de visitas.</EmRecolha>;
   const origens = p.origens.filter(o => o.origem !== "interno").map(o => ({ rotulo: NOMES_ORIGEM[o.origem] || o.origem, n: o.n, antes: o.antes }));
@@ -504,18 +505,6 @@ function Trafego({ dados, cresc, onRepor, estadoRepor, pedir, atualizarCresc }) 
   return (
     <div className="space-y-4">
       <Grupo Icone={Activity} titulo="Visitas" nota={`Contador próprio: toda a gente, com ou sem cookies, sem bots. Desde ${new Date(p.desdeDia + "T12:00:00").toLocaleDateString("pt-PT")}.`} />
-      <Grelha4>
-        <Kpi rotulo="Pessoas hoje (Portugal)" ajuda={`${num(p.hoje.vistas)} páginas abertas · +${num(p.hoje.estrangeiro || 0)} do estrangeiro`} valor={p.hoje.visitantes} />
-        <Kpi rotulo="Visitantes" ajuda={txt} valor={p.periodo.visitantes} antes={p.anterior.visitantes} />
-        <Kpi rotulo="Páginas vistas" ajuda={txt} valor={p.periodo.vistas} antes={p.anterior.vistas} />
-        <Kpi rotulo="Páginas por visitante" ajuda={txt} valor={p.periodo.visitantes ? (p.periodo.vistas / p.periodo.visitantes).toLocaleString("pt-PT", { maximumFractionDigits: 1 }) : "—"} />
-      </Grelha4>
-
-      <Painel titulo="Visitantes por dia" nota={`últimos ${Math.max(14, dias)} dias · os pontos são as tuas notas`}
-        csv={() => [["Dia", "Visitantes", "Páginas vistas"], ...p.serie.map(s => [s.dia, s.visitantes, s.vistas])]} nomeCsv="visitantes-por-dia">
-        <Barras dados={p.serie.map(s => ({ dia: s.dia, n: s.visitantes }))} notas={cresc?.notas} alto />
-      </Painel>
-
       <div className="grid gap-4 md:grid-cols-2">
         <Painel titulo="De onde vêm" nota={`páginas vistas, ${txt} · vs. período anterior`} csv={() => [["Origem", "Páginas vistas", "Período anterior"], ...origens.map(o => [o.rotulo, o.n, o.antes])]} nomeCsv="origens">
           <ListaBarras itens={origens} comparar />
@@ -523,19 +512,24 @@ function Trafego({ dados, cresc, onRepor, estadoRepor, pedir, atualizarCresc }) 
         <Painel titulo="Páginas mais vistas" nota={txt} csv={() => [["Página", "Vistas", "Período anterior"], ...paginas.map(o => [o.rotulo, o.n, o.antes])]} nomeCsv="paginas">
           <ListaBarras itens={paginas} comparar />
         </Painel>
-        <Painel titulo="Perfil dos visitantes" nota={`visitantes-dia, ${txt}`}>
+      </div>
+
+      <Grupo Icone={Users} titulo="Perfil dos visitantes" nota={`Aparelho, modo de uso e distrito, ${txt}.`} recolhido>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Painel titulo="Perfil dos visitantes" nota={`visitantes-dia, ${txt}`}>
           <div className="space-y-4">
             <Divisao titulo="Aparelho" itens={(perfil.dispositivo || []).map(o => ({ rotulo: o.valor, n: o.n }))} />
             <Divisao titulo="Como usam" itens={(perfil.modo || []).map(o => ({ rotulo: NOMES_MODO[o.valor] || o.valor, n: o.n }))} />
             <Divisao titulo="Visita" itens={(perfil.recorrencia || []).map(o => ({ rotulo: o.valor === "novo" ? "Primeira" : "Recorrente", n: o.n }))} />
           </div>
         </Painel>
-        <Painel titulo="Distrito" nota={`visitantes-dia, ${txt} · aproximado pelo IP`} csv={() => [["Distrito", "Visitantes-dia"], ...(perfil.regiao || []).map(o => [o.valor, o.n])]} nomeCsv="distritos">
+          <Painel titulo="Distrito" nota={`visitantes-dia, ${txt} · aproximado pelo IP`} csv={() => [["Distrito", "Visitantes-dia"], ...(perfil.regiao || []).map(o => [o.valor, o.n])]} nomeCsv="distritos">
           <ListaBarras itens={(perfil.regiao || []).map(o => ({ rotulo: o.valor, n: o.n }))} limite={6} />
         </Painel>
-      </div>
+        </div>
+      </Grupo>
 
-      <Publicacoes cresc={cresc} pedir={pedir} atualizarCresc={atualizarCresc} />
+      <Links cresc={cresc} />
 
       <Grupo Icone={Globe} titulo="Google" nota="Quanto o Google nos mostra e quantos clicam. É o canal que mais cresce sozinho." />
       {!ga && !sc && !g?.gaErro && !g?.scErro ? (
@@ -569,10 +563,6 @@ function Trafego({ dados, cresc, onRepor, estadoRepor, pedir, atualizarCresc }) 
         </div>
       )}
 
-      <EmailsCrescimento dados={cresc?.emails} />
-
-      <EmailsEntrega cresc={cresc} />
-
       <div className="text-right">
         <button onClick={onRepor} disabled={estadoRepor === "a-repor"} className="text-xs font-semibold text-slate-500 underline hover:text-[color:var(--pj-danger)]">
           {estadoRepor === "a-repor" ? "A repor…" : estadoRepor === "ok" ? "Contador reposto a zero" : estadoRepor === "erro" ? "Erro — tenta de novo" : "Pôr contador de visitas a zero"}
@@ -582,120 +572,61 @@ function Trafego({ dados, cresc, onRepor, estadoRepor, pedir, atualizarCresc }) 
   );
 }
 
-// Notas do que publicaste ou mudaste, com o link etiquetado de cada
-// publicação e o que ela trouxe: visitas, convidados, retenção e contas.
+// Links curtos para as redes e o que cada link etiquetado trouxe.
 const DOMINIO_CURTO = "poupejá.com";
 
-function Publicacoes({ cresc, pedir, atualizarCresc }) {
+function Links({ cresc }) {
   const { txt } = usePeriodo();
-  const hoje = new Date().toLocaleDateString("sv-SE");
-  const [form, setForm] = useState({ dia: hoje, texto: "", campanha: "" });
-  const [estado, setEstado] = useState("");
   const [copiado, setCopiado] = useState("");
   if (!cresc) return null;
-  const notas = cresc.notas;
   const visitas = Object.fromEntries((cresc.metricas?.campanhas || []).map(c => [c.chave, c.n]));
   const porCampanha = Object.fromEntries((cresc.retencao?.porCampanha || []).map(c => [c.chave, c]));
-  const etiquetas = [...new Set([...(notas || []).map(n => n.campanha).filter(Boolean), ...Object.keys(visitas), ...Object.keys(porCampanha)])];
+  const etiquetas = [...new Set([...Object.keys(visitas), ...Object.keys(porCampanha)])];
   const link = (c) => (c.endsWith("|curto") ? `${URL_SITE}/${c.replace("|curto", "")}` : `${URL_SITE}/?o=${c}`);
   const copiar = async (c) => { try { await navigator.clipboard.writeText(link(c)); setCopiado(c); setTimeout(() => setCopiado(""), 1500); } catch {} };
 
-  async function guardar(e) {
-    e.preventDefault();
-    setEstado("a-guardar");
-    try {
-      const nota = await pedir("/api/admin-notas", { method: "POST", body: JSON.stringify({ ...form, campanha: form.campanha.trim() || undefined }) });
-      atualizarCresc(c => ({ notas: [nota, ...(c.notas || [])].sort((a, b) => (a.dia < b.dia ? 1 : -1)) }));
-      setForm({ dia: hoje, texto: "", campanha: "" });
-      setEstado("");
-    } catch (err) { setEstado(err.message); }
-  }
-  async function apagar(id) {
-    if (!window.confirm("Apagar esta nota?")) return;
-    try { await pedir(`/api/admin-notas?id=${id}`, { method: "DELETE" }); atualizarCresc(c => ({ notas: (c.notas || []).filter(n => n.id !== id) })); } catch {}
-  }
-
   return (
-    <Grupo Icone={Publicacao} titulo="Publicações e notas" nota="Regista o que publicas ou mudas. Usa um link etiquetado por publicação para saber o que cada uma trouxe.">
-      {notas === null ? <EmRecolha>Precisa da migração admin_crescimento (supabase/setup.sql).</EmRecolha> : (
-        <div className="grid gap-4 md:grid-cols-5">
-          <Painel className="md:col-span-5" titulo="Links curtos para as redes" nota="Já levam a etiqueta: usa sempre estes em vez do link normal.">
-            <div className="grid gap-2 sm:grid-cols-2">
-              {[["Instagram (bio)", "/ig"], ["TikTok (bio)", "/tt"], ["Facebook", "/fb"], ["WhatsApp", "/wa"]].map(([nome, caminho]) => (
-                <button key={caminho} type="button" onClick={() => copiar(caminho.slice(1) + "|curto")} className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-slate-200 text-left hover:bg-slate-50">
-                  <span className="text-sm text-slate-700">{nome}</span>
-                  <span className="text-xs font-mono text-slate-500">{copiado === caminho.slice(1) + "|curto" ? "copiado" : `${DOMINIO_CURTO}${caminho}`}</span>
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-slate-500 mt-3">Para um artigo em concreto: <span className="font-mono">/ig/azeite</span>, <span className="font-mono">/tt/leite</span>, <span className="font-mono">/ig/ovos</span>… abre a comparação desse artigo e fica registado como <span className="font-mono">ig-azeite</span>.</p>
-          </Painel>
-          <Painel className="md:col-span-2" titulo="Nova nota">
-            <form onSubmit={guardar} className="space-y-3">
-              <div className="grid grid-cols-[auto_1fr] gap-2">
-                <input type="date" value={form.dia} onChange={e => setForm({ ...form, dia: e.target.value })} className="h-10 px-2 rounded-xl border border-slate-200 bg-white text-sm" required />
-                <input value={form.texto} onChange={e => setForm({ ...form, texto: e.target.value })} maxLength={140} placeholder="Reel do azeite no Instagram" className="min-w-0 h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm" required />
-              </div>
-              <label className="block">
-                <span className="text-xs font-semibold text-slate-600">Etiqueta do link (opcional)</span>
-                <input value={form.campanha} onChange={e => setForm({ ...form, campanha: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} maxLength={40} placeholder="ig-reel-azeite"
-                  className="mt-1 w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-mono" />
-                <span className="text-[11px] text-slate-400">Começa por ig, tt, fb, wa ou email para contar no canal certo. Link: {link(form.campanha || "ig-exemplo")}</span>
-              </label>
-              <button disabled={estado === "a-guardar"} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-emerald-500 text-white text-sm font-semibold disabled:opacity-60">
-                <Plus size={14} /> {estado === "a-guardar" ? "A guardar…" : "Guardar nota"}
+    <Grupo Icone={Publicacao} titulo="Links para as redes" nota="Usa estes links nas publicações: cada um fica contado à parte." recolhido>
+      <div className="grid gap-4 md:grid-cols-5">
+        <Painel className="md:col-span-2" titulo="Links curtos" nota="já levam a etiqueta">
+          <div className="grid gap-2">
+            {[["Instagram (bio)", "/ig"], ["TikTok (bio)", "/tt"], ["Facebook", "/fb"], ["WhatsApp", "/wa"]].map(([nome, caminho]) => (
+              <button key={caminho} type="button" onClick={() => copiar(caminho.slice(1) + "|curto")} className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-slate-200 text-left hover:bg-slate-50">
+                <span className="text-sm text-slate-700">{nome}</span>
+                <span className="text-xs font-mono text-slate-500">{copiado === caminho.slice(1) + "|curto" ? "copiado" : `${DOMINIO_CURTO}${caminho}`}</span>
               </button>
-              {estado && estado !== "a-guardar" && <p className="text-xs text-[color:var(--pj-danger)]">{estado}</p>}
-            </form>
-          </Painel>
-
-          <Painel className="md:col-span-3" titulo="Resultado por publicação" nota={`entradas pelo link, ${txt}`}
-            csv={() => [["Etiqueta", "Visitas", "Convidados", "Voltaram (1 dia)", "Contas"], ...etiquetas.map(c => [c, visitas[c] || 0, porCampanha[c]?.entraram || 0, porCampanha[c]?.d1 || 0, porCampanha[c]?.converteram || 0])]} nomeCsv="publicacoes">
-            {!etiquetas.length ? <Vazio>Ainda nenhum link etiquetado trouxe visitas neste período.</Vazio> : (
-              <div className="overflow-x-auto -mx-1">
-                <table className="w-full text-sm tabular-nums">
-                  <thead><tr className="text-xs text-slate-500">
-                    <th className="text-left font-semibold pb-2 px-1">Etiqueta</th>
-                    <th className="text-right font-semibold pb-2 px-1">Visitas</th>
-                    <th className="text-right font-semibold pb-2 px-1">Convidados</th>
-                    <th className="text-right font-semibold pb-2 px-1">Voltaram</th>
-                    <th className="text-right font-semibold pb-2 px-1">Contas</th>
-                  </tr></thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {etiquetas.map(c => (
-                      <tr key={c}>
-                        <td className="py-2 px-1">
-                          <button onClick={() => copiar(c)} title="Copiar link" className="inline-flex items-center gap-1 font-mono text-[13px] text-slate-700 hover:text-emerald-700">
-                            {c} <Copy size={11} className="text-slate-400" />{copiado === c && <span className="text-[11px] text-emerald-700 font-sans">copiado</span>}
-                          </button>
-                        </td>
-                        <td className="py-2 px-1 text-right font-semibold text-slate-900">{num(visitas[c] || 0)}</td>
-                        <td className="py-2 px-1 text-right">{num(porCampanha[c]?.entraram || 0)}</td>
-                        <td className="py-2 px-1 text-right text-slate-600">{porCampanha[c]?.entraram ? `${pct(porCampanha[c].d1, porCampanha[c].entraram)}%` : "—"}</td>
-                        <td className="py-2 px-1 text-right text-slate-600">{num(porCampanha[c]?.converteram || 0)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {notas?.length > 0 && (
-              <div className="mt-5">
-                <p className="text-xs font-semibold text-slate-500 mb-2">Notas</p>
-                <ul className="divide-y divide-slate-100">
-                  {notas.slice(0, 12).map(n => (
-                    <li key={n.id} className="py-2 flex items-start gap-3 text-sm">
-                      <span className="text-xs text-slate-500 tabular-nums w-12 shrink-0 pt-0.5">{rotuloDia(n.dia)}</span>
-                      <span className="min-w-0 flex-1 text-slate-700">{n.texto}{n.campanha && <span className="ml-1.5 font-mono text-[11px] text-slate-400">{n.campanha}</span>}</span>
-                      <button onClick={() => apagar(n.id)} aria-label="Apagar nota" className="text-slate-300 hover:text-[color:var(--pj-danger)]"><Trash2 size={14} /></button>
-                    </li>
+            ))}
+          </div>
+          <p className="text-xs text-slate-500 mt-3">Para um artigo em concreto: <span className="font-mono">/ig/azeite</span>, <span className="font-mono">/tt/leite</span>… abre a comparação desse artigo e fica registado como <span className="font-mono">ig-azeite</span>.</p>
+        </Painel>
+        <Painel className="md:col-span-3" titulo="Resultado por link" nota={`entradas pelo link, ${txt}`}
+          csv={() => [["Etiqueta", "Visitas", "Convidados", "Voltaram (1 dia)", "Contas"], ...etiquetas.map(c => [c, visitas[c] || 0, porCampanha[c]?.entraram || 0, porCampanha[c]?.d1 || 0, porCampanha[c]?.converteram || 0])]} nomeCsv="links">
+          {!etiquetas.length ? <Vazio>Ainda nenhum link etiquetado trouxe visitas neste período.</Vazio> : (
+            <div className="overflow-x-auto -mx-1">
+              <table className="w-full text-sm tabular-nums">
+                <thead><tr className="text-xs text-slate-500">
+                  {["Etiqueta", "Visitas", "Convidados", "Voltaram", "Contas"].map((h, i) => <th key={h} className={`${i ? "text-right" : "text-left"} font-semibold pb-2 px-1`}>{h}</th>)}
+                </tr></thead>
+                <tbody className="divide-y divide-slate-100">
+                  {etiquetas.map(c => (
+                    <tr key={c}>
+                      <td className="py-2 px-1">
+                        <button onClick={() => copiar(c)} title="Copiar link" className="inline-flex items-center gap-1 font-mono text-[13px] text-slate-700 hover:text-emerald-700">
+                          {c} <Copy size={11} className="text-slate-400" />{copiado === c && <span className="text-[11px] text-emerald-700 font-sans">copiado</span>}
+                        </button>
+                      </td>
+                      <td className="py-2 px-1 text-right font-semibold text-slate-900">{num(visitas[c] || 0)}</td>
+                      <td className="py-2 px-1 text-right">{num(porCampanha[c]?.entraram || 0)}</td>
+                      <td className="py-2 px-1 text-right text-slate-600">{porCampanha[c]?.entraram ? `${pct(porCampanha[c].d1, porCampanha[c].entraram)}%` : "—"}</td>
+                      <td className="py-2 px-1 text-right text-slate-600">{num(porCampanha[c]?.converteram || 0)}</td>
+                    </tr>
                   ))}
-                </ul>
-              </div>
-            )}
-          </Painel>
-        </div>
-      )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Painel>
+      </div>
     </Grupo>
   );
 }
@@ -764,10 +695,109 @@ function Utilizadores({ stats, cresc }) {
         </Painel>
       </div>
 
-      <Contactos lista={cresc?.contactos} />
-
       <ListaContas stats={stats} />
+
+      <RetencaoContas stats={stats} />
+
+      <RetencaoConvidados stats={stats} cresc={cresc} />
+
+      <EmailsCrescimento dados={cresc?.emails} />
+
+      <Contactos lista={cresc?.contactos} />
     </div>
+  );
+}
+
+function RetencaoContas({ stats }) {
+  const ca = stats.contasAtividade;
+  return (
+    <Grupo Icone={Repeat} titulo="Retenção das contas" nota="Quem cria conta volta? Conta cada dia em que a conta abriu a app (renovação de sessão), desde junho 2026.">
+      {!ca ? <EmRecolha>Não foi possível ler a atividade das contas.</EmRecolha> : (
+        <>
+          <Grelha4>
+            <Kpi rotulo="Ativas hoje" ajuda="contas" valor={ca.ativosHoje} />
+            <Kpi rotulo="Ativas 30 dias" ajuda="contas" valor={ca.ativos30} />
+            <Kpi rotulo="Hábito" ajuda="ativas hoje ÷ ativas 30 dias" valor={ca.ativos30 ? `${pct(ca.ativosHoje, ca.ativos30)}%` : "—"} />
+            <Kpi rotulo="Em risco" ajuda="usaram 3+ dias, sumiram há 14+" valor={ca.emRisco} />
+          </Grelha4>
+          <Painel titulo="Voltaram depois de…" nota="por semana de registo; “—” quando ainda não passou tempo suficiente"
+            csv={() => [["Semana", "Registaram", "1 dia", "7 dias", "30 dias"], ...ca.coortes.map(c => [c.semana, c.entraram, c.d1, c.elegivel7 ? c.d7 : "", c.elegivel30 ? c.d30 : ""])]} nomeCsv="retencao-contas">
+            {ca.coortes.length ? <TabelaCoortes coortes={ca.coortes} primeira="Semana de" semConta /> : <Vazio>Sem registos nas últimas semanas.</Vazio>}
+          </Painel>
+        </>
+      )}
+    </Grupo>
+  );
+}
+
+function RetencaoConvidados({ stats, cresc }) {
+  const { txt } = usePeriodo();
+  if (!cresc) return null;
+  const r = cresc.retencao;
+  const conv = stats.entradasConvidado;
+  return (
+    <>
+      <Grupo Icone={Repeat} titulo="Retenção dos convidados" nota="Quem usa a app sem conta volta? Por semana de entrada." recolhido>
+        {!r?.coortes?.length ? <EmRecolha>Ainda não há convidados nas últimas 8 semanas.</EmRecolha> : (
+          <>
+            <Grelha4>
+              <Kpi rotulo="Ativos hoje" ajuda="convidados" valor={r.ativos1} />
+              <Kpi rotulo="Ativos 7 dias" ajuda="convidados" valor={r.ativos7} />
+              <Kpi rotulo="Ativos 30 dias" ajuda="convidados" valor={r.ativos30} />
+              <Kpi rotulo="Hábito" ajuda="ativos hoje ÷ ativos 30 dias" valor={r.ativos30 ? `${pct(r.ativos1, r.ativos30)}%` : "—"} />
+            </Grelha4>
+            <Painel titulo="Voltaram depois de…" nota="por semana de entrada; “—” quando ainda não passou tempo suficiente"
+              csv={() => [["Semana", "Entraram", "1 dia", "7 dias", "30 dias", "Conta"], ...r.coortes.map(c => [c.semana, c.entraram, c.d1, c.elegivel7 ? c.d7 : "", c.elegivel30 ? c.d30 : "", c.converteram])]} nomeCsv="retencao-semanas">
+              <TabelaCoortes coortes={r.coortes} primeira="Semana de" rotulo={c => rotuloDia(c.semana)} />
+            </Painel>
+            <Painel titulo="O que faz voltar" nota={`quem entrou há 7+ dias (${num(r.base7 || 0)} convidados): % que ainda usava a app 7 dias depois`}
+              csv={() => [["Ação", "Fizeram", "Voltaram (fizeram)", "Voltaram (não fizeram)"], ...(r.oQueFazVoltar || []).map(a => [a.rotulo, a.fizeram, a.comAcao == null ? "" : Math.round(a.comAcao * 100), a.semAcao == null ? "" : Math.round(a.semAcao * 100)])]} nomeCsv="o-que-faz-voltar">
+              {r.oQueFazVoltar?.length ? <OQueFazVoltar acoes={r.oQueFazVoltar} /> : <EmRecolha>Precisa de convidados com pelo menos 7 dias.</EmRecolha>}
+            </Painel>
+            <Painel titulo="Funil por origem" nota={`quem entrou nos últimos ${txt}: que canal traz gente que usa a app`}
+              csv={() => [["Origem", "Entraram", "Compararam", "Escolheram loja", "Deram email", "Criaram conta"], ...(r.porOrigem || []).map(c => [c.chave, c.entraram, c.comparou, c.escolheu, c.email, c.converteram])]} nomeCsv="funil-origem">
+              {r.porOrigem?.some(c => c.chave !== "sem registo") ? (
+                <div className="overflow-x-auto -mx-1">
+                  <table className="w-full text-sm tabular-nums">
+                    <thead><tr className="text-xs text-slate-500">
+                      {["Origem", "Entraram", "Compararam", "Escolheram", "Email", "Conta"].map((h, i) => <th key={h} className={`${i ? "text-right" : "text-left"} font-semibold pb-2 px-1`}>{h}</th>)}
+                    </tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {r.porOrigem.map(c => (
+                        <tr key={c.chave}>
+                          <td className="py-2 px-1 text-slate-700">{NOMES_ORIGEM[c.chave] || c.chave}</td>
+                          <td className="py-2 px-1 text-right font-semibold text-slate-900">{num(c.entraram)}</td>
+                          {[c.comparou, c.escolheu, c.email, c.converteram].map((v, i) => (
+                            <td key={i} className="py-2 px-1 text-right text-slate-600">{c.entraram ? `${pct(v || 0, c.entraram)}%` : "—"}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : <EmRecolha>A origem dos convidados começou a ser guardada a 2 de novembro.</EmRecolha>}
+            </Painel>
+            <Painel titulo="Por origem" nota={`quem entrou nos últimos ${txt}, pelo sítio de onde veio da primeira vez`}
+              csv={() => [["Origem", "Entraram", "1 dia", "7 dias", "30 dias", "Conta"], ...(r.porOrigem || []).map(c => [c.chave, c.entraram, c.d1, c.d7, c.d30, c.converteram])]} nomeCsv="retencao-origem">
+              {r.porOrigem?.some(c => c.chave !== "sem registo") ? (
+                <TabelaCoortes coortes={r.porOrigem} primeira="Origem" rotulo={c => NOMES_ORIGEM[c.chave] || c.chave} />
+              ) : <EmRecolha>A origem dos convidados começa a ser guardada com esta versão.</EmRecolha>}
+            </Painel>
+          </>
+        )}
+      </Grupo>
+
+      <Grupo Icone={Route} titulo="Percurso dos convidados" nota="Do primeiro abrir até criar conta, para quem entrou nos últimos 7 dias." recolhido>
+        <Painel titulo="Funil">
+          {conv?.funil7?.entraram > 0 ? (
+            <>
+              <FunilConvidados f={conv.funil7} />
+              <p className="text-xs text-slate-400 mt-3">{num(conv.aberturas)} aberturas no total. Contagem desde 1 out 2026.</p>
+            </>
+          ) : <Vazio>Sem entradas nos últimos 7 dias.</Vazio>}
+        </Painel>
+      </Grupo>
+    </>
   );
 }
 
@@ -793,7 +823,7 @@ function Contactos({ lista }) {
         <Mail size={16} className="text-emerald-600" />
         <h2 className="font-semibold text-slate-800">Contactos sem conta</h2>
         <span className="text-xs font-semibold text-slate-500 bg-slate-100 rounded-full px-2 py-0.5 tabular-nums">{lista ? lista.length : "—"}</span>
-        <span className="text-xs text-slate-400 hidden sm:inline">deram o email para alertas, lembretes, folhetos ou combustível</span>
+        <span className="text-xs text-slate-400 hidden sm:inline">deram o email para alertas, folhetos ou combustível</span>
         <ChevronDown size={18} className={`ml-auto text-slate-400 transition-transform ${aberta ? "rotate-180" : ""}`} />
       </button>
       {aberta && (!lista ? <div className="px-5 pb-5"><EmRecolha>Não foi possível ler os contactos.</EmRecolha></div> : (
@@ -855,7 +885,7 @@ function Contactos({ lista }) {
 
 function ListaContas({ stats }) {
   const [aberta, setAberta] = useState(false);
-  const [ordem, setOrdem] = useState("registo"); // registo | login
+  const [ordem, setOrdem] = useState("registo"); // registo | login | risco
   const [busca, setBusca] = useState("");
   const [limite, setLimite] = useState(20);
   const comPush = useMemo(() => new Set((stats.pushSubscritores || []).map(s => s.email)), [stats.pushSubscritores]);
@@ -864,7 +894,8 @@ function ListaContas({ stats }) {
     const q = busca.trim().toLowerCase();
     return [...stats.recentes]
       .filter(u => !q || (u.email || "convidado").toLowerCase().includes(q))
-      .sort((a, b) => ordem === "login"
+      .filter(u => ordem !== "risco" || u.emRisco)
+      .sort((a, b) => ordem !== "registo"
         ? (b.ultimoAcesso ? new Date(b.ultimoAcesso) : 0) - (a.ultimoAcesso ? new Date(a.ultimoAcesso) : 0)
         : new Date(b.criado) - new Date(a.criado));
   }, [stats.recentes, busca, ordem]);
@@ -899,7 +930,7 @@ function ListaContas({ stats }) {
             <Segmentado
               valor={ordem}
               onChange={setOrdem}
-              opcoes={[["registo", "Registo"], ["login", "Última atividade"]]}
+              opcoes={[["registo", "Registo"], ["login", "Atividade"], ["risco", "Em risco"]]}
             />
           </div>
 
@@ -917,7 +948,7 @@ function ListaContas({ stats }) {
                   <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                     Registo {fmtData(u.criado)}
                     <span className="text-slate-300"> · </span>
-                    {u.ultimoAcesso ? <>ativo {fmtRelativo(u.ultimoAcesso)}{u.diasAtivos > 1 ? <span className="text-slate-400"> · {u.diasAtivos} dias</span> : null}</> : <span className="text-slate-400">sem atividade</span>}
+                    {u.ultimoAcesso ? <>ativo {fmtRelativo(u.ultimoAcesso)}{u.diasAtivos > 1 ? <span className="text-slate-400"> · {u.diasAtivos} dias de uso</span> : null}</> : <span className="text-slate-400">sem atividade</span>}
                   </p>
                 </div>
                 <div className="hidden sm:flex items-center gap-1 shrink-0">
@@ -928,7 +959,7 @@ function ListaContas({ stats }) {
                 </div>
               </li>
             ))}
-            {lista.length === 0 && <li className="px-5 py-8 text-center text-sm text-slate-400">Nenhuma conta encontrada.</li>}
+            {lista.length === 0 && <li className="px-5 py-8 text-center text-sm text-slate-400">{ordem === "risco" ? "Nenhuma conta em risco: ninguém que usava a app com frequência desapareceu." : "Nenhuma conta encontrada."}</li>}
           </ul>
           {lista.length > limite && (
             <button onClick={() => setLimite(l => l + 30)} className="w-full py-3 text-sm font-semibold text-emerald-700 border-t border-slate-100 hover:bg-slate-50 rounded-b-2xl">
@@ -1010,14 +1041,14 @@ function Estado({ cresc, irPara }) {
   const lcp = m?.vitais?.find(v => v.nome === "LCP");
   const taxaVazias = m?.pesquisas?.total ? m.pesquisas.vazias / m.pesquisas.total : null;
   const itens = [
-    { Icone: Store, rotulo: "Preços das lojas", aba: "qualidade",
+    { Icone: Store, rotulo: "Preços das lojas", aba: "tecnico",
       valor: lojas?.length ? (falhas.length ? `${falhas.length} em falha` : `${lojas.length} a funcionar`) : null,
       nota: falhas.length ? falhas.map(f => f.nome).join(", ") : lojas?.length ? `verificado ${fmtRelativo(lojas[0].verificado_em)}` : "após a próxima verificação diária",
       alerta: falhas.length > 0 },
-    { Icone: Gauge, rotulo: "Velocidade", aba: "qualidade",
+    { Icone: Gauge, rotulo: "Velocidade", aba: "tecnico",
       valor: lcp?.n ? `${Math.round(lcp.bons * 100)}% rápidas` : null,
       nota: lcp?.n ? `conteúdo principal em ${fmtVital("LCP", lcp.media)} em média` : "a recolher", alerta: lcp?.n > 0 && lcp.bons < 0.75 },
-    { Icone: Bug, rotulo: "Erros no browser", aba: "qualidade",
+    { Icone: Bug, rotulo: "Erros no browser", aba: "tecnico",
       valor: m ? `${num(m.erros.total)} no período` : null, nota: m?.erros?.lista?.[0] ? `mais comum em ${m.erros.lista[0].pagina}` : m ? "nenhum registado" : "a recolher",
       alerta: (m?.erros?.total || 0) > 20 },
     { Icone: SearchX, rotulo: "Pesquisas sem resultado", aba: "uso",
@@ -1028,7 +1059,7 @@ function Estado({ cresc, irPara }) {
   return (
     <>
     {tarefasMal.length > 0 && (
-      <button onClick={() => irPara("qualidade")} className="w-full text-left rounded-2xl border border-[color:var(--pj-danger-border)] bg-[color:var(--pj-danger-wash)] px-4 py-3 flex items-start gap-3">
+      <button onClick={() => irPara("tecnico")} className="w-full text-left rounded-2xl border border-[color:var(--pj-danger-border)] bg-[color:var(--pj-danger-wash)] px-4 py-3 flex items-start gap-3">
         <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[color:var(--pj-danger)]" />
         <span className="text-sm text-[color:var(--pj-text)]">
           <b>{tarefasMal.length === 1 ? "Uma tarefa automática" : `${tarefasMal.length} tarefas automáticas`} com problemas:</b>{" "}
@@ -1063,12 +1094,10 @@ function Estado({ cresc, irPara }) {
   );
 }
 
-function Uso({ stats, cresc }) {
+function Uso({ cresc }) {
   const { txt } = usePeriodo();
   if (!cresc) return <Esqueleto />;
   const m = cresc.metricas;
-  const r = cresc.retencao;
-  const conv = stats.entradasConvidado;
   const eventos = (m?.eventos || []).filter(e => !["screen_view", "comparar_exemplo"].includes(e.chave));
   const ecras = m?.eventos?.find(e => e.chave === "screen_view");
 
@@ -1116,89 +1145,6 @@ function Uso({ stats, cresc }) {
         )}
       </Grupo>
 
-      <Grupo Icone={Repeat} titulo="Retenção" nota="Quem entra volta? É o melhor sinal de que a app é útil. Convidados por semana de entrada.">
-        {!r?.coortes?.length ? <EmRecolha>Ainda não há convidados nas últimas 8 semanas.</EmRecolha> : (
-          <>
-            <Grelha4>
-              <Kpi rotulo="Ativos hoje" ajuda="convidados" valor={r.ativos1} />
-              <Kpi rotulo="Ativos 7 dias" ajuda="convidados" valor={r.ativos7} />
-              <Kpi rotulo="Ativos 30 dias" ajuda="convidados" valor={r.ativos30} />
-              <Kpi rotulo="Hábito" ajuda="ativos hoje ÷ ativos 30 dias" valor={r.ativos30 ? `${pct(r.ativos1, r.ativos30)}%` : "—"} />
-            </Grelha4>
-            <Painel titulo="Voltaram depois de…" nota="por semana de entrada; “—” quando ainda não passou tempo suficiente"
-              csv={() => [["Semana", "Entraram", "1 dia", "7 dias", "30 dias", "Conta"], ...r.coortes.map(c => [c.semana, c.entraram, c.d1, c.elegivel7 ? c.d7 : "", c.elegivel30 ? c.d30 : "", c.converteram])]} nomeCsv="retencao-semanas">
-              <TabelaCoortes coortes={r.coortes} primeira="Semana de" rotulo={c => rotuloDia(c.semana)} />
-            </Painel>
-            <Painel titulo="O que faz voltar" nota={`quem entrou há 7+ dias (${num(r.base7 || 0)} convidados): % que ainda usava a app 7 dias depois`}
-              csv={() => [["Ação", "Fizeram", "Voltaram (fizeram)", "Voltaram (não fizeram)"], ...(r.oQueFazVoltar || []).map(a => [a.rotulo, a.fizeram, a.comAcao == null ? "" : Math.round(a.comAcao * 100), a.semAcao == null ? "" : Math.round(a.semAcao * 100)])]} nomeCsv="o-que-faz-voltar">
-              {r.oQueFazVoltar?.length ? <OQueFazVoltar acoes={r.oQueFazVoltar} /> : <EmRecolha>Precisa de convidados com pelo menos 7 dias.</EmRecolha>}
-            </Painel>
-            <Painel titulo="Funil por origem" nota={`quem entrou nos últimos ${txt}: que canal traz gente que usa a app`}
-              csv={() => [["Origem", "Entraram", "Compararam", "Escolheram loja", "Deram email", "Criaram conta"], ...(r.porOrigem || []).map(c => [c.chave, c.entraram, c.comparou, c.escolheu, c.email, c.converteram])]} nomeCsv="funil-origem">
-              {r.porOrigem?.some(c => c.chave !== "sem registo") ? (
-                <div className="overflow-x-auto -mx-1">
-                  <table className="w-full text-sm tabular-nums">
-                    <thead><tr className="text-xs text-slate-500">
-                      {["Origem", "Entraram", "Compararam", "Escolheram", "Email", "Conta"].map((h, i) => <th key={h} className={`${i ? "text-right" : "text-left"} font-semibold pb-2 px-1`}>{h}</th>)}
-                    </tr></thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {r.porOrigem.map(c => (
-                        <tr key={c.chave}>
-                          <td className="py-2 px-1 text-slate-700">{NOMES_ORIGEM[c.chave] || c.chave}</td>
-                          <td className="py-2 px-1 text-right font-semibold text-slate-900">{num(c.entraram)}</td>
-                          {[c.comparou, c.escolheu, c.email, c.converteram].map((v, i) => (
-                            <td key={i} className="py-2 px-1 text-right text-slate-600">{c.entraram ? `${pct(v || 0, c.entraram)}%` : "—"}</td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : <EmRecolha>A origem dos convidados começou a ser guardada a 2 de novembro.</EmRecolha>}
-            </Painel>
-            <Painel titulo="Por origem" nota={`quem entrou nos últimos ${txt}, pelo sítio de onde veio da primeira vez`}
-              csv={() => [["Origem", "Entraram", "1 dia", "7 dias", "30 dias", "Conta"], ...(r.porOrigem || []).map(c => [c.chave, c.entraram, c.d1, c.d7, c.d30, c.converteram])]} nomeCsv="retencao-origem">
-              {r.porOrigem?.some(c => c.chave !== "sem registo") ? (
-                <TabelaCoortes coortes={r.porOrigem} primeira="Origem" rotulo={c => NOMES_ORIGEM[c.chave] || c.chave} />
-              ) : <EmRecolha>A origem dos convidados começa a ser guardada com esta versão.</EmRecolha>}
-            </Painel>
-          </>
-        )}
-      </Grupo>
-
-      <Grupo Icone={MessageSquare} titulo="Opinião" nota="«Isto foi útil?» no fim da comparação da lista (uma vez a cada 14 dias por aparelho).">
-        {!cresc.opiniao ? <EmRecolha>Precisa da migração tarefas_feedback.</EmRecolha> : !cresc.opiniao.total && !cresc.opiniao.comentarios.length ? <EmRecolha /> : (
-          <div className="grid gap-4 md:grid-cols-5">
-            <div className="md:col-span-2 grid grid-cols-2 gap-3 content-start">
-              <Kpi rotulo="Acharam útil" ajuda={`${num(cresc.opiniao.uteis)} de ${num(cresc.opiniao.total)} respostas`} valor={cresc.opiniao.total ? `${pct(cresc.opiniao.uteis, cresc.opiniao.total)}%` : "—"} />
-              <Kpi rotulo="Respostas" ajuda={txt} valor={cresc.opiniao.total} />
-            </div>
-            <Painel className="md:col-span-3" titulo="O que disseram" nota="últimos comentários" csv={() => [["Dia", "Útil", "Comentário"], ...cresc.opiniao.comentarios.map(c => [c.dia, c.util ? "sim" : "não", c.texto])]} nomeCsv="opiniao">
-              {cresc.opiniao.comentarios.length ? (
-                <ul className="divide-y divide-slate-100">
-                  {cresc.opiniao.comentarios.map((c, i) => (
-                    <li key={i} className="py-2 first:pt-0 last:pb-0 text-sm">
-                      <span className="text-slate-800">“{c.texto}”</span>
-                      <span className="block text-xs text-slate-400 mt-0.5">{rotuloDia(c.dia)} · {c.util ? "achou útil" : "não achou útil"}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : <Vazio>Ainda sem comentários escritos.</Vazio>}
-            </Painel>
-          </div>
-        )}
-      </Grupo>
-
-      <Grupo Icone={Route} titulo="Percurso dos convidados" nota="Do primeiro abrir até criar conta, para quem entrou nos últimos 7 dias.">
-        <Painel titulo="Funil">
-          {conv?.funil7?.entraram > 0 ? (
-            <>
-              <FunilConvidados f={conv.funil7} />
-              <p className="text-xs text-slate-400 mt-3">{num(conv.aberturas)} aberturas no total. Contagem desde 1 out 2026.</p>
-            </>
-          ) : <Vazio>Sem entradas nos últimos 7 dias.</Vazio>}
-        </Painel>
-      </Grupo>
     </div>
   );
 }
@@ -1275,7 +1221,7 @@ function OQueFazVoltar({ acoes }) {
   );
 }
 
-function TabelaCoortes({ coortes, primeira = "Semana de", rotulo = (c) => rotuloDia(c.semana) }) {
+function TabelaCoortes({ coortes, primeira = "Semana de", rotulo = (c) => rotuloDia(c.semana), semConta = false }) {
   const celula = (n, base) => {
     if (!base) return <span className="text-slate-300">—</span>;
     const p = pct(n, base);
@@ -1287,11 +1233,11 @@ function TabelaCoortes({ coortes, primeira = "Semana de", rotulo = (c) => rotulo
         <thead>
           <tr className="text-xs text-slate-500">
             <th className="text-left font-semibold pb-2 px-1">{primeira}</th>
-            <th className="text-right font-semibold pb-2 px-1">Entraram</th>
+            <th className="text-right font-semibold pb-2 px-1">{semConta ? "Registaram" : "Entraram"}</th>
             <th className="text-right font-semibold pb-2 px-1">1 dia</th>
             <th className="text-right font-semibold pb-2 px-1">7 dias</th>
             <th className="text-right font-semibold pb-2 px-1">30 dias</th>
-            <th className="text-right font-semibold pb-2 px-1">Conta</th>
+            {!semConta && <th className="text-right font-semibold pb-2 px-1">Conta</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -1302,7 +1248,7 @@ function TabelaCoortes({ coortes, primeira = "Semana de", rotulo = (c) => rotulo
               <td className="py-2 px-1 text-right">{celula(c.d1, c.entraram)}</td>
               <td className="py-2 px-1 text-right">{celula(c.d7, c.elegivel7)}</td>
               <td className="py-2 px-1 text-right">{celula(c.d30, c.elegivel30)}</td>
-              <td className="py-2 px-1 text-right">{celula(c.converteram, c.entraram)}</td>
+              {!semConta && <td className="py-2 px-1 text-right">{celula(c.converteram, c.entraram)}</td>}
             </tr>
           ))}
         </tbody>
@@ -1362,23 +1308,6 @@ function Qualidade({ cresc }) {
   const comDados = m?.vitais?.some(v => v.n > 0);
   return (
     <div className="space-y-4">
-      <Grupo Icone={Timer} titulo="Importar receitas" nota="Quantas importações deram receita, por origem. As páginas do TikTok e do Instagram mudam sem aviso: uma taxa a cair é o sinal de que partiu.">
-        {!cresc.importacoes ? <EmRecolha>Precisa da migração receitas_importacoes (supabase/setup.sql).</EmRecolha> : !cresc.importacoes.length ? <EmRecolha>Ainda sem importações registadas neste período.</EmRecolha> : (
-          <Painel titulo="Taxa de sucesso" csv={() => [["Origem", "Tentativas", "Com receita", "Taxa", "Tempo médio (ms)"], ...cresc.importacoes.map(f => [f.fonte, f.total, f.ok, f.taxa == null ? "" : Math.round(f.taxa * 100) + "%", f.msMedio ?? ""])]} nomeCsv="importar-receitas">
-            <ul className="divide-y divide-slate-100">
-              {cresc.importacoes.map(f => (
-                <li key={f.fonte} className="py-2.5 first:pt-0 last:pb-0 flex items-center gap-3">
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${f.total >= 10 && f.taxa < 0.6 ? "bg-[color:var(--pj-danger)]" : f.taxa < 0.8 ? "bg-[#c8a26a]" : "bg-emerald-500"}`} />
-                  <p className="text-sm font-semibold text-slate-800 flex-1 capitalize">{f.fonte}</p>
-                  <span className="text-xs text-slate-500 tabular-nums text-right">
-                    {Math.round((f.taxa || 0) * 100)}% · {f.ok} de {f.total}{f.msMedio != null && <> · {(f.msMedio / 1000).toLocaleString("pt-PT", { maximumFractionDigits: 1 })} s</>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Painel>
-        )}
-      </Grupo>
       <Grupo Icone={Timer} titulo="Tarefas automáticas" nota="O que corre sozinho todos os dias: preços, emails, notificações. Vermelho = falhou; âmbar = não correu quando devia.">
         {!cresc.tarefas ? <EmRecolha>Precisa da migração tarefas_feedback.</EmRecolha> : (
           <Painel titulo="Última execução" csv={() => [["Tarefa", "Horário", "Última", "Estado", "Duração (ms)", "Falhas seguidas", "Resumo / erro"], ...cresc.tarefas.map(t => [NOMES_TAREFA[t.nome] || t.nome, t.horario, t.ultima_em || "", !t.registada ? "sem registo" : t.ok ? "ok" : "falhou", t.duracao_ms ?? "", t.falhas_seguidas ?? "", t.erro || t.resumo || ""])]} nomeCsv="tarefas">
@@ -1407,8 +1336,6 @@ function Qualidade({ cresc }) {
         )}
       </Grupo>
 
-      <Custos cresc={cresc} />
-
       <Grupo Icone={Store} titulo="Preços das lojas" nota="Verificação diária do Comparar preços: cada loja tem de devolver produtos com preço plausível.">
         {!lojas?.length ? <EmRecolha>Aparece depois da próxima verificação diária (cron-saude-precos).</EmRecolha> : (
           <Painel titulo="Estado por loja" nota={`última verificação ${fmtRelativo(lojas[0].verificado_em)}`}>
@@ -1431,7 +1358,9 @@ function Qualidade({ cresc }) {
         )}
       </Grupo>
 
-      <Grupo Icone={Gauge} titulo="Velocidade" nota={`Medida no telemóvel de quem usa a app, ${txt}. O Google`+" pede 75% das visitas dentro do limite — também conta para o SEO."}>
+      <EmailsEntrega cresc={cresc} />
+
+      <Grupo Icone={Gauge} titulo="Velocidade" nota={`Medida no telemóvel de quem usa a app, ${txt}. O Google`+" pede 75% das visitas dentro do limite — também conta para o SEO."} recolhido>
         {!comDados ? <EmRecolha /> : (
           <>
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -1467,7 +1396,7 @@ function Qualidade({ cresc }) {
         )}
       </Grupo>
 
-      <Grupo Icone={Bug} titulo="Erros no browser" nota="Falhas de JavaScript que as pessoas apanharam, por página (sem dados pessoais). Corrigir o topo desta lista resolve a maioria.">
+      <Grupo Icone={Bug} titulo="Erros no browser" nota="Falhas de JavaScript que as pessoas apanharam, por página (sem dados pessoais). Corrigir o topo desta lista resolve a maioria." recolhido>
         {!m ? <EmRecolha /> : !m.erros.total ? (
           <Painel titulo={`Últimos ${txt}`}><Vazio>Nenhum erro registado.</Vazio></Painel>
         ) : (
@@ -1491,6 +1420,8 @@ function Qualidade({ cresc }) {
           </div>
         )}
       </Grupo>
+
+      <Custos cresc={cresc} />
     </div>
   );
 }
@@ -1552,14 +1483,14 @@ function EmailsEntrega({ cresc }) {
 function Custos({ cresc }) {
   const c = cresc?.custos;
   if (!c) return (
-    <Grupo Icone={Wallet} titulo="Custos do mês"><EmRecolha>Sem dados de custos.</EmRecolha></Grupo>
+    <Grupo Icone={Wallet} titulo="Custos do mês" recolhido><EmRecolha>Sem dados de custos.</EmRecolha></Grupo>
   );
   const proj = (v) => (c.diaDoMes ? (v / c.diaDoMes) * c.diasMes : v);
   const usos = Object.entries(c.mes.anthropic);
   const emailsProj = Math.round(proj(c.mes.emails));
   const pctEmails = Math.min(100, Math.round((c.mes.emails / c.limiteEmails) * 100));
   return (
-    <Grupo Icone={Wallet} titulo="Custos do mês" nota="Estimados a partir do uso registado pela app (contam a partir desta versão). A fatura real manda.">
+    <Grupo Icone={Wallet} recolhido titulo="Custos do mês" nota="Estimados a partir do uso registado pela app (contam a partir desta versão). A fatura real manda.">
       <Grelha4>
         <Kpi rotulo="Anthropic este mês" ajuda={`previsão ${usd(proj(c.mes.anthropicUsd))} no fim do mês`} valor={usd(c.mes.anthropicUsd)} />
         <Kpi rotulo="Anthropic mês passado" ajuda="estimado" valor={usd(c.mesAnterior.anthropicUsd)} />
@@ -1651,10 +1582,15 @@ function Painel({ titulo, nota, acao, csv, nomeCsv, className = "", children }) 
 }
 
 // Agrupador: cabeçalho de um conjunto de painéis sobre o mesmo assunto.
-function Grupo({ Icone, titulo, nota, children }) {
+function Grupo({ Icone, titulo, nota, recolhido = false, children }) {
+  const [aberto, setAberto] = useState(!recolhido);
+  const Cabecalho = recolhido ? "button" : "div";
   return (
     <div className="pt-3 first:pt-0">
-      <div className="flex items-start gap-2.5">
+      <Cabecalho
+        {...(recolhido ? { type: "button", onClick: () => setAberto(v => !v), "aria-expanded": aberto } : {})}
+        className={`flex items-start gap-2.5 ${recolhido ? "w-full text-left" : ""}`}
+      >
         {Icone && (
           <div className="w-9 h-9 rounded-[10px] bg-[color:var(--pj-brand-wash)] text-[color:var(--pj-brand-ink)] flex items-center justify-center shrink-0">
             <Icone size={18} />
@@ -1664,8 +1600,9 @@ function Grupo({ Icone, titulo, nota, children }) {
           <h2 className="font-display text-[19px] font-semibold tracking-[-0.01em] text-[color:var(--pj-text)] leading-tight">{titulo}</h2>
           {nota && <p className="text-[12.5px] leading-snug text-[color:var(--pj-text-muted)] mt-0.5">{nota}</p>}
         </div>
-      </div>
-      {children && <div className="mt-3 space-y-4">{children}</div>}
+        {recolhido && <ChevronDown size={18} className={`ml-auto mt-2 shrink-0 text-slate-400 transition-transform ${aberto ? "rotate-180" : ""}`} />}
+      </Cabecalho>
+      {children && aberto && <div className="mt-3 space-y-4">{children}</div>}
     </div>
   );
 }
@@ -1947,10 +1884,6 @@ function Segmentado({ valor, onChange, opcoes, rotulo, className = "inline-flex"
 
 function Etiqueta({ children, forte = false }) {
   return <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full ${forte ? "bg-[color:var(--pj-brand-wash)] text-[color:var(--pj-brand-ink)]" : "bg-[color:var(--pj-subtle)] text-[color:var(--pj-text-strong)]"}`}>{children}</span>;
-}
-
-function LinkAba({ onClick, children }) {
-  return <button onClick={onClick} className="text-xs font-semibold text-emerald-700 hover:underline">{children} →</button>;
 }
 
 function SemGoogle({ erro, nome }) {
