@@ -67,7 +67,9 @@ export default function SupermercadoMaisBarato({ semanas = [], atual = false }) 
     },
     mercadona && {
       p: "E a Mercadona?",
-      r: `Não entra: ${mercadona.motivo.charAt(0).toLowerCase()}${mercadona.motivo.slice(1)}. Não inventamos nem estimamos preços de cadeias que não conseguimos ver.`,
+      r: mercadona.estado === "talao"
+        ? "A Mercadona não vende online em Portugal, por isso não tem um preço do dia para todo o cabaz e não entra nesta conta. Na app PoupeJá, os preços da Mercadona entram na comparação da tua lista a partir dos talões que as pessoas leem, cada um com a data do talão. Não inventamos nem estimamos preços."
+        : `Não entra: ${(mercadona.motivo || "não tem preços online que possamos comparar").replace(/^./, c => c.toLowerCase())}. Não inventamos nem estimamos preços de cadeias que não conseguimos ver.`,
     },
     {
       p: "O supermercado mais barato online também é o mais barato na loja?",
