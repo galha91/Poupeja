@@ -635,6 +635,7 @@ function Utilizadores({ stats, cresc }) {
   const { txt } = usePeriodo();
   const conv = stats.entradasConvidado;
   const totalPush = (stats.pushSubscritores?.length || 0) + (stats.pushConvidados || 0);
+  const contasPush = new Set((stats.pushSubscritores || []).map(x => x.email).filter(e => e && e !== "—")).size;
 
   return (
     <div className="space-y-4">
@@ -691,6 +692,10 @@ function Utilizadores({ stats, cresc }) {
           <div className="grid gap-5 sm:grid-cols-2">
             <Divisao titulo="Plataforma" itens={Object.entries(NOMES_PLATAFORMA).map(([k, rotulo]) => ({ rotulo, n: stats.porPlataforma?.[k] ?? 0 }))} />
             <Divisao titulo="Método de login" itens={[{ rotulo: "Google", n: stats.porMetodo?.google ?? 0 }, { rotulo: "Email e password", n: stats.porMetodo?.email ?? 0 }]} />
+            <div>
+              <Divisao titulo="Notificações" itens={[{ rotulo: "Ativas", n: contasPush }, { rotulo: "Desligadas", n: Math.max(0, (stats.total || 0) - contasPush) }]} />
+              {stats.pushConvidados > 0 && <p className="text-xs text-slate-500 mt-2">Mais {num(stats.pushConvidados)} aparelhos de convidados (sem conta) com notificações.</p>}
+            </div>
           </div>
         </Painel>
       </div>
@@ -885,7 +890,8 @@ function Contactos({ lista }) {
 
 function ListaContas({ stats }) {
   const [aberta, setAberta] = useState(false);
-  const [ordem, setOrdem] = useState("registo"); // registo | login | risco
+  const [ordem, setOrdem] = useState("registo"); // registo | login
+  const [filtro, setFiltro] = useState("todas"); // todas | push | risco
   const [busca, setBusca] = useState("");
   const [limite, setLimite] = useState(20);
   const comPush = useMemo(() => new Set((stats.pushSubscritores || []).map(s => s.email)), [stats.pushSubscritores]);
@@ -894,11 +900,13 @@ function ListaContas({ stats }) {
     const q = busca.trim().toLowerCase();
     return [...stats.recentes]
       .filter(u => !q || (u.email || "convidado").toLowerCase().includes(q))
-      .filter(u => ordem !== "risco" || u.emRisco)
-      .sort((a, b) => ordem !== "registo"
+      .filter(u => filtro === "todas" || (filtro === "risco" ? u.emRisco : comPush.has(u.email)))
+      .sort((a, b) => ordem === "login"
         ? (b.ultimoAcesso ? new Date(b.ultimoAcesso) : 0) - (a.ultimoAcesso ? new Date(a.ultimoAcesso) : 0)
         : new Date(b.criado) - new Date(a.criado));
-  }, [stats.recentes, busca, ordem]);
+  }, [stats.recentes, busca, ordem, filtro, comPush]);
+  const nPush = useMemo(() => stats.recentes.filter(u => comPush.has(u.email)).length, [stats.recentes, comPush]);
+  const nRisco = useMemo(() => stats.recentes.filter(u => u.emRisco).length, [stats.recentes]);
 
   return (
     <section className="bg-white rounded-2xl border border-slate-200">
@@ -930,8 +938,17 @@ function ListaContas({ stats }) {
             <Segmentado
               valor={ordem}
               onChange={setOrdem}
-              opcoes={[["registo", "Registo"], ["login", "Atividade"], ["risco", "Em risco"]]}
+              opcoes={[["registo", "Registo"], ["login", "Atividade"]]}
+              rotulo="Ordenar"
             />
+            <div className="w-full flex flex-wrap gap-1.5" role="group" aria-label="Filtrar contas">
+              {[["todas", "Todas", stats.recentes.length], ["push", "Com notificações", nPush], ["risco", "Em risco", nRisco]].map(([k, rot, n]) => (
+                <button key={k} type="button" onClick={() => { setFiltro(k); setLimite(20); }} aria-pressed={filtro === k}
+                  className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-xs font-semibold ${filtro === k ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                  {k === "push" && <Bell size={12} />}{rot}<span className="tabular-nums text-slate-400">{n}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
           <ul className="divide-y divide-slate-100">
@@ -944,6 +961,7 @@ function ListaContas({ stats }) {
                   <div className="flex items-center gap-1.5 min-w-0">
                     <p className="text-sm font-semibold text-slate-800 truncate">{u.convidado ? "Convidado" : u.email}</p>
                     {u.confirmado && <CheckCircle2 size={13} className="text-emerald-500 shrink-0" aria-label="Email confirmado" />}
+                    {comPush.has(u.email) && <Bell size={13} className="text-emerald-600 shrink-0" aria-label="Notificações ativas" />}
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                     Registo {fmtData(u.criado)}
@@ -955,11 +973,10 @@ function ListaContas({ stats }) {
                   {u.google && <Etiqueta>Google</Etiqueta>}
                   {u.dispositivo?.platform && <Etiqueta>{NOMES_PLATAFORMA[u.dispositivo.platform] || u.dispositivo.platform}</Etiqueta>}
                   {u.dispositivo?.pwa && <Etiqueta forte>App</Etiqueta>}
-                  {comPush.has(u.email) && <Bell size={13} className="text-emerald-600 ml-1" aria-label="Notificações ativas" />}
                 </div>
               </li>
             ))}
-            {lista.length === 0 && <li className="px-5 py-8 text-center text-sm text-slate-400">{ordem === "risco" ? "Nenhuma conta em risco: ninguém que usava a app com frequência desapareceu." : "Nenhuma conta encontrada."}</li>}
+            {lista.length === 0 && <li className="px-5 py-8 text-center text-sm text-slate-400">{filtro === "push" ? "Nenhuma conta com notificações ativas." : filtro === "risco" ? "Nenhuma conta em risco: ninguém que usava a app com frequência desapareceu." : "Nenhuma conta encontrada."}</li>}
           </ul>
           {lista.length > limite && (
             <button onClick={() => setLimite(l => l + 30)} className="w-full py-3 text-sm font-semibold text-emerald-700 border-t border-slate-100 hover:bg-slate-50 rounded-b-2xl">
