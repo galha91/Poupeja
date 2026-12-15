@@ -1,8 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { registarCusto, custoUsd } from "../../lib/custos";
 import { orcamentoIADisponivel, somarGasto } from "../../lib/limiteIA";
-import { origemValida, excedeuLimite } from "../../lib/protecao-api";
+import { origemValida, excedeuLimite, ipDoPedido } from "../../lib/protecao-api";
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
+import { createHmac } from "node:crypto";
 import { linhasTalao } from "../../lib/precosTalao";
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -102,7 +103,7 @@ Responde APENAS com JSON válido.`,
       return res.status(200).json({ erro: "Não detetei produtos no talão. Certifica-te que a foto mostra a lista de artigos." });
     }
 
-    await guardarPrecos(dados);
+    await guardarPrecos(dados, fonteDoPedido(req));
     return res.status(200).json(dados);
   } catch (err) {
     console.error("ler-talao:", err);
@@ -116,13 +117,32 @@ Responde APENAS com JSON válido.`,
  * do Mercadona, que não estão online. Sem a foto, sem quem a tirou e sem o
  * cabeçalho do talão. Nunca atrasa nem estraga a leitura: falhas ficam no log.
  */
-async function guardarPrecos(dados) {
+// Quem enviou, sem guardar o IP: HMAC com segredo do servidor (não reversível).
+function fonteDoPedido(req) {
+  const sal = process.env.TALAO_SAL || process.env.CRON_SECRET || "";
+  return createHmac("sha256", sal).update(ipDoPedido(req)).digest("hex").slice(0, 24);
+}
+
+// Tetos contra quem tente encher a tabela com talões falsos. Ficam na base
+// de dados (não em memória), por isso valem entre instâncias da Vercel.
+const MAX_LINHAS_TALAO = 80;
+const MAX_LINHAS_DIA_FONTE = 120;
+
+async function guardarPrecos(dados, fonte) {
   try {
-    const linhas = linhasTalao(dados);
+    const linhas = linhasTalao(dados).slice(0, MAX_LINHAS_TALAO);
     const admin = linhas.length ? getSupabaseAdmin() : null;
     if (!admin) return;
+    const { count } = await admin.from("precos_talao")
+      .select("id", { count: "exact", head: true })
+      .eq("fonte", fonte)
+      .gte("criado_em", new Date(Date.now() - 86400000).toISOString());
+    if ((count || 0) + linhas.length > MAX_LINHAS_DIA_FONTE) {
+      console.warn("ler-talao: teto diário da fonte atingido; preços não guardados");
+      return;
+    }
     const { error } = await admin.from("precos_talao")
-      .upsert(linhas, { onConflict: "loja,nome_busca,data,preco", ignoreDuplicates: true });
+      .upsert(linhas.map((l) => ({ ...l, fonte })), { onConflict: "loja,nome_busca,data,preco", ignoreDuplicates: true });
     if (error) console.error("ler-talao: erro a guardar preços:", error.message);
   } catch (e) {
     console.error("ler-talao: erro a guardar preços:", e?.message);
