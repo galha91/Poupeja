@@ -63,3 +63,20 @@ test("cobertura: o Mercadona entra só com talões e não conta como comparado",
   assert.equal(N_COMPARADAS, COMPARADAS.length);
   assert.deepEqual(NA_CONTA.map((c) => c.id), [...COMPARADAS, ...SO_TALOES].map((c) => c.id));
 });
+
+test("talões: preço fora da curva (>40 % da mediana) não é mostrado com 3+ talões", () => {
+  const base = { nome: "Leite", nome_busca: "leite", preco_unidade: null, unidade: null, ao_peso: false };
+  const a = artigosDeTalao([
+    { ...base, preco: 0.05, data: "2026-12-14" },
+    { ...base, preco: 0.79, data: "2026-12-10" },
+    { ...base, preco: 0.82, data: "2026-12-05" },
+  ]);
+  assert.equal(a.length, 1);
+  assert.equal(a[0].preco, 0.79);
+});
+
+test("talões: com menos de 3 talões fica o mais recente", () => {
+  const base = { nome: "Pão", nome_busca: "pao", preco_unidade: null, unidade: null, ao_peso: false };
+  const a = artigosDeTalao([{ ...base, preco: 1.2, data: "2026-12-01" }, { ...base, preco: 1.3, data: "2026-12-09" }]);
+  assert.equal(a[0].preco, 1.3);
+});
