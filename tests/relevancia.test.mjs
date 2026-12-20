@@ -287,6 +287,19 @@ const FAMILIAS_REAIS = {
     "Camarão cozido": ["Camarão cozido 30/50 fresco embalado", "Camarão selvagem cozido 10/20 refrigerado"],
     fora: ["Noodles camarão indómie", "Rissóis de camarão congelados", "Camarão auchan panado 300g"],
   },
+  ananás: {
+    "Ananás inteiro": ["Abacaxi", "Abacaxi Gold", "Abacaxi Continente", "Abacaxi Avião"],
+    "Ananás dos Açores": ["Ananás dos açores kg", "Ananás Açores Kg"],
+    "Ananás cortado": ["Abacaxi Cortado", "Ananás Pedaços", "Abacaxi Fatiado Frubis", "Abacaxi Supreme", "Ananás auchan em pedaços ultracongelados 450g", "Ananás Cubos Cimarrom 150g"],
+    "Ananás em calda": ["Ananás em Calda Pedaços", "Ananás Rodelas em Calda Sumo Natural Continente", "Ananás ferbar rodelas sumo natural 820g"],
+    fora: ["Ananás Desidratado Biológico Truppi", "Ananás Cristalizado Pedaços Seeberger 200g", "Gelado Twister Ananás Mini Olá 6un = 300ml", "Molho Agridoce Extra Ananás Uncle Ben`s 450g", "Ananás frubis semi desidratado 50g"],
+  },
+  vitela: {
+    "Vitela para estufar": ["Pá e Acém de Vitelão", "Meia Mão de Vitelão", "Vitela de 1ª Kg"],
+    "Bifes de vitela": ["Bife do Coração de Alcatra de Vitela Fatiado no Balcão Continente", "Bife de vitelão", "Vitela de alcatra europa 200g"],
+    "Carne picada de vitela": ["Carne Picada de Vitelão Embalada", "Carne picada de vitelão embalada"],
+    fora: ["Vitela Estufada com Migas e Feijão Cozinha Continente", "Hambúrguer de vitelão", "Almôndegas de vitelão", "Comida húmida para gato vitela continente", "Refeição infantil legumes com vitela", "Lasanha de vitela com trufa"],
+  },
   amêijoas: {
     "Amêijoas frescas": ["Amêijoa macha fresca", "Ameijoa japonesa 500 gr"],
     "Amêijoas congeladas": ["Amêijoa vietnamita 60/80 1kg", "Ameijoa branca grande ultracongelada 500 gr"],
