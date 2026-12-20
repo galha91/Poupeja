@@ -319,6 +319,17 @@ e "Partilhar a semana" (ver registo). Fila: 11 e 12.
 
 ## Registo
 
+### 20 dez 2026: famílias do ananás e da vitela
+
+- **O quê:** `FAMILIAS` ganha o ananás (inteiro, dos Açores, cortado, em
+  calda) e a vitela (para estufar, bifes, carne picada); 5 artigos novos no
+  catálogo, cada um com página `/precos/`.
+- **Porquê:** `/precos/ananas` punha o abacaxi a 0,99 €/kg contra o ananás
+  dos Açores a 9,99 €/kg; `/precos/vitela` a meia mão de vitelão contra o
+  bife da alcatra.
+- **Medida:** cadeias e diferença em `/precos/ananas` e `/precos/vitela`.
+- **Resultado:** por medir.
+
 ### 5 dez 2026: o que dá para usar da estratégia da concorrência
 
 - `/ementa-semanal-economica`: sete refeições para 4 pessoas com o custo
