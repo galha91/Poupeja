@@ -319,6 +319,19 @@ e "Partilhar a semana" (ver registo). Fila: 11 e 12.
 
 ## Registo
 
+### 20 dez 2026: robôs de Singapura fora das contas
+
+- **O quê:** pedidos vindos de Singapura recebem o `bloqueado.txt` pela
+  CDN (exceto motores de pesquisa e bots de pesquisa das IAs).
+- **Porquê:** desde 3 dez, 300 a 750 "visitas" por dia de Singapura (Chrome
+  148-160 em Windows e macOS), mais do que as pessoas reais de Portugal (84 a
+  180 por dia). Engordavam as visitas, baixavam a taxa de recorrentes e
+  gastavam CPU e invocações da Vercel.
+- **Medida:** `metricas_dia` tipo `visita_estrangeiro` com `SG ·` a cair para
+  perto de zero; `visitas_perfil` regiao Estrangeiro abaixo de 50 por dia.
+  As contas de crescimento de dezembro devem ler-se só com Portugal.
+- **Resultado:** por medir.
+
 ### 20 dez 2026: famílias do ananás e da vitela
 
 - **O quê:** `FAMILIAS` ganha o ananás (inteiro, dos Açores, cortado, em

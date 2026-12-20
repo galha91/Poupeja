@@ -53,7 +53,10 @@ afiliados. Se começar a dar rendimento a sério, o Pro é o plano certo.
    `public/robots.txt`). **Nunca** bloquear motores de pesquisa (Google,
    Bing, Apple…) nem os bots de pesquisa das IAs (OAI-SearchBot,
    ChatGPT-User, PerplexityBot, Claude-SearchBot, Claude-User): os testes em
-   `tests/robots.test.mjs` garantem isso.
+   `tests/robots.test.mjs` garantem isso. Robôs que se fazem passar por
+   browsers apanham-se pelo país (`paises` no mesmo ficheiro; desde dezembro
+   de 2026, Singapura). Os bots de pesquisa (`pesquisaSempre`) passam sempre
+   e Portugal nunca entra na lista.
 7. **Não depender do Pro.** Nada que só exista no plano pago (funções acima
    de 300 s, mais regras de firewall, etc.).
 8. **Imagens já no tamanho certo.** Nunca usar a otimização de imagens da
