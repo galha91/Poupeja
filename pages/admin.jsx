@@ -388,6 +388,29 @@ export default function Admin() {
 
 /* ───────────────────────── Separadores ───────────────────────── */
 
+/*
+ * Depois de cada pico, a pergunta que importa: quem chegou voltou? Lê as
+ * coortes de convidados (lib/adminDados → retencao) e só usa semanas em que
+ * todos já tiveram 7 (ou 30) dias para voltar, para não dar taxas a meio.
+ */
+function Retorno({ r, txt }) {
+  if (!r?.coortes?.length) return null;
+  const completas = (k) => r.coortes.filter(c => c.entraram > 0 && c[`elegivel${k}`] === c.entraram);
+  const taxa = (c, k) => (c ? pct(c[`d${k}`], c.entraram) : null);
+  const [u7, a7] = completas(7);
+  const [u30] = completas(30);
+  const sino = (r.oQueFazVoltar || []).find(a => a.campo === "alerta_em");
+  const temSino = sino && sino.comAcao != null && sino.semAcao != null;
+  return (
+    <Grelha4>
+      <Kpi rotulo="Voltam após 7 dias" ajuda={u7 ? `entrada a ${rotuloDia(u7.semana)}${a7 ? ` · antes ${taxa(a7, 7)}%` : ""}` : "em recolha"} valor={u7 ? `${taxa(u7, 7)}%` : "—"} />
+      <Kpi rotulo="Voltam após 30 dias" ajuda={u30 ? `entrada a ${rotuloDia(u30.semana)}` : "em recolha"} valor={u30 ? `${taxa(u30, 30)}%` : "—"} />
+      <Kpi rotulo="Ligaram o sino" ajuda={`convidados, ${txt}`} valor={typeof r.alertas === "number" ? r.alertas : "—"} antes={r.alertasAntes} />
+      <Kpi rotulo="Com sino, voltam" ajuda={temSino ? `${Math.round(sino.semAcao * 100)}% sem sino · ${num(sino.fizeram)} ligaram` : "em recolha"} valor={temSino ? `${Math.round(sino.comAcao * 100)}%` : "—"} />
+    </Grelha4>
+  );
+}
+
 function VisaoGeral({ stats, trafego, cresc, irPara, pedir, atualizarCresc, onRepor, estadoRepor }) {
   const { dias, txt } = usePeriodo();
   const [editarMetas, setEditarMetas] = useState(false);
@@ -426,6 +449,7 @@ function VisaoGeral({ stats, trafego, cresc, irPara, pedir, atualizarCresc, onRe
         <Kpi rotulo="Contas ativas" ajuda={`usaram a conta, ${txt}`} valor={stats.periodo?.ativos ?? stats.ativos7 ?? "—"} />
         <Kpi rotulo="Convidados novos" ajuda={`sem conta, ${txt}`} valor={r ? r.novos : conv?.novos7 ?? "—"} antes={r ? r.novosAntes : conv?.novosAnteriores7} meta={meta("convidados")} />
       </Grelha4>
+      <Retorno r={r} txt={txt} />
 
       <Painel
         titulo="Por dia"
