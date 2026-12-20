@@ -71,3 +71,12 @@ test("bloqueio no next.config: a mesma lista do robots.txt e nunca um motor de p
   assert.equal(ua.test("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)"), true);
   assert.equal(ua.test("Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)"), true);
 });
+
+test("bloqueio por país: nunca Portugal e nunca os motores de pesquisa", () => {
+  const { paises, pesquisaSempre } = JSON.parse(readFileSync(new URL("../data/bots-bloqueados.json", import.meta.url), "utf8"));
+  assert.ok(Array.isArray(paises) && paises.every((p) => /^[A-Z]{2}$/.test(p)));
+  assert.ok(!paises.includes("PT"), "Portugal nunca pode ser bloqueado");
+  for (const bot of ["Googlebot", "bingbot", "Applebot", "DuckDuckBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Claude-SearchBot", "Claude-User"]) {
+    assert.ok(pesquisaSempre.includes(bot), `${bot} tem de passar o bloqueio por país`);
+  }
+});

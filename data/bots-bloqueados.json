@@ -1,8 +1,41 @@
 {
   "_nota": "Bots de treino de IA e de ferramentas de SEO. Não trazem visitas e gastavam o CPU da Vercel. Usado no next.config.js (respondem com public/bloqueado.txt, sem correr funções) e confirmado contra o public/robots.txt pelos testes. NUNCA pôr aqui motores de pesquisa (Googlebot, Bingbot, Applebot…) nem bots de pesquisa das IAs (OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, Claude-User).",
   "bots": [
-    "GPTBot", "ClaudeBot", "anthropic-ai", "CCBot", "Bytespider", "meta-externalagent",
-    "cohere-ai", "cohere-training-data-crawler", "Diffbot", "omgili", "ImagesiftBot", "Timpibot",
-    "AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "DataForSeoBot", "BLEXBot", "serpstatbot"
+    "GPTBot",
+    "ClaudeBot",
+    "anthropic-ai",
+    "CCBot",
+    "Bytespider",
+    "meta-externalagent",
+    "cohere-ai",
+    "cohere-training-data-crawler",
+    "Diffbot",
+    "omgili",
+    "ImagesiftBot",
+    "Timpibot",
+    "AhrefsBot",
+    "SemrushBot",
+    "MJ12bot",
+    "DotBot",
+    "DataForSeoBot",
+    "BLEXBot",
+    "serpstatbot"
+  ],
+  "_nota_paises": "Países de onde só vêm robôs que se fazem passar por browsers (não dizem quem são no user-agent). Singapura: desde 3/12/2026, 300 a 750 'visitas' por dia de Chrome 148-160 em Windows e macOS, quase todas fora da página inicial, mais do que as pessoas reais de Portugal (métricas visita_estrangeiro). Recebem o bloqueado.txt pela CDN, como os bots acima. Os motores de pesquisa e os bots de pesquisa das IAs (pesquisaSempre) entram sempre, venham de onde vierem. NUNCA pôr aqui PT.",
+  "paises": [
+    "SG"
+  ],
+  "pesquisaSempre": [
+    "Googlebot",
+    "bingbot",
+    "Applebot",
+    "DuckDuckBot",
+    "YandexBot",
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "PerplexityBot",
+    "Perplexity-User",
+    "Claude-SearchBot",
+    "Claude-User"
   ]
 }

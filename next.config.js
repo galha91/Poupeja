@@ -59,13 +59,20 @@ const securityHeaders = [
  * ser gerada, por isso não gastam CPU (plano Hobby: 4 h por mês). O
  * robots.txt fica de fora, para eles lerem que não são bem-vindos.
  */
-const { bots: BOTS_BLOQUEADOS } = require("./data/bots-bloqueados.json");
+const { bots: BOTS_BLOQUEADOS, paises: PAISES_BLOQUEADOS, pesquisaSempre: PESQUISA } = require("./data/bots-bloqueados.json");
 const UA_BLOQUEADO = `.*(${BOTS_BLOQUEADOS.join("|")}).*`;
+/*
+ * Robôs que se fazem passar por browsers não se apanham pelo user-agent:
+ * apanham-se pelo país (x-vercel-ip-country, posto pela Vercel). Os
+ * motores de pesquisa e os bots de pesquisa das IAs ficam sempre de fora
+ * do bloqueio (o `missing`), venham de onde vierem.
+ */
+const PAIS_BLOQUEADO = `^(${PAISES_BLOQUEADOS.join("|")})$`;
+const UA_PESQUISA = `.*(${PESQUISA.join("|")}).*`;
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  swcMinify: true,
   /*
    * Links curtos para as redes. Já levam a etiqueta (?o=), por isso é
    * impossível publicar um link sem origem — foi o que aconteceu: nas
@@ -87,6 +94,12 @@ const nextConfig = {
         {
           source: "/:caminho((?!robots\\.txt$|bloqueado\\.txt$).*)",
           has: [{ type: "header", key: "user-agent", value: UA_BLOQUEADO }],
+          destination: "/bloqueado.txt",
+        },
+        {
+          source: "/:caminho((?!robots\\.txt$|bloqueado\\.txt$).*)",
+          has: [{ type: "header", key: "x-vercel-ip-country", value: PAIS_BLOQUEADO }],
+          missing: [{ type: "header", key: "user-agent", value: UA_PESQUISA }],
           destination: "/bloqueado.txt",
         },
       ],

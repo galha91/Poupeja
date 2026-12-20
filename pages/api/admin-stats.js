@@ -51,6 +51,28 @@ export default async function handler(req, res) {
     );
     todos = todos.filter(u => !adminIds.has(u.id));
 
+    // Última atividade real: o last_sign_in_at só muda com login explícito e a
+    // PWA renova a sessão sozinha, por isso ficava igual ao registo. A função
+    // admin_atividade lê a tabela atividade_utilizador (renovações de sessão
+    // por dia, desde junho 2026). Se falhar, fica o last_sign_in_at.
+    const [{ data: atividade, error: atividadeErr }, { data: retencaoContas, error: retencaoErr }] = await Promise.all([
+      admin.rpc("admin_atividade"),
+      admin.rpc("admin_retencao_contas", { p_excluir: [...adminIds], p_dias: 90 }),
+    ]);
+    if (atividadeErr) console.error("admin_atividade:", atividadeErr.message);
+    if (retencaoErr) console.error("admin_retencao_contas:", retencaoErr.message);
+    const emRisco = new Set(retencaoContas?.emRisco || []);
+    const atividadeMap = Object.fromEntries((atividade || []).map(a => [a.user_id, a]));
+    for (const u of todos) {
+      const a = atividadeMap[u.id]?.ultima;
+      const l = u.last_sign_in_at;
+      u.ultima_atividade = a && l ? (new Date(a) > new Date(l) ? a : l) : (a || l || null);
+      u.dias_ativos = atividadeMap[u.id]?.dias_ativos || 0;
+    }
+    // Voltou = teve atividade mais de 12 h depois de criar a conta.
+    const voltou = (u) => u.ultima_atividade && u.created_at
+      && new Date(u.ultima_atividade) - new Date(u.created_at) > 12 * 60 * 60 * 1000;
+
     const agora = Date.now();
     const DIA = 24 * 60 * 60 * 1000;
     const inicioHoje = new Date(); inicioHoje.setHours(0, 0, 0, 0);
@@ -70,7 +92,7 @@ export default async function handler(req, res) {
       dias,
       contasNovas: todos.filter(u => idade(u.created_at) < dias * DIA).length,
       contasAntes: todos.filter(u => idade(u.created_at) >= dias * DIA && idade(u.created_at) < 2 * dias * DIA).length,
-      ativos: todos.filter(u => idade(u.last_sign_in_at) < dias * DIA).length,
+      ativos: todos.filter(u => idade(u.ultima_atividade) < dias * DIA).length,
     };
     const confirmados = todos.filter(u => u.email_confirmed_at || u.confirmed_at).length;
     const convidados = todos.filter(u => u.is_anonymous).length; // contas anónimas ativas (ainda não converteram)
@@ -132,11 +154,11 @@ export default async function handler(req, res) {
       email: naoConvidados.length - comGoogle,
     };
 
-    // Utilizadores ATIVOS (fizeram login no período) — engagement real, não só registo
-    const ativosHoje = todos.filter(u => u.last_sign_in_at && new Date(u.last_sign_in_at) >= inicioHoje).length;
-    const ativos7 = todos.filter(u => u.last_sign_in_at && agora - new Date(u.last_sign_in_at).getTime() < 7 * DIA).length;
-    const ativos30 = todos.filter(u => u.last_sign_in_at && agora - new Date(u.last_sign_in_at).getTime() < 30 * DIA).length;
-    const nuncaVoltaram = todos.filter(u => !u.last_sign_in_at).length;
+    // Utilizadores ATIVOS (usaram a conta no período) — engagement real, não só registo
+    const ativosHoje = todos.filter(u => u.ultima_atividade && new Date(u.ultima_atividade) >= inicioHoje).length;
+    const ativos7 = todos.filter(u => u.ultima_atividade && agora - new Date(u.ultima_atividade).getTime() < 7 * DIA).length;
+    const ativos30 = todos.filter(u => u.ultima_atividade && agora - new Date(u.ultima_atividade).getTime() < 30 * DIA).length;
+    const nuncaVoltaram = todos.filter(u => !voltou(u)).length;
 
     // Mini-gráfico: registos por dia nos últimos 14 dias
     const crescimento = [];
@@ -232,8 +254,8 @@ export default async function handler(req, res) {
     // não pode ficar de fora da lista "Último login")
     const maisNovas = [...todos].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 500);
     const ultimosLogins = todos
-      .filter(u => u.last_sign_in_at)
-      .sort((a, b) => new Date(b.last_sign_in_at) - new Date(a.last_sign_in_at))
+      .filter(u => u.ultima_atividade)
+      .sort((a, b) => new Date(b.ultima_atividade) - new Date(a.ultima_atividade))
       .slice(0, 500);
     const recentes = [...new Map([...maisNovas, ...ultimosLogins].map(u => [u.id, u])).values()]
       .map(u => ({
@@ -242,11 +264,20 @@ export default async function handler(req, res) {
         confirmado: !!(u.email_confirmed_at || u.confirmed_at),
         convidado: !!u.is_anonymous,
         google: (u.app_metadata?.providers || []).includes("google"),
-        ultimoAcesso: u.last_sign_in_at || null,
+        ultimoAcesso: u.ultima_atividade || null,
+        diasAtivos: u.dias_ativos,
+        emRisco: emRisco.has(u.id),
         dispositivo: dispositivoMap[u.id] || null,
       }));
 
     return res.status(200).json({
+      contasAtividade: retencaoContas ? {
+        serie: retencaoContas.serie || [],
+        coortes: (retencaoContas.coortes || []).slice(0, 8),
+        ativosHoje: retencaoContas.ativosHoje ?? 0,
+        ativos30: retencaoContas.ativos30 ?? 0,
+        emRisco: emRisco.size,
+      } : null,
       total,
       convidados,
       entradasConvidado,

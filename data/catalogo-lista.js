@@ -33,6 +33,8 @@ export const CATEGORIAS = [
       { nome: "Uvas", un: "kg" },
       { nome: "Morangos", un: "emb." },
       { nome: "Ananás", un: "un.", sin: ["abacaxi"] },
+      { nome: "Ananás dos Açores", un: "kg", q: "ananás dos açores", sin: ["ananás açoriano"] },
+      { nome: "Ananás cortado", un: "emb.", sin: ["ananás em pedaços", "abacaxi cortado"] },
       { nome: "Melão", un: "kg" },
       { nome: "Melancia", un: "kg" },
       { nome: "Manga", un: "un." },
@@ -81,7 +83,9 @@ export const CATEGORIAS = [
       { nome: "Carne picada", un: "kg" },
       { nome: "Bifes de vaca", un: "kg", q: "bife de novilho", sin: ["bife"] },
       { nome: "Carne para estufar", un: "kg", q: "novilho para estufar", sin: ["vaca para estufar", "carne de vaca"] },
-      { nome: "Vitela", un: "kg" },
+      { nome: "Vitela", un: "kg", sin: ["vitela para estufar"] },
+      { nome: "Bifes de vitela", un: "kg", sin: ["bife de vitela"] },
+      { nome: "Carne picada de vitela", un: "kg", sin: ["vitela picada"] },
       { nome: "Febras de porco", un: "kg", q: "febras", sin: ["febras", "bifanas"] },
       { nome: "Costeletas de porco", un: "kg", q: "costeletas porco" },
       { nome: "Lombo de porco", un: "kg" },
@@ -228,6 +232,7 @@ export const CATEGORIAS = [
   },
   {
     id: "conservas", nome: "Conservas", outro: "pimentos assados, patê", itens: [
+      { nome: "Ananás em calda", un: "lata", sin: ["ananás em lata", "ananás rodelas"] },
       { nome: "Atum em lata", un: "lata", q: "atum", sin: ["atum"] },
       { nome: "Sardinhas em lata", un: "lata", q: "sardinhas em azeite", sin: ["sardinhas em conserva"] },
       { nome: "Cavala em lata", un: "lata", q: "filetes de cavala" },

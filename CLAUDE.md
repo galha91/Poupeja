@@ -53,7 +53,10 @@ afiliados. Se começar a dar rendimento a sério, o Pro é o plano certo.
    `public/robots.txt`). **Nunca** bloquear motores de pesquisa (Google,
    Bing, Apple…) nem os bots de pesquisa das IAs (OAI-SearchBot,
    ChatGPT-User, PerplexityBot, Claude-SearchBot, Claude-User): os testes em
-   `tests/robots.test.mjs` garantem isso.
+   `tests/robots.test.mjs` garantem isso. Robôs que se fazem passar por
+   browsers apanham-se pelo país (`paises` no mesmo ficheiro; desde dezembro
+   de 2026, Singapura). Os bots de pesquisa (`pesquisaSempre`) passam sempre
+   e Portugal nunca entra na lista.
 7. **Não depender do Pro.** Nada que só exista no plano pago (funções acima
    de 300 s, mais regras de firewall, etc.).
 8. **Imagens já no tamanho certo.** Nunca usar a otimização de imagens da
@@ -76,3 +79,41 @@ afiliados. Se começar a dar rendimento a sério, o Pro é o plano certo.
   (tabela `cron_execucoes`).
 - **Vercel:** painel → Usage (Fluid Active CPU, ISR Writes) e, no Pro,
   Observability → Functions (invocações e CPU por rota).
+
+## Segurança
+
+Revisto em dezembro de 2026 (14 verificações: rotas, IDs, chaves, uploads,
+IA, XSS, RLS…). Regras para manter:
+
+1. **Admin só no servidor.** Toda a rota `/api/admin-*` começa por
+   `exigirAdmin` (`lib/adminAuth.js`): sessão válida e email de
+   administração. Nunca decidir permissões por campos que o utilizador
+   edita (`user_metadata`, `dados_utilizador`).
+2. **Crons e envios em massa** exigem `CRON_SECRET` com `bearerValido`
+   (`lib/seguranca.js`), comparação em tempo constante.
+3. **Links sem conta** (cancelar, alertas, lembretes) levam um token HMAC
+   (`lib/subscritoresToken.js`). IDs públicos (listas partilhadas) são
+   aleatórios e com limite de pedidos.
+4. **Segredos nunca na app.** Só `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY` e `NEXT_PUBLIC_VAPID_PUBLIC_KEY` vão para
+   o browser. Se um segredo chegar ao Git, revogar e criar outro — apagar
+   do código não chega (o repositório é público).
+5. **RLS em todas as tabelas.** Tabela nova = `enable row level security`
+   sem políticas (só o servidor lê/escreve com a service role), ou com
+   políticas por `auth.uid() = user_id`. Funções `security definer`: `set
+   search_path = ''`, `revoke` de `public, anon, authenticated` e `grant`
+   só a `service_role`. Views com `security_invoker = on`.
+6. **Endpoints públicos:** `origemValida` (só os nossos domínios e previews
+   da nossa conta Vercel) + `excedeuLimite` por IP; validar e cortar tudo o
+   que vem no corpo (tamanho, tipo, listas fechadas).
+7. **Uploads:** lista fechada de tipos (`image/jpeg|png|webp|gif`), tamanho
+   máximo no `bodyParser` e no código; nunca passar o tipo em cru à API.
+8. **IA:** sem ferramentas nem acesso a dados; a resposta é JSON validado
+   no servidor. Dados vindos de utilizadores que outros veem (preços dos
+   talões) têm teto por origem na BD (`precos_talao.fonte`, HMAC do IP) e
+   filtro de valores fora da curva (`artigosDeTalao`).
+9. **HTML de emails:** tudo o que vem de fora (utilizador ou dados de
+   terceiros) passa por `escaparHtml` (`lib/escapar.js`). Na app, nada de
+   `dangerouslySetInnerHTML` exceto JSON-LD com `jsonLdSeguro`.
+10. **URLs pedidos pelo servidor** (receitas, vídeos): resolver o DNS e
+    recusar redes internas antes de cada pedido e de cada redirect.

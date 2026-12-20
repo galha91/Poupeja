@@ -73,8 +73,9 @@ test("comparar duas cadeias", () => {
   const resumos = new Map();
   ARTIGOS_SEO.slice(0, 12).forEach((a, i) => {
     resumos.set(a.slug, montarArtigo([
-      { ...l("2026-10-21", "continente", 2 + (i % 3 === 0 ? 1 : 0)), q: a.q },
-      { ...l("2026-10-21", "pingo-doce", 2.5), q: a.q },
+      // O produto com o nome do artigo: nas famílias (ananás dos Açores…) o nome decide o tipo.
+      { ...l("2026-10-21", "continente", 2 + (i % 3 === 0 ? 1 : 0)), q: a.q, produto: a.nome },
+      { ...l("2026-10-21", "pingo-doce", 2.5), q: a.q, produto: a.nome },
     ], HOJE));
   });
   const artigos = comComparacao(resumos);
@@ -113,8 +114,10 @@ test("JSON-LD Product com AggregateOffer em euros", () => {
   assert.equal(ld["@type"], "Product");
   assert.equal(ld.offers["@type"], "AggregateOffer");
   assert.equal(ld.offers.priceCurrency, "EUR");
-  assert.equal(ld.offers.lowPrice, "5.32");
-  assert.equal(ld.offers.highPrice, "5.93");
+  // O preço por litro (o da página), não o da embalagem.
+  assert.equal(ld.offers.lowPrice, "7.10");
+  assert.equal(ld.offers.highPrice, "7.90");
+  assert.equal(ld.offers.offers[0].price, ld.offers.offers[0].priceSpecification.price);
   assert.equal(ld.offers.offers[0].priceSpecification.referenceQuantity.unitCode, "LTR");
 });
 

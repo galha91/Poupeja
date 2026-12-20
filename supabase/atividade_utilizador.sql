@@ -1,0 +1,9 @@
+-- Aplicado em produção a 2026-12-13 (migração atividade_utilizador).
+-- Atividade real das contas por dia, a partir das renovações de sessão.
+-- O last_sign_in_at só muda com login explícito; a PWA renova a sessão
+-- sozinha, por isso ficava igual à data de registo.
+-- Ver a migração no Supabase para o SQL completo:
+--   tabela public.atividade_utilizador (user_id, dia, ultima)
+--   função public.sincronizar_atividade(p_desde) — copia auth.refresh_tokens e auth.sessions
+--   função public.admin_atividade() — sincroniza os últimos 2 dias e devolve ultima + dias_ativos por conta
+--   pg_cron 'sincronizar-atividade' (17 * * * *) — cópia horária, para não depender da limpeza de tokens
