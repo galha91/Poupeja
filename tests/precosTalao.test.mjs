@@ -58,8 +58,7 @@ test("validade dos talões: o Mercadona conta 60 dias, os outros 120", async () 
 test("cobertura: o Mercadona entra só com talões e não conta como comparado", async () => {
   const { COMPARADAS, SO_TALOES, NA_CONTA, NAO_INCLUIDAS, N_COMPARADAS } = await import("../lib/cobertura.js");
   assert.ok(SO_TALOES.some((c) => c.id === "mercadona"));
-  assert.ok(SO_TALOES.some((c) => c.id === "intermarche"), "o Intermarché entra pelos talões");
-  assert.ok(!COMPARADAS.some((c) => c.id === "intermarche"));
+  assert.ok(COMPARADAS.some((c) => c.id === "intermarche" && c.estado === "parcial"), "o Intermarché entra pelo folheto e pelos talões");
   assert.ok(!COMPARADAS.some((c) => c.id === "mercadona"), "não pode dizer «comparamos» sem preços online");
   assert.ok(!NAO_INCLUIDAS.some((c) => c.id === "mercadona"));
   assert.equal(N_COMPARADAS, COMPARADAS.length);

@@ -861,3 +861,25 @@ create table if not exists public.precos_ingrediente (
   em     timestamptz not null default now()
 );
 alter table public.precos_ingrediente enable row level security;
+
+-- ── Promoções do folheto (2026-12-20) ───────────────────────────────────────
+-- Preços das promoções lidos do texto do folheto semanal das cadeias sem
+-- loja online legível (hoje, o Intermarché; ver lib/folhetoIntermarche e
+-- lib/promosFolhetoGerar). Cada linha vale entre valido_de e valido_ate.
+-- Reescritas uma vez por dia pelo cron-paginas-marca. Só a API (service role).
+create table if not exists public.promos_folheto (
+  id            bigserial primary key,
+  loja          text not null,
+  nome          text not null,
+  nome_busca    text not null,
+  preco         numeric not null,
+  preco_unidade numeric,
+  unidade       text,
+  quantidade    text,
+  valido_de     date not null,
+  valido_ate    date not null,
+  fonte         text,
+  criado_em     timestamptz not null default now()
+);
+create index if not exists promos_folheto_loja_ate on public.promos_folheto (loja, valido_ate);
+alter table public.promos_folheto enable row level security;

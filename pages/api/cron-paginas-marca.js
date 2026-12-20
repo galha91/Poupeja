@@ -5,6 +5,7 @@ import { gerarCabazNegocios } from "../../lib/cabazNegociosGerar";
 import { gerarCabazNatal } from "../../lib/natalGerar";
 import { gerarCustosReceitas } from "../../lib/receitasCustoGerar";
 import { gerarIvaZero } from "../../lib/ivaZeroGerar";
+import { gerarPromosIntermarche } from "../../lib/promosFolhetoGerar";
 import { comRegisto } from "../../lib/cronRegisto";
 
 /*
@@ -29,6 +30,9 @@ import { comRegisto } from "../../lib/cronRegisto";
  *
  * E a página /iva-zero (lib/ivaZero): os preços diários dos alimentos
  * essenciais, antes e depois do IVA zero de 2027. Sem ir às lojas.
+ *
+ * E as promoções do folheto semanal do Intermarché (lib/promosFolhetoGerar):
+ * três páginas HTML do folheto, guardadas em promos_folheto.
  */
 async function handler(req, res) {
   if (!bearerValido(req.headers.authorization, process.env.CRON_SECRET)) {
@@ -40,8 +44,9 @@ async function handler(req, res) {
   const natal = await gerarCabazNatal().catch((e) => ({ ok: false, erro: String(e?.message || e).slice(0, 120) }));
   const receitas = await gerarCustosReceitas().catch((e) => ({ ok: false, erro: String(e?.message || e).slice(0, 120) }));
   const ivaZero = await gerarIvaZero().catch((e) => ({ ok: false, erro: String(e?.message || e).slice(0, 120) }));
-  console.log("cron-paginas-marca:", JSON.stringify({ ...r, cabaz, negocios, natal, receitas, ivaZero }));
-  return res.status(200).json({ ...r, cabaz, negocios, natal, receitas, ivaZero });
+  const intermarche = await gerarPromosIntermarche().catch((e) => ({ ok: false, erro: String(e?.message || e).slice(0, 120) }));
+  console.log("cron-paginas-marca:", JSON.stringify({ ...r, cabaz, negocios, natal, receitas, ivaZero, intermarche }));
+  return res.status(200).json({ ...r, cabaz, negocios, natal, receitas, ivaZero, intermarche });
 }
 
 // Cada execução fica registada para o /admin (Qualidade → Tarefas automáticas).
