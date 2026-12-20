@@ -114,8 +114,10 @@ test("JSON-LD Product com AggregateOffer em euros", () => {
   assert.equal(ld["@type"], "Product");
   assert.equal(ld.offers["@type"], "AggregateOffer");
   assert.equal(ld.offers.priceCurrency, "EUR");
-  assert.equal(ld.offers.lowPrice, "5.32");
-  assert.equal(ld.offers.highPrice, "5.93");
+  // O preço por litro (o da página), não o da embalagem.
+  assert.equal(ld.offers.lowPrice, "7.10");
+  assert.equal(ld.offers.highPrice, "7.90");
+  assert.equal(ld.offers.offers[0].price, ld.offers.offers[0].priceSpecification.price);
   assert.equal(ld.offers.offers[0].priceSpecification.referenceQuantity.unitCode, "LTR");
 });
 
