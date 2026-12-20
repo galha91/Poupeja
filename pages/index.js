@@ -35,6 +35,7 @@ import PainelAvisos from "../PainelAvisos";
 import RetratoMes from "../RetratoMes";
 import { retratoPorVer, calcularRetrato } from "../lib/retrato";
 import EcraAuth, { DefinirNovaPass, sessionParaUser } from "../EcraAuth";
+import { confirmarMetodoPendente } from "../lib/login";
 import ConteudoPublicoInicio, { HeadInicio } from "../ConteudoPublicoInicio";
 import { supabase } from "../lib/supabase";
 import { iniciarSync, pararSync } from "../lib/sync";
@@ -276,7 +277,21 @@ function PoupeJa({ cabaz, custosReceitas }) {
 
   /* Lê a sessão Supabase e fica a ouvir alterações (login, logout, recuperação) */
   useEffect(() => {
+    /* Quem cancela na Google volta com "#error=access_denied". Cancelar não
+       é um erro: a app abre como estava, sem mensagem e sem o lixo no URL. */
+    /* O Next, ao hidratar, faz ele próprio um replace com o URL inicial
+       (hash incluído). Limpar antes disso não serve: espera-se por ele. */
+    if (/error=access_denied/.test(window.location.hash)) {
+      const limpo = window.location.pathname + window.location.search;
+      const limpar = () => {
+        Router.events.off("routeChangeComplete", limpar);
+        if (/error=access_denied/.test(window.location.hash)) Router.replace(limpo, undefined, { shallow: true, scroll: false });
+      };
+      Router.events.on("routeChangeComplete", limpar);
+      setTimeout(limpar, 2000);
+    }
     supabase.auth.getSession().then(({ data: { session } }) => {
+      confirmarMetodoPendente(session); // etiqueta "Última vez" (só com sessão)
       if (session) {
         largarConvidadoLocal();
         setUser(sessionParaUser(session));
@@ -290,6 +305,7 @@ function PoupeJa({ cabaz, custosReceitas }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (session && event === "SIGNED_IN") confirmarMetodoPendente(session);
       if (session) {
         largarConvidadoLocal();
         setUser(sessionParaUser(session));
@@ -624,9 +640,11 @@ function PoupeJa({ cabaz, custosReceitas }) {
     return <DefinirNovaPass onConcluido={() => setRecovery(false)} />;
   }
 
-  /* Quem já tem conta toca em "Já tenho conta" no convite a registar. */
+  /* Ecrã de entrar: um caminho só, para quem tem conta e para quem não tem.
+     `ecraEntrar === "email"` abre logo no passo do email (vem da folha de
+     criar conta). O X volta ao modo convidado, onde a pessoa estava. */
   if (ecraEntrar || !user) {
-    return <EcraAuth onAuth={u => { setEcraEntrar(false); handleAuth(u); }} ecraInicial="login" onCancelar={() => setEcraEntrar(false)} />;
+    return <EcraAuth onAuth={u => { setEcraEntrar(false); handleAuth(u); }} ecraInicial={ecraEntrar === "email" ? "email" : undefined} onCancelar={() => setEcraEntrar(false)} />;
   }
 
   const info = TITULOS[tab] || TITULOS.inicio;
@@ -842,8 +860,7 @@ function PoupeJa({ cabaz, custosReceitas }) {
           <ModalCriarConta
             local={!!user?.local}
             onFechar={() => setModalConta(false)}
-            onEntrar={() => { setModalConta(false); setEcraEntrar(true); }}
-            onConvertido={(nome, email) => setUser(u => ({ ...u, nome, email }))}
+            onEmail={() => { setModalConta(false); setEcraEntrar("email"); }}
           />
         )}
 

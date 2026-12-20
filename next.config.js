@@ -34,8 +34,9 @@ const csp = [
   "img-src 'self' data: blob: https:",
   // Supabase (dados, auth e tempo real), GA4 e o Awin.
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.awin1.com https://*.dwin1.com https://world.openfoodfacts.org https://www.tiktok.com",
-  // Folhetos que se abrem dentro da app (ver lib/folhetos-embed).
-  "frame-src https://folhetos.aldi.pt https://folhetos.pingodoce.pt https://folhetos.intermarche.pt",
+  // Folhetos que se abrem dentro da app (ver lib/folhetos-embed) e as
+  // páginas do próprio site (política de privacidade no ecrã de entrar).
+  "frame-src 'self' https://folhetos.aldi.pt https://folhetos.pingodoce.pt https://folhetos.intermarche.pt",
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",

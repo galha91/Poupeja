@@ -458,3 +458,190 @@ html.dark body {
 @media (min-width: 1024px) {
   body:has(aside.w-60) .pj-cookies { z-index: 30 !important; padding-left: 252px !important; }
 }
+
+/* ── Ecrã de entrar (EcraAuth.jsx) ──────────────────────────────────────
+   Botões dos métodos: cápsula de 50 pt (raio = metade), texto de 17 pt
+   peso 600, ícone e texto centrados em conjunto. min-height e não height:
+   com a letra do sistema no máximo o botão cresce, nada fica cortado. */
+:root { --pj-login-email: #2a2a2d; } /* botão do email: o mais discreto */
+.pj-login-botao {
+  position: relative;
+  width: 100%;
+  min-height: 50px;
+  /* Espaço em cima e em baixo que cresce com a letra: a 17 pt dá 50 pt de
+     altura, como pedido; com letra grande deixa sempre lugar à metade de
+     dentro da etiqueta "Última vez", que assim nunca toca no texto. */
+  padding: calc(0.45em + 6px) 20px;
+  border-radius: 25px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-size: 17px; font-weight: 600; line-height: 1.2; text-align: center;
+}
+.pj-login-botao:disabled { cursor: default; }
+.pj-login-botao:disabled:not([aria-busy]) { opacity: .55; }
+.pj-login-botao:focus-visible { outline: 3px solid #8fd3b8; outline-offset: 3px; }
+@keyframes pjLoginRoda { to { transform: rotate(360deg); } }
+.pj-login-roda {
+  width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: pjLoginRoda .8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pj-login-roda { animation: none; border-right-color: currentColor; opacity: .5; }
+}
+
+/* Passos do email (um campo de cada vez): começam logo abaixo da barra do
+   sistema e usam o fundo do tema. */
+.pj-login-passo {
+  min-height: 100dvh;
+  display: flex; flex-direction: column;
+  padding: max(12px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  background: var(--pj-surface);
+}
+.pj-login-passo form { width: 100%; max-width: 420px; margin: 0 auto; }
+
+/* Primeiro ecrã de entrar, composto para o polegar (referência 393 × 852):
+   o que é para ver fica em cima (fotografia, marca a ~58 %), o que é para
+   tocar fica em baixo (botões a partir de ~68 %, ligações legais a ~92 %).
+   Altura fixa (100dvh) para os espaçadores poderem encolher: num ecrã mais
+   baixo encolhe o espaço da fotografia, nunca os botões (flex-shrink: 0).
+   Se a letra do sistema for enorme e nem assim couber, o ecrã passa a
+   deslizar (overflow-y): nada fica cortado. */
+.pj-login {
+  /* fixo e por baixo da faixa dos cookies (z 60): a faixa continua à vista
+     e a usar-se, e não empurra o ecrã para fora da área visível */
+  position: fixed; inset: 0; z-index: 50;
+  height: 100dvh;
+  overflow-y: auto;
+  display: flex; flex-direction: column;
+  padding: max(16px, env(safe-area-inset-top)) 24px calc(max(12px, env(safe-area-inset-bottom)) + 12px);
+}
+.pj-login > * { flex-shrink: 0; }
+.pj-login-esp-topo  { flex: 0 1 auto !important; height: calc(58dvh - 20px - max(16px, env(safe-area-inset-top))); min-height: 56px; }
+.pj-login-esp-marca { flex: 0 1 auto !important; height: calc(10dvh - 20px); min-height: 24px; }
+.pj-login-esp-fundo { flex: 1 1 0 !important; min-height: 8px; }
+.pj-login-marca {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 40px;
+}
+.pj-login-metodos {
+  width: 100%; max-width: 440px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.pj-login-marca img { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
+.pj-login-marca h1 {
+  font-family: var(--font-titulos, 'Fraunces', Georgia, serif);
+  font-size: 32px; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em;
+  color: var(--pj-text);
+}
+.pj-login-fechar {
+  position: absolute; z-index: 2;
+  top: max(8px, env(safe-area-inset-top)); left: 12px;
+  width: 44px; height: 44px; border-radius: 22px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--pj-text);
+}
+.pj-login-fechar:focus-visible { outline: 3px solid #8fd3b8; outline-offset: 2px; }
+
+/* ── Fundo do ecrã de entrar ────────────────────────────────────────────
+   O fluxo de entrar é sempre escuro (fotografia em cima, cor lisa em
+   baixo), seja qual for o tema da app. Em vez de inventar cores, usa os
+   VALORES do tema escuro que o projeto já tem (html.dark, acima): o
+   escuro quente com laivo verde da marca. --pj-login-fundo é a cor lisa de
+   baixo; quando houver fotografia, troca-se pelo tom escuro da própria
+   fotografia (lib/login.js → IMAGEM_LOGIN.fundo). */
+.pj-login, .pj-login-passo {
+  color-scheme: dark;
+  --pj-login-fundo: #101512;
+  --pj-surface:     var(--pj-login-fundo);
+  --pj-card:        #171d19;
+  --pj-subtle:      #202823;
+  --pj-border:      #2b342e;
+  --pj-text:        #eef0ea;
+  --pj-text-strong: #dce3dd;
+  --pj-text-muted:  #a8b4ac;
+  --pj-text-faint:  #839088;
+  --pj-brand:       #0d7a5a;
+  --pj-brand-ink:   #57b392;
+  --pj-brand-soft:  rgba(87,179,146,0.32);
+  --pj-danger:      #e0806b; /* 5,4:1 sobre o fundo */
+  background: var(--pj-login-fundo);
+  color: var(--pj-text);
+}
+.pj-login-marca h1 { color: #fff; }
+/* Círculo escuro meio transparente: o X continua legível por cima de uma
+   fotografia clara (medido sobre uma fotografia de teste bege). */
+.pj-login-fechar { color: #fff; background: rgba(16,21,18,.55); }
+
+/* A fotografia: ocupa o topo até ~55 % da altura, cortada para preencher
+   (cover) com o ponto de interesse definido. A cor lisa está por baixo
+   enquanto carrega (sem salto) e o desvanecer cobre os últimos 30 % da
+   fotografia: a marca e os botões nunca ficam sobre zonas claras. */
+.pj-login-imagem {
+  position: absolute; z-index: 0; inset: 0 0 auto 0;
+  height: 55%;
+  background: var(--pj-login-fundo);
+  overflow: hidden;
+  pointer-events: none;
+}
+.pj-login-imagem img {
+  width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity .4s ease;
+}
+.pj-login-imagem img.pronta { opacity: 1; }
+.pj-login-imagem::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 30%;
+  background: linear-gradient(to bottom, transparent, var(--pj-login-fundo));
+}
+@media (prefers-reduced-motion: reduce) {
+  .pj-login-imagem img { transition: none; }
+}
+.pj-login > :not(.pj-login-imagem) { position: relative; z-index: 1; }
+.pj-login > .pj-login-fechar { position: absolute; z-index: 2; }
+/* Com a faixa dos cookies aberta no topo, o X desce para não ficar tapado */
+body:has(.pj-cookies) .pj-login > .pj-login-fechar { top: calc(max(8px, env(safe-area-inset-top)) + 52px); }
+
+/* Ligações legais: discretas mas legíveis (13 pt, #9a9aa0 → 6,6:1 sobre o
+   fundo), lado a lado, com 44 pt de área de toque. */
+.pj-login-legal {
+  display: flex; justify-content: center; flex-wrap: wrap; column-gap: 20px;
+}
+.pj-login-legal a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px;
+  font-size: 13px; line-height: 1.3; color: #9a9aa0;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(154,154,160,.45);
+}
+.pj-login-legal a:focus-visible { outline: 3px solid #8fd3b8; outline-offset: 2px; border-radius: 6px; }
+
+/* Folha com a página legal, dentro da app */
+.pj-login-folha {
+  position: fixed; inset: 0; z-index: 70;
+  display: flex; flex-direction: column;
+  background: #fff;
+}
+.pj-login-folha-topo {
+  display: flex; align-items: center; gap: 4px;
+  padding: max(4px, env(safe-area-inset-top)) 8px 4px;
+  background: #101512; color: #fff; /* fora do .pj-login: cor escrita aqui */
+}
+.pj-login-folha-topo button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 22px; }
+.pj-login-folha-topo button:focus-visible { outline: 3px solid #8fd3b8; }
+.pj-login-folha-topo p { font-size: 16px; font-weight: 600; }
+.pj-login-folha iframe { flex: 1; width: 100%; border: 0; }
+
+/* Etiqueta "Última vez": cápsula pequena e escura (verde da marca, 6,4:1
+   com o branco), pousada no canto superior direito do botão, metade para
+   fora. Absoluta: não empurra os outros botões nem tapa o texto, que está
+   centrado e longe do canto. */
+.pj-login-etiqueta {
+  position: absolute; top: 0; right: 18px; transform: translateY(-50%);
+  padding: 3px 9px; border-radius: 999px;
+  background: #0b6b4f; color: #fff;
+  font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--pj-login-fundo, #101512);
+  pointer-events: none;
+}
+
+/* Foco dos campos no fundo escuro: o verde da marca (#0d7a5a) mal se via
+   (2,4:1). O verde claro do tema escuro dá 7,6:1 sobre o campo. */
+.pj-login-passo input:focus { border-color: #57b392 !important; box-shadow: 0 0 0 3px rgba(87,179,146,.3) !important; }
+.pj-login-passo button:focus-visible { outline: 3px solid #8fd3b8; outline-offset: 2px; }

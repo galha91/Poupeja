@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/router";
 import Head from "next/head";
@@ -73,6 +74,8 @@ const RESUMO = [
 
 export default function Privacidade() {
   const router = useRouter();
+  const [emFolha, setEmFolha] = useState(false);
+  useEffect(() => { try { setEmFolha(window.self !== window.top); } catch { setEmFolha(true); } }, []);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -88,12 +91,14 @@ export default function Privacidade() {
         style={{ background: "linear-gradient(135deg,var(--pj-brand),var(--pj-brand-ink))" }}
       >
         <div className="absolute -right-8 -top-8 w-32 h-32 bg-white/10 rounded-full pointer-events-none" />
-        <button
+        {/* Aberta na folha do ecrã de entrar, quem fecha é a folha: o
+            "Voltar" aqui dentro abriria a app dentro da própria folha. */}
+        {!emFolha && <button
           onClick={() => router.back()}
           className="flex items-center gap-1.5 text-white/70 text-sm font-bold mb-4"
         >
           <ArrowLeft size={16} /> Voltar
-        </button>
+        </button>}
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center">
             <ShieldCheck size={20} className="text-white" />
