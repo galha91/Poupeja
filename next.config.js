@@ -64,7 +64,6 @@ const UA_BLOQUEADO = `.*(${BOTS_BLOQUEADOS.join("|")}).*`;
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  swcMinify: true,
   /*
    * Links curtos para as redes. Já levam a etiqueta (?o=), por isso é
    * impossível publicar um link sem origem — foi o que aconteceu: nas
