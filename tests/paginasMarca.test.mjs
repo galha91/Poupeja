@@ -61,3 +61,11 @@ test("páginas de marca pré-calculadas: produtos de marca de um artigo e índic
   assert.equal(ind.total, grupos.length);
   assert.equal(ind.atualizado, hoje);
 });
+
+test("produtos de marca de um artigo: só os do mesmo tipo (famílias)", async () => {
+  const { marcasDoArtigo } = await import("../lib/paginasMarca.js");
+  const g = (nome, slug) => ({ q: "ananás", nome, slug, marca: "x", itens: [{ loja: "continente", preco: 2, valor: 2, unidade: "kg", ultimo_dia: hoje, nome }] });
+  const lista = [g("Abacaxi Avião Del Monte 1,5 kg", "a"), g("Abacaxi Supreme 500 g", "b"), g("Ananás Desidratado Truppi", "c")];
+  const nomes = marcasDoArtigo(lista, "ananás", hoje).map((m) => m.nome);
+  assert.deepEqual(nomes, ["Abacaxi Avião Del Monte 1,5 kg"]);
+});
