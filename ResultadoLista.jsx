@@ -166,6 +166,36 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
     setAlertas(lerAlertas());
   }
 
+  /*
+   * Vigiar a lista toda num toque. Entre convidados, quem liga o sino volta
+   * ao fim de 7 dias muito mais vezes (30% contra 4%, out–dez 2026), mas
+   * quase ninguém o encontrava artigo a artigo. Aqui fica ao lado da ação.
+   */
+  const vigiaveis = linhas.filter((l) => !alertas.some((a) => a.q === l.q) && atualDe(l.dados));
+  async function vigiarTudo() {
+    const feitos = [];
+    for (const l of vigiaveis) {
+      const atual = atualDe(l.dados);
+      if (!vigiar({ q: l.q, valor: atual.valor, unidade: atual.unidade, modo: atual.modo, promo: atual.promo })) break;
+      feitos.push({ q: l.q, valor: atual.valor, unidade: atual.unidade, modo: atual.modo, promo: atual.promo, nome: l.item.nome });
+    }
+    setAlertas(lerAlertas());
+    if (!feitos.length) { setAvisoVigiar("Já tens 20 artigos a vigiar. Deixa de vigiar algum para juntar outros."); return; }
+    registarMarcoConvidado("alerta");
+    evento("lista_vigiar_tudo", { artigos: feitos.length });
+    let push = "sem-conta";
+    if (await temConta()) {
+      push = await estadoPush();
+      if (push === "inativo") push = await ativarPush().catch(() => "inativo");
+    }
+    const n = feitos.length === 1 ? `«${feitos[0].nome}»` : `${feitos.length} artigos`;
+    setPedirContaVigia(push === "sem-conta" && !!onCriarConta);
+    setVigiaEmail(push !== "ativo" ? feitos.slice(0, MAX_EMAIL_LOTE) : null);
+    setAvisoVigiar(push === "ativo"
+      ? `A vigiar ${n}. Mandamos uma notificação quando algum descer ou entrar em promoção.`
+      : `A vigiar ${n}. Queres que te avisemos quando algum descer?`);
+  }
+
   const pequeno = { fontSize: 11.5, color: "var(--pj-text-faint)", lineHeight: 1.5 };
   const comparaveisLoja = porLoja.filter((t) => !t.emFalta.length);
 
@@ -502,6 +532,12 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
                 </span>
               </p>
             )}
+            {vigiaveis.length >= 2 && (
+              <button onClick={vigiarTudo} className="pj-tap press w-full flex items-center justify-center gap-2"
+                style={{ marginTop: 8, background: "var(--pj-brand-wash)", color: "var(--pj-brand-ink)", border: 0, borderRadius: 12, padding: "11px 0", fontSize: 13.5, fontWeight: 600 }}>
+                <Bell size={15} aria-hidden /> Avisar-me quando algum destes baixar
+              </button>
+            )}
             {/* Mostrar a alguém: é assim que a app chega a mais gente. */}
             <button onClick={partilharResultado} className="pj-tap press w-full flex items-center justify-center gap-2"
               style={{ marginTop: 8, background: "var(--pj-subtle)", color: "var(--pj-text)", border: 0, borderRadius: 12, padding: "11px 0", fontSize: 13.5, fontWeight: 600 }}>
@@ -594,7 +630,10 @@ function EscolherProduto({ dados, loja, atualId, onEscolher }) {
  * Avisar por email quando um artigo vigiado descer (sem conta). Com o email
  * já usado neste aparelho, basta um toque; senão, email + consentimento.
  */
+const MAX_EMAIL_LOTE = 8; // a API aceita 10 pedidos por 10 min e 20 alertas por email
+
 function VigiarPorEmail({ dados, onFeito }) {
+  const lote = Array.isArray(dados) ? dados : [dados];
   const conhecido = lerEmail();
   const [email, setEmail] = useState(conhecido);
   const [aceito, setAceito] = useState(false);
@@ -604,10 +643,20 @@ function VigiarPorEmail({ dados, onFeito }) {
     if (!conhecido && !aceito) return setEstado("Marca a caixa para receberes o aviso por email.");
     setEstado("a-guardar");
     try {
-      const viaEmail = await criarAlertaEmail({ email, q: dados.q, tipo: "vigiar", unidade: dados.unidade, modo: dados.modo, valorAtual: dados.valor, promo: dados.promo });
-      juntarEmailAoAlerta(dados.q, viaEmail);
-      evento("alerta_email_criado", { origem: "lista" });
-      onFeito(`A vigiar «${dados.nome}». Mandamos um email para ${viaEmail.email} quando descer ou entrar em promoção.`);
+      let viaEmail = null, feitos = 0;
+      for (const d of lote) {
+        try {
+          viaEmail = await criarAlertaEmail({ email, q: d.q, tipo: "vigiar", unidade: d.unidade, modo: d.modo, valorAtual: d.valor, promo: d.promo });
+        } catch (err) {
+          if (!feitos) throw err;
+          break; // os que já ficaram valem; não perder tudo por um
+        }
+        juntarEmailAoAlerta(d.q, viaEmail);
+        feitos++;
+      }
+      evento("alerta_email_criado", { origem: "lista", artigos: feitos });
+      const quais = feitos === 1 ? `«${lote[0].nome}»` : `${feitos} artigos`;
+      onFeito(`A vigiar ${quais}. Mandamos um email para ${viaEmail.email} quando ${feitos === 1 ? "descer" : "algum descer"} ou entrar em promoção.`);
     } catch (err) {
       setEstado(err.message);
     }
@@ -632,7 +681,7 @@ function VigiarPorEmail({ dados, onFeito }) {
       </span>
       <label style={{ display: "flex", gap: 6, alignItems: "flex-start", marginTop: 6, fontSize: 11.5, color: "var(--pj-text-muted)", lineHeight: 1.45 }}>
         <input type="checkbox" checked={aceito} onChange={(e) => setAceito(e.target.checked)} style={{ marginTop: 2 }} />
-        <span>Aceito receber por email os avisos deste artigo. Cancelo num toque em cada email.</span>
+        <span>Aceito receber por email os avisos {lote.length === 1 ? "deste artigo" : "destes artigos"}. Cancelo num toque em cada email.</span>
       </label>
       {estado && estado !== "a-guardar" && <span role="alert" style={{ display: "block", marginTop: 4, color: "var(--pj-danger)", fontWeight: 600, fontSize: 12 }}>{estado}</span>}
     </form>
