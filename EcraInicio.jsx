@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import CartaoImportar from "./CartaoImportar";
 import { CartaoEmentasInicio } from "./DestaqueEmentas";
 import dynamic from "next/dynamic";
 import {
@@ -167,8 +166,10 @@ function PrimeiraVisita({ gasoleo, cabaz, onComparar, onCombustivel, onEmentas, 
       {/* 02/12/2026: o título passa a ser a própria caixa de pesquisa —
           escrever "azeite" e ver o mais barato, sem trocar de separador. */}
       <PesquisaInicio titulo="Onde está mais barato hoje?" onPesquisar={onPesquisar} />
-      <p className="anim-up" style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 10, lineHeight: 1.45 }}>
-        Preços de hoje em {N_COMPARADAS} supermercados. Grátis e sem conta.
+      {/* 20/12/2026: uma promessa só, a que nenhum comparador faz: a lista
+          toda, a loja onde gastas menos e se compensa o caminho de carro. */}
+      <p className="anim-up" style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 10, lineHeight: 1.45 }}>
+        Diz-nos a tua lista: dizemos onde gastas menos e se compensa o caminho. {N_COMPARADAS} supermercados, grátis e sem conta.
       </p>
       {/* Prova social para quem chega pelos artigos: uma linha, sem tirar o lugar ao cabaz. */}
       <p className="anim-up" style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 4 }}>
@@ -179,11 +180,10 @@ function PrimeiraVisita({ gasoleo, cabaz, onComparar, onCombustivel, onEmentas, 
       {/* Sempre desenhado (mesmo se a DGEG falhar): tirá-lo depois de
           aparecer fazia saltar tudo o que vem a seguir. */}
       <HeroCombustivel secundario={!!cabaz} gasoleo={gasoleo} streak={0} onVerPostos={porta("combustivel", onCombustivel)} onGuardarTalao={null} />
-      <CartaoImportar onde="inicio" compacto style={{ marginTop: 14 }} />
       <div className="flex flex-col anim-up anim-up-2" style={{ gap: 10, marginTop: cabaz ? 14 : 32 }}>
         {!cabaz && (
           <Porta Icone={Search} titulo="Onde fica mais barata a tua compra?"
-            sub={`Compara 6 básicos nos ${N_COMPARADAS} supermercados, num toque. Sem conta.`}
+            sub={`A tua lista nos ${N_COMPARADAS} supermercados, com o caminho incluído. Sem conta.`}
             aoTocar={porta("comparar", onComparar)} />
         )}
         <Porta Icone={ChefHat} titulo="O jantar da semana, planeado" sub="Diz o orçamento e o que não comes. Sai a lista e onde é mais barata."
@@ -198,7 +198,7 @@ function CartaoLista({ lista, onAbrir }) {
   const { n, resumo } = lista;
   const artigos = `${n} ${n === 1 ? "artigo" : "artigos"}`;
   const titulo = !n ? "Lista de compras" : resumo ? `Mais barata no ${resumo.nome}` : `${artigos} na lista`;
-  const sub = !n ? "Começa a tua lista e vê onde fica mais barata"
+  const sub = !n ? "Diz o que vais comprar: dizemos onde gastas menos, com o caminho incluído"
     : resumo ? (resumo.poupanca >= 0.01 ? `${artigos} · poupas ${eur(resumo.poupanca, 2)} €` : artigos)
     : n >= 2 ? `Vê onde fica mais barata em ${N_COMPARADAS} supermercados` : "Junta mais artigos para comparar";
   return (
@@ -916,16 +916,16 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
           </button>
         )}
 
-        {/* Novidade de 28/11/2026: importar receitas do TikTok — numa linha. */}
-        {lido && !explorar && <CartaoImportar onde="inicio" compacto style={{ marginTop: 18 }} />}
+        {/* 20/12/2026: a lista é a promessa do PoupeJá e sobe para logo a
+            seguir aos heróis. O importar do TikTok sai do Início (fica nas
+            Receitas): era mais uma porta a competir com a lista. */}
+        {/* Sem cabaz, a primeira visita já tem a porta da lista: não repetir. */}
+        {lido && !(explorar && !cabaz) && <CartaoLista lista={lista} onAbrir={() => setTab("lista")} />}
 
         {/* Ementas: cartão grande, logo a seguir ao herói — o jantar de hoje
             ou o convite para planear a semana. */}
         {!explorar && <CartaoEmentasInicio onAbrir={() => (abrirEmentas ? abrirEmentas() : setTab("receitas"))} />}
 
-        {/* Lista de compras — sempre, a toda a gente (nova ou não), com o
-            resultado da lista otimizada quando há. */}
-        {lido && <CartaoLista lista={lista} onAbrir={() => setTab("lista")} />}
         {/* Campanha da época: depois da lista (era antes, a empurrá-la). */}
         {!explorar && <CartaoCampanha />}
 
