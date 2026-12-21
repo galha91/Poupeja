@@ -56,3 +56,13 @@ test("aparecer: pedido sem preço; avisa quando há resultado e termina", () => 
   assert.equal(d.motivo, "apareceu");
   assert.equal(d.terminar, true);
 });
+
+test("alerta por notificação: mesma validação, sem email", async () => {
+  const { validarAlertaPush } = await import("../lib/alertasEmail.js");
+  const { alerta } = validarAlertaPush({ q: " Leite ", tipo: "vigiar", unidade: "l", modo: "unidade", valorAtual: 0.89, promo: true });
+  assert.equal(alerta.q, "leite");
+  assert.equal(alerta.email, undefined);
+  assert.equal(alerta.promo_na_criacao, true);
+  assert.ok(validarAlertaPush({ q: "leite", tipo: "vigiar", unidade: "l", valorAtual: -1 }).erro);
+  assert.ok(validarAlertaPush({ q: "x" }).erro);
+});

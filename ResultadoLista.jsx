@@ -14,7 +14,7 @@ import { otimizarCabaz, poupancaDaEscolha } from "./lib/cabaz";
 import { NA_CONTA, nomeCadeia, juntarNomes, TEXTO_COBERTURA } from "./lib/cobertura";
 import { resumoAtual, avaliarVigia } from "./lib/alertas";
 import { registarEscolha, chaveLista, lerRegistos, somarPeriodos } from "./lib/poupancaListas";
-import { lerAlertas, vigiar, deixarDeVigiar, criarAlertaEmail, juntarEmailAoAlerta, lerEmail } from "./AlertasPreco";
+import { lerAlertas, vigiar, deixarDeVigiar, criarAlertaEmail, juntarEmailAoAlerta, lerEmail, criarAlertasPush } from "./AlertasPreco";
 import { estadoPush, ativarPush, temConta } from "./lib/push";
 import { partilharResultadoLista } from "./lib/partilhar";
 
@@ -73,6 +73,7 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
   const [avisoVigiar, setAvisoVigiar] = useState("");
   const [pedirContaVigia, setPedirContaVigia] = useState(false);
   // Vigiar sem notificações: oferece o aviso por email (sem conta).
+  const [convidadoVigia, setConvidadoVigia] = useState(false); // sem conta: oferecer o aviso no telemóvel
   const [vigiaEmail, setVigiaEmail] = useState(null); // { q, valor, unidade, modo, promo, nome }
   useEffect(() => { setAlertas(lerAlertas()); }, []);
   // Ao atualizar chegam linhas novas: a escolha anterior deixa de valer.
@@ -156,6 +157,7 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
         if (push === "inativo") push = await ativarPush().catch(() => "inativo");
       }
       setPedirContaVigia(push === "sem-conta" && !!onCriarConta);
+    setConvidadoVigia(push === "sem-conta");
       setVigiaEmail(push !== "ativo" ? { q: l.q, valor: atual.valor, unidade: atual.unidade, modo: atual.modo, promo: atual.promo, nome: l.item.nome } : null);
       setAvisoVigiar(push === "ativo"
         ? `A vigiar «${l.item.nome}». Mandamos uma notificação quando descer ou entrar em promoção.`
@@ -190,6 +192,7 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
     }
     const n = feitos.length === 1 ? `«${feitos[0].nome}»` : `${feitos.length} artigos`;
     setPedirContaVigia(push === "sem-conta" && !!onCriarConta);
+    setConvidadoVigia(push === "sem-conta");
     setVigiaEmail(push !== "ativo" ? feitos.slice(0, MAX_EMAIL_LOTE) : null);
     setAvisoVigiar(push === "ativo"
       ? `A vigiar ${n}. Mandamos uma notificação quando algum descer ou entrar em promoção.`
@@ -462,6 +465,7 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
             {avisoVigiar && (
               <div role="status" style={{ marginTop: 8, fontSize: 12.5, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
                 {avisoVigiar}
+                {vigiaEmail && convidadoVigia && <VigiarNoTelemovel dados={vigiaEmail} onFeito={(txt) => { setVigiaEmail(null); setPedirContaVigia(false); setAvisoVigiar(txt); setAlertas(lerAlertas()); }} />}
                 {vigiaEmail && <VigiarPorEmail dados={vigiaEmail} onFeito={(txt) => { setVigiaEmail(null); setPedirContaVigia(false); setAvisoVigiar(txt); setAlertas(lerAlertas()); }} />}
                 {pedirContaVigia && !vigiaEmail && (
                   <button onClick={() => { evento("pedir_conta", { onde: "sino" }); registarMarcoConvidado("pediu_conta"); onCriarConta(); }} className="pj-tap press"
@@ -631,6 +635,40 @@ function EscolherProduto({ dados, loja, atualId, onEscolher }) {
  * já usado neste aparelho, basta um toque; senão, email + consentimento.
  */
 const MAX_EMAIL_LOTE = 8; // a API aceita 10 pedidos por 10 min e 20 alertas por email
+
+/*
+ * Aviso no telemóvel sem conta (/api/alerta-push). Só aparece se o browser
+ * deixar receber notificações; num iPhone isso exige o PoupeJá instalado no
+ * ecrã principal, por isso no Safari normal fica só o email.
+ */
+function VigiarNoTelemovel({ dados, onFeito }) {
+  const lote = Array.isArray(dados) ? dados : [dados];
+  const [pode, setPode] = useState(false);
+  const [estado, setEstado] = useState("");
+  useEffect(() => { estadoPush().then((e) => setPode(e === "inativo" || e === "ativo")).catch(() => {}); }, []);
+  if (!pode) return null;
+  async function ativar() {
+    setEstado("a-guardar");
+    try {
+      const n = await criarAlertasPush(lote);
+      evento("alerta_push_criado", { origem: "lista", artigos: n });
+      const quais = n === 1 ? `«${lote[0].nome}»` : `${n} artigos`;
+      onFeito(`A vigiar ${quais}. Mandamos uma notificação para este telemóvel quando ${n === 1 ? "descer" : "algum descer"} ou entrar em promoção.`);
+    } catch (err) {
+      setEstado(err.message);
+    }
+  }
+  return (
+    <div style={{ marginTop: 8 }}>
+      <button onClick={ativar} disabled={estado === "a-guardar"} className="pj-tap press"
+        style={{ padding: "8px 14px", borderRadius: 999, border: 0, background: "var(--pj-brand)", color: "#fff", fontSize: 12.5, fontWeight: 700 }}>
+        {estado === "a-guardar" ? "A ativar…" : "Avisar neste telemóvel"}
+      </button>
+      <span style={{ display: "block", marginTop: 4, fontSize: 11.5, fontWeight: 500, color: "var(--pj-text-faint)" }}>Sem conta e sem email. Ou, se preferires, por email:</span>
+      {estado && estado !== "a-guardar" && <span role="alert" style={{ display: "block", marginTop: 4, fontSize: 12, color: "var(--pj-danger)" }}>{estado}</span>}
+    </div>
+  );
+}
 
 function VigiarPorEmail({ dados, onFeito }) {
   const lote = Array.isArray(dados) ? dados : [dados];

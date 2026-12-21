@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import webpush from "web-push";
 import { enviarEmail, etiqueta } from "../../lib/enviarEmail";
 import { bearerValido } from "../../lib/seguranca";
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
@@ -13,6 +14,10 @@ import { comRegisto } from "../../lib/cronRegisto";
  * Lê os alertas ativos, procura uma vez o preço de cada pesquisa e manda a
  * cada email UM só email com os alertas que dispararam hoje. Sem nada a
  * dizer, não escreve.
+ *
+ * Também os alertas por notificação dos convidados (alertas_push, ver
+ * /api/alerta-push): a mesma decisão (decidirAviso), mas o aviso sai como
+ * UMA notificação por aparelho. Subscrições expiradas cancelam os alertas.
  */
 
 const MAX_PESQUISAS = 30; // cabe nos 60 s da função (2 de cada vez, com pausa)
@@ -56,21 +61,80 @@ function construirEmail(itens, base) {
   return { subject, html };
 }
 
+function textoNotificacao(itens) {
+  const [p] = itens;
+  const linha = ({ alerta: a, atual, motivo }) => motivo === "promo" ? `${cap(a.q)} em promoção no ${atual.loja}`
+    : motivo === "apareceu" ? `${cap(a.q)} já tem preço: ${eur(atual.valor, 2)} €${porUnid(atual.unidade)}`
+    : `${cap(a.q)} a ${eur(atual.valor, 2)} €${porUnid(atual.unidade)} no ${atual.loja}`;
+  return itens.length === 1
+    ? { title: "🛒 Baixou um preço que vigias", body: linha(p), url: `/?atalho=mercados&q=${encodeURIComponent(p.alerta.q)}&o=push-alerta` }
+    : { title: `🛒 Baixaram ${itens.length} preços que vigias`, body: itens.slice(0, 3).map(linha).join(" · "), url: "/?atalho=lista&o=push-alerta" };
+}
+
+// Avisos por notificação dos convidados. Devolve quantas notificações saíram.
+async function avisarPorPush(admin, alertas, precos, hoje) {
+  const { VAPID_PRIVATE_KEY, VAPID_EMAIL } = process.env;
+  const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  if (!alertas.length || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_EMAIL) return 0;
+  webpush.setVapidDetails(VAPID_EMAIL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+
+  const porAparelho = {};
+  const atualizar = [];
+  for (const a of alertas) {
+    const atual = precos[a.q];
+    const d = decidirAviso(a, atual, hoje);
+    if (d.avisar) {
+      (porAparelho[a.endpoint] ||= []).push({ alerta: a, atual, motivo: d.motivo });
+      atualizar.push({ id: a.id, ultimo_aviso: d.registo, avisos: (a.avisos || 0) + 1, ...(d.terminar ? { cancelado_em: new Date().toISOString() } : {}) });
+    } else if (d.registo === null && a.ultimo_aviso) {
+      atualizar.push({ id: a.id, ultimo_aviso: null });
+    }
+  }
+  let enviados = 0;
+  const falhados = new Set();
+  const expirados = [];
+  for (const [endpoint, itens] of Object.entries(porAparelho)) {
+    try {
+      await webpush.sendNotification(itens[0].alerta.subscription, JSON.stringify(textoNotificacao(itens)));
+      enviados++;
+    } catch (e) {
+      for (const i of itens) falhados.add(i.alerta.id);
+      if (e.statusCode === 410 || e.statusCode === 404) expirados.push(endpoint);
+      else console.error("cron-alertas-email push:", e?.message);
+    }
+  }
+  for (const u of atualizar) {
+    if (falhados.has(u.id)) continue;
+    const { id, ...campos } = u;
+    await admin.from("alertas_push").update(campos).eq("id", id).then(() => {}, () => {});
+  }
+  if (expirados.length) {
+    await admin.from("alertas_push").update({ cancelado_em: new Date().toISOString() }).in("endpoint", expirados).is("cancelado_em", null).then(() => {}, () => {});
+  }
+  return enviados;
+}
+
 async function handler(req, res) {
   if (!bearerValido(req.headers.authorization, process.env.CRON_SECRET)) return res.status(401).json({ erro: "Não autorizado." });
   const admin = getSupabaseAdmin();
   if (!admin) return res.status(503).json({ erro: "Sem Supabase." });
-  if (!process.env.RESEND_API_KEY) return res.status(200).json({ enviados: 0, motivo: "Sem RESEND_API_KEY." });
 
-  const { data: alertas, error } = await admin.from("alertas_email")
-    .select("id, email, q, tipo, alvo, referencia, unidade, modo, promo_na_criacao, ultimo_aviso, avisos")
-    .is("cancelado_em", null).limit(5000);
+  const { data: alertasEmail, error } = process.env.RESEND_API_KEY
+    ? await admin.from("alertas_email")
+      .select("id, email, q, tipo, alvo, referencia, unidade, modo, promo_na_criacao, ultimo_aviso, avisos")
+      .is("cancelado_em", null).limit(5000)
+    : { data: [], error: null };
   if (error) return res.status(500).json({ erro: error.message });
-  if (!alertas?.length) return res.status(200).json({ alertas: 0, enviados: 0 });
+  const { data: alertasPush } = await admin.from("alertas_push")
+    .select("id, endpoint, subscription, q, tipo, alvo, referencia, unidade, modo, promo_na_criacao, ultimo_aviso, avisos")
+    .is("cancelado_em", null).limit(5000);
+  const alertas = alertasEmail || [];
+  const push = alertasPush || [];
+  if (!alertas.length && !push.length) return res.status(200).json({ alertas: 0, enviados: 0 });
 
-  // As pesquisas mais pedidas primeiro, se houver mais do que o limite.
+  // As pesquisas mais pedidas primeiro (email e notificação juntos).
   const contagem = {};
-  for (const a of alertas) contagem[a.q] = (contagem[a.q] || 0) + 1;
+  for (const a of [...alertas, ...push]) contagem[a.q] = (contagem[a.q] || 0) + 1;
   const qs = Object.keys(contagem).sort((x, y) => contagem[y] - contagem[x]);
   const precos = await precosDosAlertas(qs, MAX_PESQUISAS);
   const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Lisbon" });
@@ -87,6 +151,9 @@ async function handler(req, res) {
       atualizar.push({ id: a.id, ultimo_aviso: null });
     }
   }
+
+  const notificacoes = await avisarPorPush(admin, push, precos, hoje).catch((e) => { console.error("cron-alertas-email push:", e?.message); return 0; });
+  if (!alertas.length) return res.status(200).json({ alertas: 0, push: push.length, notificacoes, enviados: 0 });
 
   const base = process.env.NEXT_PUBLIC_URL || "https://xn--poupej-uta.com";
   const resend = new Resend(process.env.RESEND_API_KEY);
@@ -111,7 +178,7 @@ async function handler(req, res) {
     const { id, ...campos } = u;
     await admin.from("alertas_email").update(campos).eq("id", id).then(() => {}, () => {});
   }
-  return res.status(200).json({ alertas: alertas.length, pesquisas: Object.keys(precos).length, emails: Object.keys(porEmail).length, enviados });
+  return res.status(200).json({ alertas: alertas.length, push: push.length, notificacoes, pesquisas: Object.keys(precos).length, emails: Object.keys(porEmail).length, enviados });
 }
 
 // Cada execução fica registada para o /admin (Qualidade → Tarefas automáticas).

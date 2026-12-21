@@ -49,7 +49,46 @@ export async function criarAlertaEmail(dados) {
   return { id: j.id, t: j.t, email: dados.email.trim() };
 }
 
+/*
+ * Aviso por notificação sem conta: o aparelho subscreve o push (como
+ * convidado) e entrega ao servidor os artigos a vigiar. Lista de
+ * { q, valor, unidade, modo, promo }. Devolve quantos ficaram guardados.
+ */
+export async function criarAlertasPush(lista) {
+  const estado = await ativarPush().catch(() => "inativo");
+  if (estado !== "ativo") throw new Error(estado === "bloqueado"
+    ? "As notificações estão bloqueadas neste browser. Podes pedir o aviso por email."
+    : "Este browser não deixa receber notificações. Podes pedir o aviso por email.");
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (!sub) throw new Error("Não foi possível ativar as notificações.");
+  const r = await fetch("/api/alerta-push", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      subscription: sub.toJSON(),
+      convidado: idConvidadoAtual(),
+      alertas: lista.slice(0, 10).map((d) => ({ q: d.q, tipo: "vigiar", unidade: d.unidade, modo: d.modo, valorAtual: d.valor, promo: d.promo })),
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || "Não foi possível guardar o aviso.");
+  const qs = new Set(lista.slice(0, 10).map((d) => d.q));
+  guardarAlertas(lerAlertas().map((a) => (qs.has(a.q) ? { ...a, push: { endpoint: sub.endpoint } } : a)));
+  return j.guardados || 0;
+}
+
+function cancelarAlertaPush(alerta) {
+  if (!alerta?.push?.endpoint) return;
+  fetch("/api/alerta-push", {
+    method: "DELETE", keepalive: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ endpoint: alerta.push.endpoint, q: alerta.q }),
+  }).catch(() => {});
+}
+
 function cancelarAlertaEmail(alerta) {
+  cancelarAlertaPush(alerta);
   if (!alerta?.email?.id) return;
   fetch(`/api/alerta-email?s=${encodeURIComponent(alerta.email.id)}&t=${encodeURIComponent(alerta.email.t)}`, { method: "DELETE", keepalive: true }).catch(() => {});
 }
