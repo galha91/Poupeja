@@ -70,9 +70,11 @@ export default function PrecoArtigo({ artigo, dados, frases, meta, relacionados,
         {dados.ofertas.length > 0 && <TabelaPrecos ofertas={dados.ofertas} unidade={dados.unidade} />}
         <NotaCadeias lojas={dados.ofertas.length >= 2 ? dados.ofertas.map((o) => o.lojaNome) : LOJAS_SEO.map((l) => l.nome)} />
 
-        {/* Histórico: o melhor preço de cada dia (só com 7+ dias de dados). */}
-        <GraficoHistorico serie={dados.serie} unidade={dados.unidade} />
-
+        {/*
+          Aviso por email e botão da app logo a seguir à tabela, antes do
+          gráfico. Em 14 dias, 665 vistas de pesquisa em /precos e 0
+          subscritores a partir daqui: o aviso estava a ~1300 px do topo no
+          telemóvel, depois do gráfico. */}
         {/* Com preço de hoje, o aviso pede-se aqui mesmo, por email; sem preço, na app. */}
         {dados.ofertas[0]?.valor > 0 && dados.unidade ? (
           <AlertaPrecoPublico q={artigo.q} nome={artigo.nomeCurto} valor={dados.ofertas[0].valor} unidade={dados.unidade} hrefApp={linkAlerta(artigo.q)} />
@@ -84,6 +86,10 @@ export default function PrecoArtigo({ artigo, dados, frases, meta, relacionados,
         )}
 
         <BotaoAbrirPoupeja href={linkApp(artigo.q)} tipo="preco" texto={`Comparar ${artigo.nomeCurto.toLowerCase()} na app e juntar à lista`} />
+
+        {/* Histórico: o melhor preço de cada dia (só com 7+ dias de dados). */}
+        <GraficoHistorico serie={dados.serie} unidade={dados.unidade} />
+
 
         {marcas.length > 0 && (
           <>
