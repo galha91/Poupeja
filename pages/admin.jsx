@@ -49,7 +49,7 @@ const NOMES_TAREFA = {
   "cron-historico-precos-2": "Histórico de preços (2/3)", "cron-historico-precos-3": "Histórico de preços (3/3)", "cron-paginas-marca": "Páginas de produtos e marcas", "cron-avisos": "Notificações personalizadas",
   "cron-alertas-email": "Alertas de preço por email", "cron-lembrete-compras": "Lembrete do dia das compras", "cron-email-semanal": "Resumo semanal dos folhetos", "cron-email-cabaz": "Email do cabaz (quarta)",
   "cron-email-combustiveis": "Email semanal de combustível", "cron-previsao-combustiveis": "Previsão dos combustíveis", "cron-validar-urls": "Validação de links",
-  "cron-indexnow": "Aviso de páginas novas aos motores (IndexNow)", "cron-resumo-admin": "Resumo do admin por email", "push-enviar": "Notificação geral de quinta",
+  "cron-indexnow": "Aviso de páginas novas aos motores (IndexNow)", "cron-resumo-admin": "Avisos do admin por email (só se algo parece partido)", "push-enviar": "Notificação geral de quinta",
 };
 const NOMES_VITAL = {
   LCP: ["Conteúdo principal", "tempo até aparecer o maior elemento"],
