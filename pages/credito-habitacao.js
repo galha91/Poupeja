@@ -3,7 +3,7 @@ import LayoutPublico from "../LayoutPublico";
 import SimuladorCredito from "../SimuladorCredito";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto } from "../PaginasPrecos";
 import { PRAZOS_EURIBOR, nomeMes, pct } from "../lib/seoEuribor";
-import { seriesEuribor } from "../lib/euriborDados";
+import { seriesEuribor, exigirSeries } from "../lib/euriborDados";
 import { breadcrumbLd } from "../lib/seoPrecos";
 import { URL_SITE } from "../lib/site";
 import { cortar } from "../lib/seoFormato";
@@ -67,7 +67,7 @@ export default function CreditoHabitacao({ euribores, periodo }) {
 }
 
 export async function getStaticProps() {
-  const series = await seriesEuribor();
+  const series = exigirSeries(await seriesEuribor());
   const euribores = PRAZOS_EURIBOR
     .map((p) => { const s = series[p.id] || []; const u = s[s.length - 1]; return u ? { id: p.id, curto: p.curto, valor: u.valor, periodo: u.periodo } : null; })
     .filter(Boolean);

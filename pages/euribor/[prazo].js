@@ -2,7 +2,7 @@ import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
 import { BotaoAbrirPoupeja, GraficoHistorico, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao } from "../../PaginasPrecos";
 import { PRAZOS_EURIBOR, prazoPorSlug, resumirEuribor, nomeMes, pct } from "../../lib/seoEuribor";
-import { seriesEuribor } from "../../lib/euriborDados";
+import { seriesEuribor, exigirSeries } from "../../lib/euriborDados";
 import { breadcrumbLd } from "../../lib/seoPrecos";
 import { URL_SITE } from "../../lib/site";
 
@@ -71,7 +71,7 @@ export async function getStaticPaths() {
 export async function getStaticProps({ params }) {
   const prazo = prazoPorSlug(params.prazo);
   if (!prazo) return { notFound: true };
-  const s = (await seriesEuribor())[prazo.id] || [];
+  const s = exigirSeries(await seriesEuribor())[prazo.id] || [];
   const resumo = resumirEuribor(s, prazo);
   return {
     props: {

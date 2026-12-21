@@ -2,7 +2,7 @@ import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
 import { BotaoAbrirPoupeja, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao } from "../../PaginasPrecos";
 import { PRAZOS_EURIBOR, resumirEuribor, nomeMes, pct, CREDITO_REF } from "../../lib/seoEuribor";
-import { seriesEuribor } from "../../lib/euriborDados";
+import { seriesEuribor, exigirSeries } from "../../lib/euriborDados";
 import { breadcrumbLd } from "../../lib/seoPrecos";
 import { URL_SITE } from "../../lib/site";
 
@@ -73,7 +73,7 @@ export default function Euribor({ prazos, periodo }) {
 }
 
 export async function getStaticProps() {
-  const series = await seriesEuribor();
+  const series = exigirSeries(await seriesEuribor());
   const prazos = PRAZOS_EURIBOR.map((p) => {
     const r = resumirEuribor(series[p.id], p);
     if (!r) return null;
