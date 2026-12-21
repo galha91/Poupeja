@@ -319,6 +319,19 @@ e "Partilhar a semana" (ver registo). Fila: 11 e 12.
 
 ## Registo
 
+### 21 dez 2026: aviso por email logo a seguir à tabela de preços
+
+- **O quê:** em `/precos/<artigo>`, o "Avisa-me quando baixar" e o botão
+  "Comparar na app" passam para logo a seguir à tabela, antes do gráfico.
+- **Porquê:** em 14 dias, 665 vistas de pesquisa em `/precos` e nenhum
+  subscritor vindo daí (os 9 subscritores de folhetos vieram todos do
+  início). No telemóvel o aviso ficava a cerca de 1 300 px do topo.
+- **Medida:** `alertas_email` criados com origem `seo` por semana (hoje 3 em
+  14 dias, todos do modo `vigiar` na app) e `comparar_pesquisa` vindo de
+  `/precos`.
+- **Rever em:** 4 jan 2027 (duas semanas).
+- **Resultado:** por medir.
+
 ### 21 dez 2026: sem resumo semanal do admin por email
 
 - **O quê:** o `cron-resumo-admin` deixa de mandar o resumo de segunda-feira.
