@@ -319,6 +319,19 @@ e "Partilhar a semana" (ver registo). Fila: 11 e 12.
 
 ## Registo
 
+### 21 dez 2026: sem resumo semanal do admin por email
+
+- **O quê:** o `cron-resumo-admin` deixa de mandar o resumo de segunda-feira.
+  Mantém os avisos de "coisa partida" (visitas, métricas, erros, tráfego do
+  Supabase, importação de receitas), que só saem se houver algo a avisar.
+- **Porquê:** o Ricardo não o usava. Às segundas de manhã saíam 3 envios
+  seguidos (semanal 07:00, combustível e admin 08:00) e o Resend recusava os
+  últimos por `daily_quota_exceeded`.
+- **Medida:** menos 1 envio por segunda. O email do combustível ainda pode
+  falhar na mesma: a medida a ver é `cron-email-combustiveis` sem
+  `daily_quota_exceeded` nas segundas.
+- **Resultado:** por medir.
+
 ### 20 dez 2026: robôs de Singapura fora das contas
 
 - **O quê:** pedidos vindos de Singapura recebem o `bloqueado.txt` pela
