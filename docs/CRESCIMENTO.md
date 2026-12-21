@@ -319,6 +319,22 @@ e "Partilhar a semana" (ver registo). Fila: 11 e 12.
 
 ## Registo
 
+### 21 dez 2026: famílias do polvo e do cabrito
+
+- **O quê:** `FAMILIAS` ganha o polvo (fresco, congelado, cozido) e o cabrito
+  (fresco, assado). Arroz de polvo, peluches, molas, pratos em lata e salame
+  ficam de fora. A palavra sozinha pergunta o tipo, como o bacalhau.
+- **Porquê:** `/precos/polvo` e `/precos/cabrito` estão entre as páginas mais
+  procuradas no Google nesta época. O polvo fresco (8 a 18 €/kg), o cozido
+  (30 a 40 €/kg) e o cabrito cru (16,99 €/kg) contra o assado com batatas
+  (18 a 26 €/kg) não se comparam.
+- **Limite:** o catálogo está nos 250 artigos que o teste permite, por isso os
+  novos tipos não têm página `/precos/` própria (comparam-se na app).
+  Decisão a tomar: subir o limite em `tests/catalogo.test.mjs` ou trocar
+  artigos pouco procurados.
+- **Medida:** cadeias e diferença em `/precos/polvo` e `/precos/cabrito`.
+- **Resultado:** por medir.
+
 ### 21 dez 2026: aviso por email logo a seguir à tabela de preços
 
 - **O quê:** em `/precos/<artigo>`, o "Avisa-me quando baixar" e o botão
