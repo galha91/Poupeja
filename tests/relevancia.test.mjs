@@ -300,6 +300,17 @@ const FAMILIAS_REAIS = {
     "Carne picada de vitela": ["Carne Picada de Vitelão Embalada", "Carne picada de vitelão embalada"],
     fora: ["Vitela Estufada com Migas e Feijão Cozinha Continente", "Hambúrguer de vitelão", "Almôndegas de vitelão", "Comida húmida para gato vitela continente", "Refeição infantil legumes com vitela", "Lasanha de vitela com trufa"],
   },
+  polvo: {
+    "Polvo fresco": ["Polvo", "Polvo Virgem Português", "Polvo cabeçudo kg", "Polvo Fresco", "Polvo Virgem do Algarve Portugalfish Kg", "Polvo Fresco (750 gr a 2 kg)"],
+    "Polvo congelado": ["Polvo Limpo Nacional Ultracongelado Continente", "Polvo limpo pescanova 900g", "Polvo auchan limpo cortado 400g", "Polvo limpo auchan origem portugal 1kg", "Tentáculos de Polvo com Cabeça Congelados"],
+    "Polvo cozido": ["Polvo Cozido Continente", "Polvo cozido inteiro auchan 400 g", "Polvo cozido metade auchan 300 g", "Polvo cozido pedaços auchan 200 g", "Tentáculos de Polvo Cozido Continente", "Tentáculos de Polvo Cozidos", "Polvo Tentátulos Cozidos Aguinamar 200g"],
+    fora: ["Arroz de polvo 1.2 kg sabores auchan", "Arroz de Polvo Mise en Place Cozinha Continente", "Peluche Musical Polvo Interbaby", "Molas Cabelo Preto Mini Polvo Bo Paris 4Un", "Polvo à Lagareiro com Grelos e Batata Cozinha Continente", "Polvo e Pota Caldeirada", "Polvo em Molho de Alho Ati Manel 110g", "Polvo em Pimentão Los Peperetes 120g", "Polvo renna em azeite de oliva 180g", "Salame de polvo beiranova 100g", "Espetada de Polvo Cozido Embumar"],
+  },
+  cabrito: {
+    "Cabrito fresco": ["Cabrito inteiro kg", "Cabrito a Granel", "Quartos de Cabrito Balcão Continente"],
+    "Cabrito assado": ["Cabrito Assado com Batatas Cozinha Continente", "Cabrito Assado com Batatinhas", "Cabrito com batatas assadas sabores auchan 1.4 kg"],
+    fora: ["Snack para cão de cabrito"],
+  },
   amêijoas: {
     "Amêijoas frescas": ["Amêijoa macha fresca", "Ameijoa japonesa 500 gr"],
     "Amêijoas congeladas": ["Amêijoa vietnamita 60/80 1kg", "Ameijoa branca grande ultracongelada 500 gr"],
