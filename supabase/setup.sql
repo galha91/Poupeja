@@ -883,3 +883,27 @@ create table if not exists public.promos_folheto (
 );
 create index if not exists promos_folheto_loja_ate on public.promos_folheto (loja, valido_ate);
 alter table public.promos_folheto enable row level security;
+
+-- ── Alertas de preço por notificação, sem conta (2026-12-21) ────────────────
+-- O mesmo que alertas_email, mas o aviso vai para a subscrição push do
+-- browser (convidados). O endpoint é o identificador: só o aparelho que o
+-- tem o conhece. Ver pages/api/alerta-push e cron-alertas-email. Só a API.
+create table if not exists public.alertas_push (
+  id               uuid primary key default gen_random_uuid(),
+  endpoint         text not null,
+  subscription     jsonb not null,
+  q                text not null,
+  tipo             text not null default 'vigiar',
+  alvo             numeric,
+  referencia       numeric not null,
+  unidade          text not null,
+  modo             text not null default 'unidade',
+  promo_na_criacao boolean not null default false,
+  convidado_id     uuid,
+  ultimo_aviso     text,
+  avisos           integer not null default 0,
+  criado_em        timestamptz not null default now(),
+  cancelado_em     timestamptz
+);
+create unique index if not exists alertas_push_ativo on public.alertas_push (endpoint, q) where cancelado_em is null;
+alter table public.alertas_push enable row level security;
