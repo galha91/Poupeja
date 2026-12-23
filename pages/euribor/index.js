@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import { BotaoAbrirPoupeja, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao } from "../../PaginasPrecos";
 import { PRAZOS_EURIBOR, resumirEuribor, nomeMes, pct, CREDITO_REF } from "../../lib/seoEuribor";
 import { seriesEuribor, exigirSeries } from "../../lib/euriborDados";
@@ -32,7 +33,8 @@ export default function Euribor({ prazos, periodo }) {
         <meta property="og:url" content={`${URL_SITE}/euribor`} key="og:url" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Euribor hoje</h1>
         <p style={estiloTexto}>
@@ -40,6 +42,7 @@ export default function Euribor({ prazos, periodo }) {
             ? <>Valores de <strong style={{ color: "var(--pj-text)" }}>{nomeMes(periodo)}</strong> (média do mês publicada pelo BCE), a que os bancos usam para rever a taxa do crédito à habitação.</>
             : "Os valores do BCE não estão disponíveis neste momento. Tenta daqui a pouco."}
         </p>
+        </TopoPagina>
         <div className="grid gap-3 mt-6" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
           {prazos.map((p) => (
             <a key={p.slug} href={`/euribor/${p.slug}`} className="pj-tap rounded-2xl p-4 no-underline" style={estiloCartao}>

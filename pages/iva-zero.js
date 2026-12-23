@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico, { CtaApp } from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import { Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { breadcrumbLd } from "../lib/seoPrecos";
 import { jsonLdSeguro } from "../lib/escapar";
@@ -77,7 +78,8 @@ export default function IvaZero({ dados = null, atual = false }) {
         <meta property="og:url" content={canonical} key="og:url" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>IVA zero: os preços dos alimentos vão descer?</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
@@ -95,6 +97,7 @@ export default function IvaZero({ dados = null, atual = false }) {
             </>
           )}
         </p>
+        </TopoPagina>
         {!LISTA_OFICIAL && (
           <p style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 10, lineHeight: 1.55 }}>
             A lista oficial dos alimentos abrangidos não foi publicada{incerto ? " (o Governo diz que não a vai criar)" : ""}. Acompanhamos os alimentos essenciais das categorias abaixo; se a lista sair, a página passa a contar só os abrangidos. Um alimento que pagava 6% de IVA devia ficar {virgula(DESCIDA_ESPERADA)}% mais barato se a isenção for aplicada.

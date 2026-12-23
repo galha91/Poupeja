@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import AlertaPrecoPublico from "../../AlertaPrecoPublico";
 import {
   Atualizado, BotaoAbrirPoupeja, BotaoAlertaPreco, GraficoHistorico, TabelaPrecos, NotaCadeias, Pilulas, ListaArtigos, Migalhas,
@@ -49,7 +50,8 @@ export default function PrecoArtigo({ artigo, dados, frases, meta, relacionados,
         {produto && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(produto) }} />}
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>
           Preço de {artigo.nomeCurto.toLowerCase()} hoje
@@ -57,6 +59,7 @@ export default function PrecoArtigo({ artigo, dados, frases, meta, relacionados,
         <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 8, fontWeight: 600 }}>
           <Atualizado dia={dados.atualizado} />
         </p>
+        </TopoPagina>
 
         {frases.length > 0
           ? frases.map((f, i) => <p key={i} style={i === 0 ? { ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 } : estiloTexto}>{f}</p>)

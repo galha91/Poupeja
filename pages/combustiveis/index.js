@@ -2,6 +2,7 @@ import Head from "next/head";
 import { eur } from "../../lib/formato";
 import { descreverFrescura } from "../../lib/frescura";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import { Preco, LinhaPreco } from "../../Preco";
 import { listarMunicipios, frescuraDosPrecos, precosPorMarca, marcasCombustivel, TIPOS_DESTAQUE } from "../../lib/municipios";
 
@@ -103,7 +104,8 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           Dados oficiais{" "}
           <a href={FONTES.dgeg.href} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>DGEG</a>
@@ -117,6 +119,7 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
           Direção-Geral de Energia e Geologia. Na app PoupeJá vês os postos mais baratos{" "}
           <strong style={{ color: "var(--pj-text)" }}>perto de ti</strong> e crias avisos de preço.
         </p>
+        </TopoPagina>
 
         {idade.aviso && (
           <div className="rounded-2xl p-4 mt-6" style={{ background: "var(--pj-warn-wash)", border: "1px solid var(--pj-warn-border)" }}>

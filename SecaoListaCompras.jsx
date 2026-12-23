@@ -536,9 +536,10 @@ export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
     comparar();
   }, [itens]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    let pedido = false;
-    try { pedido = sessionStorage.getItem("poupeja_arranque") === "1"; sessionStorage.removeItem("poupeja_arranque"); } catch {}
-    if (pedido && !itens.length) arrancar("inicio");
+    let pedido = null;
+    try { pedido = sessionStorage.getItem("poupeja_arranque"); sessionStorage.removeItem("poupeja_arranque"); } catch {}
+    if (pedido === "lista" && pendentes.length) comparar(); // artigos escolhidos no Início
+    else if (pedido && !itens.length) arrancar("inicio");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function aoResumo(r) {

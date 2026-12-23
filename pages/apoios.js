@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico, { CtaApp } from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import dadosApoios from "../public/apoios.json";
 import { slugApoio } from "../lib/seoEstado";
 
@@ -38,7 +39,8 @@ export default function Apoios({ apoios, categorias, atualizado }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           Estado Português · atualizado a {new Date(atualizado).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" })}
         </p>
@@ -49,6 +51,7 @@ export default function Apoios({ apoios, categorias, atualizado }) {
           {apoios.length} apoios e benefícios oficiais, com quem pode pedir, como requerer e
           link direto para o serviço do Estado. Sem intermediários, sem custos.
         </p>
+        </TopoPagina>
 
         <div className="mt-8 flex flex-col gap-3">
           {apoios.map(a => (

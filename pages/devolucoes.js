@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import CalculadoraDevolucao from "../CalculadoraDevolucao";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { PRAZOS_DEVOLUCAO, EXCECOES_DEVOLUCAO, PERGUNTAS_DEVOLUCOES, FONTES_DEVOLUCOES, VERIFICADO_DEVOLUCOES, perguntasDevolucoesLd } from "../lib/seoDevolucoes";
@@ -36,13 +37,15 @@ export default function Devolucoes() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(perguntasDevolucoesLd()) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Devolver uma compra online: até quando podes</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           O que compras pela internet, por telefone ou por catálogo pode ser devolvido em 14 dias, sem dares motivo.
           A loja tem de te devolver o dinheiro, incluindo o envio.
         </p>
+        </TopoPagina>
 
         <CalculadoraDevolucao />
 

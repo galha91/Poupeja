@@ -1,5 +1,6 @@
 import Head from "next/head";
 import { Clock, Users, Leaf, ChefHat } from "lucide-react";
+import TopoPagina from "../../TopoPagina";
 import LayoutPublico from "../../LayoutPublico";
 import { receitas, formatarTempo, rendimento } from "../../lib/receitas/motor";
 import { BotaoAbrirPoupeja } from "../../PaginasPrecos";
@@ -104,7 +105,8 @@ function Receita({ receita, outras, colecoes = [], custo = null }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           <a href="/receitas" className="pj-alvo" style={{ color: "var(--pj-text-faint)" }}>Receitas baratas</a>
         </p>
@@ -117,6 +119,7 @@ function Receita({ receita, outras, colecoes = [], custo = null }) {
             {receita.nome}
           </h1>
         </div>
+        </TopoPagina>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1" style={{ fontSize: 13.5, color: "var(--pj-text-muted)", marginTop: 12 }}>
           <span className="inline-flex items-center gap-1.5"><Clock size={13} /> {formatarTempo(receita.tempoMin)}</span>
           <span className="inline-flex items-center gap-1.5"><Users size={13} /> {rende}</span>

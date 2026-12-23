@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao } from "../../PaginasPrecos";
 import dadosPrazos from "../../data/prazos-estado.json";
 import dadosApoios from "../../public/apoios.json";
@@ -38,9 +39,11 @@ export default function Prazo({ prazo, estado, apoios, outros }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>{prazo.titulo}{ano ? `: prazo ${ano}` : ""}</h1>
+        </TopoPagina>
 
         <div className="rounded-2xl p-5 mt-6" style={{ ...estiloCartao, background: estado?.aberto ? "var(--pj-brand-wash)" : "var(--pj-card)" }}>
           <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>Prazo</p>

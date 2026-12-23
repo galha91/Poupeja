@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import InteresseNegocios from "../InteresseNegocios";
 import LogoLoja from "../LogoLoja";
 import { Migalhas, Pilulas, Atualizado, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloRotulo, estiloLink } from "../PaginasPrecos";
@@ -113,7 +114,8 @@ export default function Negocios({ cabaz }) {
         <meta property="og:url" content={canonical} key="og:url" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <p style={{ ...estiloRotulo, marginTop: 14 }}>Em preparação</p>
         <h1 className="font-display" style={estiloH1}>PoupeJá Negócios: onde o teu café ou restaurante compra mais barato</h1>
@@ -121,6 +123,7 @@ export default function Negocios({ cabaz }) {
           Se abasteces o teu negócio no supermercado, o mesmo cabaz não custa o mesmo em todas as lojas, e a mais barata muda de semana para
           semana. Guardamos todos os dias os preços de centenas de artigos e fazemos essa conta por ti.
         </p>
+        </TopoPagina>
         <a href="#lista-de-espera" className="pj-tap inline-flex no-underline mt-5 rounded-2xl px-5 py-3"
           style={{ background: "var(--pj-brand)", color: "#fff", fontSize: 14.5, fontWeight: 600 }}>
           Entrar na lista de espera

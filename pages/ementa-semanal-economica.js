@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico, { CtaApp } from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import { Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { breadcrumbLd } from "../lib/seoPrecos";
 import { jsonLdSeguro } from "../lib/escapar";
@@ -60,9 +61,11 @@ export default function EmentaSemanalEconomica({ semana = null, dia = null }) {
         {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(ld) }} />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Ementa semanal económica para 4 pessoas</h1>
+        </TopoPagina>
 
         {!semana ? (
           <p style={estiloTexto}>

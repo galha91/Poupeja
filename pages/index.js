@@ -99,10 +99,10 @@ const NAV_IDS = ["inicio","mercados","receitas","contas","mobilidade","poupanca"
 
 const TITULOS = {
   inicio:     { t: "Olá! Bem-vindo de volta",          s: "Vamos poupar nas compras de hoje?" },
-  mercados:   { t: "Compras",                           s: "Onde fica mais barato, e os folhetos da semana" },
-  receitas:   { t: "Receitas",                          s: "O que fazer para o jantar, e quanto custa" },
-  lojas:      { t: "Lojas",                             s: "Moda, eletrónica e desporto com desconto" },
-  mobilidade: { t: "Combustível",                       s: "Combustíveis e pontos de carregamento" },
+  mercados:   { t: "Compras",                           s: "Preços e folhetos da semana" },
+  receitas:   { t: "Receitas",                          s: "O jantar e quanto custa" },
+  lojas:      { t: "Lojas",                             s: "Moda, eletrónica e desporto" },
+  mobilidade: { t: "Combustível",                       s: "Postos e carregadores" },
   poupanca:   { t: "A tua poupança",                    s: "Quanto já poupaste este mês" },
   apoios:     { t: "Apoios do Estado",                  s: "Benefícios e prazos a não perder" },
   contas:     { t: "Contas",                            s: "Despesas fixas, renovações e crédito" },
@@ -152,8 +152,8 @@ function SecaoMercados({ inicioAba = "comparar" }) {
 }
 
 /* ─── Root App ─── */
-export default function Pagina({ cabaz = null, custosReceitas = null }) {
-  return <><HeadInicio /><PoupeJa cabaz={cabaz} custosReceitas={custosReceitas} /></>;
+export default function Pagina({ cabaz = null, custosReceitas = null, jantares = null }) {
+  return <><HeadInicio /><PoupeJa cabaz={cabaz} custosReceitas={custosReceitas} jantares={jantares} /></>;
 }
 
 /*
@@ -164,14 +164,16 @@ export default function Pagina({ cabaz = null, custosReceitas = null }) {
  * mais de 2 dias), o Início mostra a porta "comparar" de sempre.
  */
 export async function getStaticProps() {
-  const [{ lerCabazInicio }, { lerCustosReceitas }] = await Promise.all([import("../lib/cabazInicio"), import("../lib/receitasCusto")]);
+  const [{ lerCabazInicio }, { lerCustosReceitas }, { proximosJantares }] = await Promise.all([import("../lib/cabazInicio"), import("../lib/receitasCusto"), import("../lib/receitas/jantarDoDia")]);
   // Duas linhas pequenas de paginas_marca: o cabaz e o custo por pessoa
   // das receitas (~3 KB), lidas 4 vezes por dia.
   const [cabaz, custosReceitas] = await Promise.all([lerCabazInicio(), lerCustosReceitas()]);
-  return { props: { cabaz, custosReceitas }, revalidate: cabaz ? 6 * 3600 : 3600 };
+  // Os jantares dos próximos 14 dias, só com contas (sem base de dados). O
+  // browser escolhe o de hoje, por isso a página em cache não fica no de ontem.
+  return { props: { cabaz, custosReceitas, jantares: proximosJantares() }, revalidate: cabaz ? 6 * 3600 : 3600 };
 }
 
-function PoupeJa({ cabaz, custosReceitas }) {
+function PoupeJa({ cabaz, custosReceitas, jantares }) {
   const [user, setUser]           = useState(null);
   const [hydrated, setHydrated]   = useState(false);
   const [recovery, setRecovery]   = useState(false);
@@ -617,7 +619,7 @@ function PoupeJa({ cabaz, custosReceitas }) {
 
   /* Antes de hidratar mostra o conteúdo público (é o que o Google e quem
      tem JS lento vê); depois a app abre sempre — com conta ou como convidado. */
-  if (!hydrated) return <ConteudoPublicoInicio />;
+  if (!hydrated) return <ConteudoPublicoInicio cabaz={cabaz} />;
 
   /* Veio do link de recuperação → definir nova password */
   if (recovery) {
@@ -705,29 +707,23 @@ function PoupeJa({ cabaz, custosReceitas }) {
         ) : (
           <>
             {/* Header — escondido no Início (que tem cabeçalho próprio no ecrã) */}
-            {tab !== "inicio" && (<header
-              className="backdrop-blur-md border-b px-4 pt-10 pb-3 sticky top-0 z-30 lg:pt-5 lg:px-8"
-              style={{ background: "var(--pj-header)", borderColor: "var(--pj-border)", boxShadow: "0 1px 12px rgba(20,35,28,0.06)" }}
+            {tab !== "inicio" && (<header className="pj-topo px-5 pb-4 sticky top-0 z-30 lg:px-8 lg:pb-5"
+              style={{ paddingTop: "calc(env(safe-area-inset-top) + 12px)", borderRadius: "0 0 24px 24px" }}
             >
-              <div className="flex items-center justify-between mb-1 lg:hidden">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: "linear-gradient(135deg,var(--pj-brand),var(--pj-cat-verde))" }}>
-                    <PiggyBank size={17} color="white" />
-                  </div>
-                  <span className="text-xl font-black tracking-tight" style={{ color: "var(--pj-text)" }}>
-                    Poupe<span style={{ color: "var(--pj-brand-ink)" }}>Já</span>
-                  </span>
-                  <span className="text-[9px] font-black text-white px-1.5 py-0.5 rounded-md leading-none" style={{ background: "var(--pj-brand)" }}>PT</span>
+              <div className="flex items-center justify-between" style={{ gap: 12 }}>
+                <div key={tab} className="header-title min-w-0">
+                  <h1 className="font-display truncate" style={{ fontSize: 25, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.02em", color: "var(--pj-text)" }}>{tituloPersonalizado.t}</h1>
+                  <p className="truncate" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 2 }}>{tituloPersonalizado.s}</p>
                 </div>
-                <div className="flex gap-1.5">
+                <div className="flex gap-2 lg:hidden">
                   <button
                     onClick={() => { calcGarantiasAviso(); setVerAvisos(true); }}
                     aria-label="Avisos"
-                    className="press w-9 h-9 rounded-xl border flex items-center justify-center relative" style={{ background: "var(--pj-subtle)", borderColor: "var(--pj-border)" }}
+                    className="press rounded-full flex items-center justify-center relative" style={{ width: 40, height: 40, background: "var(--pj-subtle)" }}
                   >
-                    <Bell size={16} style={{ color: "var(--pj-text-muted)" }} />
+                    <Bell size={18} style={{ color: "#fff" }} />
                     {garantiasAviso.length > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black text-white" style={{ background: "var(--pj-danger)" }}>
+                      <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black" style={{ background: "var(--pj-acao)", color: "var(--pj-acao-texto)" }}>
                         {garantiasAviso.length}
                       </span>
                     )}
@@ -735,15 +731,11 @@ function PoupeJa({ cabaz, custosReceitas }) {
                   <button
                     onClick={() => { setDir("up"); setVerDefs(true); setTabRaw("inicio"); }}
                     aria-label="A minha conta"
-                    className="press w-9 h-9 rounded-xl border flex items-center justify-center" style={{ background: "var(--pj-brand-wash)", borderColor: "var(--pj-border)" }}
+                    className="press rounded-full flex items-center justify-center" style={{ width: 40, height: 40, background: "var(--pj-subtle)" }}
                   >
-                    <Users size={16} style={{ color: "var(--pj-brand-ink)" }} />
+                    <Users size={18} style={{ color: "#fff" }} />
                   </button>
                 </div>
-              </div>
-              <div key={tab} className="mt-0.5 header-title">
-                <h1 className="text-[15px] font-black leading-tight" style={{ color: "var(--pj-text)" }}>{tituloPersonalizado.t}</h1>
-                <p className="text-[11px] font-medium" style={{ color: "var(--pj-text-faint)" }}>{tituloPersonalizado.s}</p>
               </div>
             </header>)}
 
@@ -760,7 +752,7 @@ function PoupeJa({ cabaz, custosReceitas }) {
             {/* Conteúdo */}
             <main className="pj-main">
               <div key={`${tab}-${syncTick}`} data-dir={dir}>
-                {tab === "inicio"     && <EcraInicio cabaz={cabaz} user={user} setTab={go} goGarantias={goGarantias} abrirEmentas={goEmentas} onAbrirAvisos={() => { calcGarantiasAviso(); setVerAvisos(true); }} onAbrirDefinicoes={() => { setDir("up"); setVerDefs(true); setTabRaw("inicio"); }} onCriarConta={() => setModalConta(true)} onEntrar={() => setEcraEntrar(true)} retratoDisponivel={bannerRetrato} onAbrirRetrato={() => setRetratoAberto(true)} avisosCount={garantiasAviso.length} garantiasCount={garantiasAviso.filter(a => a.tipo === "garantia").length} />}
+                {tab === "inicio"     && <EcraInicio cabaz={cabaz} jantares={jantares} custos={custosReceitas} user={user} setTab={go} goGarantias={goGarantias} abrirEmentas={goEmentas} onAbrirAvisos={() => { calcGarantiasAviso(); setVerAvisos(true); }} onAbrirDefinicoes={() => { setDir("up"); setVerDefs(true); setTabRaw("inicio"); }} onCriarConta={() => setModalConta(true)} onEntrar={() => setEcraEntrar(true)} retratoDisponivel={bannerRetrato} onAbrirRetrato={() => setRetratoAberto(true)} avisosCount={garantiasAviso.length} garantiasCount={garantiasAviso.filter(a => a.tipo === "garantia").length} />}
                 {/* "Voltar" só onde a barra de baixo não chega (Apoios, Lojas, IRS,
                     Talões). Nos 5 da barra era um botão a mais por cima de cada
                     ecrã; a lista tem o seu, ao lado do "Partilhar". */}
@@ -794,17 +786,17 @@ function PoupeJa({ cabaz, custosReceitas }) {
                     <button
                       key={it.id}
                       onClick={() => navClick(it.id)}
-                      className="flex flex-col items-center gap-0.5 px-1.5 py-1.5 rounded-xl transition-colors duration-150"
+                      className="flex flex-col items-center gap-0.5 px-1 py-1.5 rounded-xl transition-colors duration-150"
                       style={{ background: active ? "var(--pj-brand-wash)" : "transparent" }}
                     >
                       <it.icon
                         size={18}
                         className={`transition-colors duration-150 ${bounce === it.id ? "nav-icon-active" : ""}`}
-                        style={{ color: active ? "var(--pj-brand-ink)" : "var(--pj-text-faint)" }}
+                        style={{ color: active ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}
                         strokeWidth={active ? 2.5 : 1.8}
                       />
-                      <span className="text-[10px] font-semibold transition-colors duration-150"
-                        style={{ position: "relative", color: active ? "var(--pj-brand-ink)" : "var(--pj-text-faint)" }}>
+                      <span className="text-[11.5px] font-semibold transition-colors duration-150"
+                        style={{ position: "relative", color: active ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
                         {it.label}
                         {it.id === "receitas" && receitasNovas && (
                           <span aria-label="novo" style={{ position: "absolute", top: -2, right: -8, width: 6, height: 6, borderRadius: 3, background: "#e3b341" }} />

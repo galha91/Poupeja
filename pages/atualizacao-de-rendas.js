@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import CalculadoraRendas from "../CalculadoraRendas";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { COEFICIENTES, COEFICIENTE_2027, VERIFICADO_RENDAS, FONTE_AVISO_INE, FONTE_COEFICIENTES } from "../lib/rendas";
@@ -72,12 +73,14 @@ export default function AtualizacaoRendas() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(faqLd) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Atualização das rendas em 2027</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           As rendas podem subir até {pct(COEFICIENTE_2027)} em 2027. Vê quanto passa a ser a tua e quando o aumento pode começar.
         </p>
+        </TopoPagina>
 
         <CalculadoraRendas />
 

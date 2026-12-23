@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import { Migalhas, estiloH1, estiloTexto, estiloCartao } from "../../PaginasPrecos";
 import { PERFIS } from "../../lib/seoPerfis";
 import { breadcrumbLd } from "../../lib/seoPrecos";
@@ -24,10 +25,12 @@ export default function Poupar() {
         <meta property="og:url" content={canonical} key="og:url" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Poupar consoante a fase da vida</h1>
         <p style={estiloTexto}>Cada casa gasta de maneira diferente. Escolhe o perfil mais parecido com o teu.</p>
+        </TopoPagina>
         <div className="rounded-2xl overflow-hidden" style={{ ...estiloCartao, marginTop: 20 }}>
           {PERFIS.map((p, i) => (
             <a key={p.slug} href={`/poupar/${p.slug}`} className="pj-tap block no-underline px-4 py-4" style={i > 0 ? { borderTop: "1px solid var(--pj-subtle)" } : {}}>

@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico, { CtaApp } from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import { Preco } from "../Preco";
 import { Migalhas, Pilulas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { breadcrumbLd } from "../lib/seoPrecos";
@@ -88,9 +89,11 @@ export default function CeiaDeNatal({ natal = null, atual = false, ano }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(ld) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>{titulo}</h1>
+        </TopoPagina>
 
         {!n ? (
           <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>

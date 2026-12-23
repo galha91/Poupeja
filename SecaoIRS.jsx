@@ -134,14 +134,7 @@ export default function SecaoIRS() {
             <Calculator size={22} style={{ color: "var(--pj-brand-ink)" }} />
           </div>
           <div>
-            <p style={LABEL}>Estimativa fiscal</p>
-            <p
-              className="font-display"
-              style={{ fontSize: 24, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.15 }}
-            >
-              Simulador de IRS
-            </p>
-            <p style={{ fontSize: 12, color: "var(--pj-text-muted)", marginTop: 2 }}>
+            <p style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>
               Rendimentos de 2026, a declarar em 2027
             </p>
           </div>

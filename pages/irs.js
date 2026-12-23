@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import EscalaoIRS from "../EscalaoIRS";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { ESCALOES_IRS, DEDUCAO_ESPECIFICA, ANO_IRS, VERIFICADO_IRS, FONTE_IRS, coletaDe, taxaMediaNoLimite } from "../lib/irs";
@@ -54,13 +55,15 @@ export default function Irs() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(appLd) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Escalões de IRS {ANO_IRS}</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           São 9 escalões, de 12,5% a 48%, para os rendimentos de {ANO_IRS} (declarados em {ANO_IRS + 1}). Escreve o teu
           salário e vê em qual ficas.
         </p>
+        </TopoPagina>
 
         <EscalaoIRS />
 

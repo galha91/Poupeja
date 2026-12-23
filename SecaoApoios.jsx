@@ -76,9 +76,9 @@ function ApoiosLista() {
             </span>
           )}
         </div>
-        <h1 className="font-display mt-1" style={{ fontSize: 24, fontWeight: 600, color: C.text, letterSpacing: "-0.01em", lineHeight: 1.2 }}>
+        <h2 className="font-display mt-1" style={{ fontSize: 24, fontWeight: 600, color: C.text, letterSpacing: "-0.01em", lineHeight: 1.2 }}>
           Apoios a que tens direito
-        </h1>
+        </h2>
         <p className="text-[12px] mt-2 leading-relaxed" style={{ color: C.muted }}>
           {apoios.length} apoios e benefícios oficiais, todos com link direto para o Estado.
         </p>

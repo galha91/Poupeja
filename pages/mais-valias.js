@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import CalculadoraMaisValias from "../CalculadoraMaisValias";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { calcularMaisValia, COEFICIENTES_2026, VERIFICADO_MAIS_VALIAS, FONTE_PORTARIA_COEF, FONTE_ART10_CIRS, FONTE_DL_97_2026 } from "../lib/maisValias";
@@ -71,12 +72,14 @@ export default function MaisValias({ exemplo }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(faqLd) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Mais-valias da venda de casa em 2026</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           Vê quanto IRS pagas se vendeste ou vais vender casa em 2026, e quanto podes poupar reinvestindo.
         </p>
+        </TopoPagina>
 
         <CalculadoraMaisValias />
 

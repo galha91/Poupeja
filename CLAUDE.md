@@ -70,6 +70,14 @@ afiliados. Se começar a dar rendimento a sério, o Pro é o plano certo.
    imagem conta para os CDN Requests: nada de imagens grandes em listas
    longas, nem imagens decorativas a mais.
 
+## Layout (topo verde)
+
+Todas as páginas têm o mesmo topo. Nas públicas: `LayoutPublico` e
+`<TopoPagina>` à volta das migalhas, do `<h1>` e da introdução. Com desenho
+próprio: a classe `.pj-topo`. O amarelo (`--pj-acao`) é só para a poupança e
+para a ação principal dentro do verde. `tests/layoutVerde.test.mjs` falha se
+uma página ficar de fora.
+
 ## Onde ver o consumo
 
 - **Supabase:** tabela `consumo_supabase` (bytes por tabela e por dia, contados

@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import CalculadoraImt from "../CalculadoraImt";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { calcularImt, deducaoSeloJovem, TABELAS_IMT, VERIFICADO_IMT, FONTE_TABELAS_IMT, FONTE_ART17, FONTE_IMT_JOVEM } from "../lib/imt";
@@ -65,12 +66,14 @@ export default function Imt({ exemplos }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(faqLd) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Simulador de IMT 2026</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           Vê quanto pagas de IMT e de Imposto do Selo ao comprar casa, com as tabelas das Finanças para 2026 e o IMT Jovem.
         </p>
+        </TopoPagina>
 
         <CalculadoraImt />
 

@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { useEffect, useState } from "react";
 import { Link2, Wallet, ShoppingCart } from "lucide-react";
+import TopoPagina from "../../TopoPagina";
 import LayoutPublico from "../../LayoutPublico";
 import ImportarReceita from "../../ImportarReceita";
 import { jsonLdSeguro } from "../../lib/escapar";
@@ -60,14 +61,16 @@ export default function Importar() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(faqLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(migalhas) }} />
       </Head>
-      <div className="mx-auto px-5" style={{ maxWidth: 640, paddingBottom: 48 }}>
-        <div style={{ paddingTop: 16 }}><Migalhas passos={passos.slice(1)} /></div>
+      <div style={{ paddingBottom: 48 }}>
+        <TopoPagina>
+        <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={{ fontSize: 32, lineHeight: 1.12, fontWeight: 600, marginTop: 14 }}>
-          Viste uma receita no TikTok?<br /><span style={{ color: "var(--pj-brand-ink)" }}>Vê quanto custa.</span>
+          Viste uma receita no TikTok?<br /><span className="font-display" style={{ color: "var(--pj-acao)" }}>Vê quanto custa.</span>
         </h1>
-        <p style={{ fontSize: 15.5, color: "var(--pj-text-muted)", lineHeight: 1.6, marginTop: 12, marginBottom: 22 }}>
+        <p style={{ fontSize: 15.5, color: "var(--pj-text-muted)", lineHeight: 1.6, marginTop: 12 }}>
           Cola o link, o texto ou tira uma fotografia. Em segundos tens os ingredientes, o custo por pessoa com os preços de hoje e uma versão mais barata. Grátis e sem conta.
         </p>
+        </TopoPagina>
 
         <ImportarReceita partilhado={partilhado} />
 

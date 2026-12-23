@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico, { CtaApp } from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import { Preco } from "../Preco";
 import { Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { breadcrumbLd } from "../lib/seoPrecos";
@@ -51,9 +52,11 @@ export default function Barometro({ semanas = [], atual = false }) {
         <meta property="og:url" content={canonical} key="og:url" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Barómetro PoupeJá: quanto custa o cabaz básico esta semana</h1>
+        </TopoPagina>
 
         {!s ? (
           <p style={estiloTexto}>

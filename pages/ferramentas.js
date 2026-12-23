@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import { BotaoAbrirPoupeja, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao } from "../PaginasPrecos";
 import { breadcrumbLd } from "../lib/seoPrecos";
 import { URL_SITE } from "../lib/site";
@@ -78,10 +79,12 @@ export default function Ferramentas() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(listaLd) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Calculadoras e guias para poupar</h1>
         <p style={estiloTexto}>Tudo grátis, sem conta e sem guardar os teus dados. Os valores vêm das fontes oficiais.</p>
+        </TopoPagina>
         {GRUPOS.map((g) => (
           <section key={g.nome}>
             <h2 className="font-display" style={estiloH2}>{g.nome}</h2>

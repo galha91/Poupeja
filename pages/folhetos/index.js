@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import dadosFolhetos from "../../public/folhetos.json";
 import { slugify, LOGO } from "../../lib/seo-slugs";
 import { semanaAtual } from "../../lib/semana-atual";
@@ -47,7 +48,8 @@ export default function Folhetos({ folhetos, semana, atualizadoEm }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           {semana ? `Semana de ${semana} · ` : ""}
           links verificados a {new Date(atualizadoEm).toLocaleDateString("pt-PT", { day: "numeric", month: "long" })}
@@ -60,6 +62,7 @@ export default function Folhetos({ folhetos, semana, atualizadoEm }) {
           Na app PoupeJá recebes um <strong style={{ color: "var(--pj-text)" }}>aviso todas as semanas</strong> quando
           saem folhetos novos.
         </p>
+        </TopoPagina>
 
         <div className="mt-8 rounded-2xl overflow-hidden" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
           {folhetos.map((f, i) => (

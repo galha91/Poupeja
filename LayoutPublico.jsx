@@ -58,22 +58,24 @@ function BotaoVoltar() {
 export default function LayoutPublico({ children, destaqueEmentas = false, subscrever = null }) {
   const naApp = useInstalado();
   return (
-    <div style={{ minHeight: "100vh", background: "var(--pj-surface)", color: "var(--pj-text)" }}>
-      <header className="mx-auto flex items-center justify-between px-5 py-4" style={{ maxWidth: 720 }}>
+    <div className="pj-publica" style={{ minHeight: "100vh", background: "var(--pj-surface)", color: "var(--pj-text)" }}>
+      <header className="pj-topo">
+        <div className="mx-auto flex items-center justify-between px-5 py-4" style={{ maxWidth: 720 }}>
         <div className="flex items-center gap-1">
           {naApp && <BotaoVoltar />}
           <a href="/" className="flex items-center gap-2.5 no-underline">
             <img src="/icon-192.png" alt="PoupeJá" width={34} height={34} style={{ borderRadius: 9 }} />
-            <span className="font-display" style={{ fontSize: 19, fontWeight: 600, color: "var(--pj-text)" }}>PoupeJá</span>
+            <span className="font-display" style={{ fontSize: 21, fontWeight: 600, letterSpacing: "-0.01em", color: "var(--pj-text)" }}>PoupeJá</span>
           </a>
         </div>
         <a
           href="/"
           className="pj-tap inline-flex items-center gap-1.5 no-underline"
-          style={{ background: "var(--pj-brand)", color: "#fff", fontSize: 13, fontWeight: 600, padding: "9px 16px", borderRadius: 12 }}
+          style={{ background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontSize: 14, fontWeight: 700, padding: "0 16px", minHeight: 44, borderRadius: 14 }}
         >
-          Abrir a app <ArrowRight size={14} />
+          Abrir a app <ArrowRight size={15} />
         </a>
+        </div>
       </header>
 
       <main className="mx-auto px-5 pb-16" style={{ maxWidth: 720 }}>
@@ -143,7 +145,7 @@ export function CtaApp({ texto = "Vê isto e muito mais na app — grátis", hre
       className="pj-tap flex items-center justify-between no-underline mt-8 rounded-2xl px-5 py-4"
       style={{ background: "var(--pj-brand)", color: "#fff" }}
     >
-      <span style={{ fontSize: 14.5, fontWeight: 600 }}>{texto}</span>
+      <span style={{ fontSize: 16, fontWeight: 700 }}>{texto}</span>
       <ArrowRight size={18} />
     </a>
   );

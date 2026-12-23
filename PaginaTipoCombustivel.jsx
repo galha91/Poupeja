@@ -3,6 +3,7 @@ import { eur } from "./lib/formato";
 import { descreverFrescura } from "./lib/frescura";
 import { Preco, LinhaPreco } from "./Preco";
 import LayoutPublico from "./LayoutPublico";
+import TopoPagina from "./TopoPagina";
 import { BotaoAbrirPoupeja } from "./PaginasPrecos";
 import GraficoPreco from "./GraficoPreco";
 import { URL_SITE } from "./lib/site";
@@ -55,7 +56,8 @@ export default function PaginaTipoCombustivel({ dados, serie = [] }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={rotulo}>
           Dados oficiais{" "}
           <a href={FONTES.dgeg.href} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>DGEG</a>
@@ -70,6 +72,7 @@ export default function PaginaTipoCombustivel({ dados, serie = [] }) {
           {baratos[0].municipio ? ` em ${baratos[0].municipio}` : ""}: num depósito de 50 litros são{" "}
           <strong style={{ color: "var(--pj-brand-ink)" }}>€{eur(porDeposito, 2)} a menos</strong> do que num posto na média.
         </p>
+        </TopoPagina>
 
         {idade.aviso && (
           <div className="rounded-2xl p-4 mt-6" style={{ background: "var(--pj-warn-wash)", border: "1px solid var(--pj-warn-border)" }}>

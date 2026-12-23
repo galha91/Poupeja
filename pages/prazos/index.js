@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import { BotaoAbrirPoupeja, Migalhas, estiloH1, estiloTexto, estiloCartao } from "../../PaginasPrecos";
 import dadosPrazos from "../../data/prazos-estado.json";
 import { slugPrazo, estadoPrazo } from "../../lib/seoEstado";
@@ -25,10 +26,12 @@ export default function Prazos({ prazos, ano }) {
         <meta property="og:url" content={`${URL_SITE}/prazos`} key="og:url" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Prazos do Estado a não perder</h1>
         <p style={estiloTexto}>O que acaba primeiro está à frente. Cada prazo foi confirmado na fonte oficial.</p>
+        </TopoPagina>
         <div className="rounded-2xl overflow-hidden mt-6" style={estiloCartao}>
           {prazos.map((p, i) => (
             <a key={p.slug} href={`/prazos/${p.slug}`} className="block px-4 py-3 no-underline" style={i > 0 ? { borderTop: "1px solid var(--pj-subtle)" } : {}}>

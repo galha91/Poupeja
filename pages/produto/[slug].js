@@ -1,4 +1,5 @@
 import Head from "next/head";
+import TopoPagina from "../../TopoPagina";
 import LayoutPublico from "../../LayoutPublico";
 import {
   Atualizado, BotaoAbrirPoupeja, GraficoHistorico, TabelaPrecos, NotaCadeias, Pilulas, ListaArtigos, Migalhas,
@@ -45,7 +46,8 @@ export default function Produto({ grupo, dados, serie, frases, meta, generico, o
         {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(ld) }} />}
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <div className="flex items-center" style={{ gap: 14, marginTop: 10 }}>
           {imagem && (
@@ -55,6 +57,7 @@ export default function Produto({ grupo, dados, serie, frases, meta, generico, o
           <h1 className="font-display" style={{ ...estiloH1, marginTop: 0 }}>Preço {grupo.nome} hoje</h1>
         </div>
         <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 8, fontWeight: 600 }}><Atualizado dia={dados.atualizado} /></p>
+        </TopoPagina>
 
         {frases.map((f, i) => <p key={i} style={i === 0 ? { ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 } : estiloTexto}>{f}</p>)}
 

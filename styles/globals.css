@@ -18,7 +18,7 @@
 :root {
   /* Superfícies */
   --pj-surface:     #f6f5f0;
-  --pj-card:        #fbfaf6;
+  --pj-card:        #ffffff;
   --pj-subtle:      #eeece4;
   --pj-border:      #e4e2d8;
 
@@ -69,6 +69,15 @@
      afinada. Cada tom deriva do original: mantém o matiz, corta a
      saturação a 45% e ajusta a luminosidade até bater 4.5:1. É isso que
      as tira do registo Tailwind frio e as põe ao lado do verde da marca. */
+  /* Layout verde (dez 2026). O topo de todas as páginas, a cor da ação
+     principal (só dentro do verde) e da poupança, e o destaque suave. */
+  --pj-topo:         #0b6b4f;
+  --pj-topo-fundo:   #084c39;
+  --pj-topo-relevo:  #0a5f46;
+  --pj-acao:         #ffd36b;
+  --pj-acao-texto:   #14231c;
+  --pj-menta:        #dcebe2;
+
   --pj-cat-verde:     #2e7a63;
   --pj-cat-ocre:      #906737;
   --pj-cat-azul:      #456fb5;
@@ -315,6 +324,11 @@ html.dark {
   --pj-accent:        #d9a05c;
   --pj-accent-wash:   #2c2116;
 
+  --pj-topo:         #0a4a38;
+  --pj-topo-fundo:   #07352a;
+  --pj-topo-relevo:  #09412f;
+  --pj-menta:        #1a2b23;
+
   --pj-cat-verde:     #3fa686;
   --pj-cat-ocre:      #a6763f;
   --pj-cat-azul:      #5980c0;
@@ -458,3 +472,62 @@ html.dark body {
 @media (min-width: 1024px) {
   body:has(aside.w-60) .pj-cookies { z-index: 30 !important; padding-left: 252px !important; }
 }
+
+/* ── Topo verde ──────────────────────────────────────────────────────
+ * O mesmo topo em todas as páginas: na app (cabeçalho e Início) e nas
+ * públicas (LayoutPublico + TopoPagina). Dentro dele mudam só os valores
+ * dos papéis: o texto que já usa var(--pj-text…) fica claro sozinho, sem
+ * reescrever cada página. O que for branco por cima (caixa de pesquisa,
+ * barras) leva .pj-claro, que repõe os valores do tema claro. */
+.pj-topo {
+  --pj-text:        #ffffff;
+  --pj-text-strong: #ffffff;
+  --pj-text-muted:  #e3efe9;
+  --pj-text-faint:  #cfe3d9;
+  --pj-brand-ink:   #ffffff;
+  --pj-subtle:      rgba(255,255,255,0.14);
+  --pj-border:      rgba(255,255,255,0.24);
+  --pj-brand-wash:  rgba(255,255,255,0.14);
+  background: var(--pj-topo);
+  color: #fff;
+}
+.pj-claro {
+  --pj-surface:     #f6f5f0;
+  --pj-card:        #ffffff;
+  --pj-subtle:      #eeece4;
+  --pj-border:      #e4e2d8;
+  --pj-text:        #14231c;
+  --pj-text-strong: #2c3b33;
+  --pj-text-muted:  #5c6b62;
+  --pj-text-faint:  #636d66;
+  --pj-brand:       #0b6b4f;
+  --pj-brand-ink:   #0b6b4f;
+  --pj-brand-wash:  #eef3ef;
+  color: #14231c;
+}
+.dark .pj-claro input { background-color: transparent !important; color: #14231c !important; }
+.pj-topo :focus-visible { outline: 3px solid var(--pj-acao); outline-offset: 2px; border-radius: 10px; }
+.pj-topo .pj-claro input:focus-visible { outline: none; } /* a caixa à volta marca o foco */
+.pj-topo .pj-claro:focus-within { box-shadow: 0 0 0 3px var(--pj-acao); }
+
+.pj-topo-inicio { position: relative; overflow: hidden; padding: calc(env(safe-area-inset-top) + 14px) 24px 28px; border-radius: 0 0 32px 32px; }
+@media (min-width: 1024px) { .pj-topo-inicio { margin-top: 24px; padding: 24px 36px 36px; border-radius: 32px; } }
+
+/* Páginas públicas: a faixa ocupa a largura toda, o texto fica na coluna. */
+.pj-publica { overflow-x: hidden; }
+@supports (overflow-x: clip) { .pj-publica { overflow-x: clip; } }
+.pj-topo-pagina { position: relative; z-index: 0; background: none; padding: 10px 0 30px; margin-bottom: 26px; }
+.pj-topo-pagina::before {
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%);
+  background: radial-gradient(circle 170px at calc(50% + min(34vw, 330px)) calc(100% + 66px), var(--pj-topo-relevo) 99%, transparent 100%), var(--pj-topo);
+  border-radius: 0 0 32px 32px;
+}
+.pj-topo-pagina h1 { margin-top: 8px !important; text-wrap: balance; }
+.pj-topo-pagina a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Mealheiro do Início: a moeda cai uma vez e a poupança cresce na barra. */
+@keyframes pjMoeda { from { transform: translateY(-120px); } }
+@keyframes pjGanho { from { transform: scaleX(0); } }
+.pj-moeda { animation: pjMoeda 700ms cubic-bezier(.34,1.3,.64,1) 350ms backwards; }
+.pj-ganho { transform-origin: left; animation: pjGanho 500ms ease-out 900ms backwards; }
+@media (prefers-reduced-motion: reduce) { .pj-moeda, .pj-ganho { animation: none; } }

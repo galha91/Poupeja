@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { Clock, Leaf } from "lucide-react";
 import LayoutPublico from "./LayoutPublico";
+import TopoPagina from "./TopoPagina";
 import { BotaoAbrirPoupeja, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao } from "./PaginasPrecos";
 import { breadcrumbLd } from "./lib/seoPrecos";
 import { jsonLdSeguro } from "./lib/escapar";
@@ -45,10 +46,12 @@ export default function ColecaoReceitas({ colecao, lista, grupos }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(ld) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>{colecao.titulo}</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)" }}>{colecao.intro}</p>
+        </TopoPagina>
         {colecao.ligacao && (
           <p style={estiloTexto}>
             <a href={colecao.ligacao.href} style={{ color: "var(--pj-brand-ink)", fontWeight: 600 }}>{colecao.ligacao.texto} →</a>

@@ -1,10 +1,9 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronRight, ArrowRight, CalendarDays, UtensilsCrossed } from "lucide-react";
 
 /*
  * O destaque das Ementas — para saltar à vista no Início da app e nas
- * páginas públicas. A faixa de azulejos é a mesma da cozinha interativa
- * (CozinhaInterativa.jsx): é a imagem de marca da secção.
+ * páginas públicas. Fundo menta, como o cartão do jantar (JantarInicio).
  *
  * O selo "Novo" fica até a pessoa abrir as Ementas pela primeira vez
  * (SecaoEmentas marca LS_VISTO).
@@ -18,24 +17,6 @@ export function jaViuEmentas() {
 }
 export function marcarEmentasVistas() {
   try { localStorage.setItem(LS_VISTO, "1"); } catch {}
-}
-
-/* Faixa de azulejos azul-cobalto, em SVG (sem imagens). */
-export function Azulejos({ altura = 28, opacidade = 1 }) {
-  const id = `az${useId().replace(/:/g, "")}`;
-  return (
-    <svg width="100%" height={altura} aria-hidden="true" style={{ display: "block", opacity: opacidade }}>
-      <defs>
-        <pattern id={id} width={altura} height={altura} patternUnits="userSpaceOnUse" viewBox="0 0 30 30">
-          <rect width="30" height="30" fill="#fbf8f1" />
-          <path d="M15 4 C19 9 19 11 15 15 C11 11 11 9 15 4 Z M15 26 C11 21 11 19 15 15 C19 19 19 21 15 26 Z M4 15 C9 11 11 11 15 15 C11 19 9 19 4 15 Z M26 15 C21 19 19 19 15 15 C19 11 21 11 26 15 Z" fill="#2f5d9e" />
-          <circle cx="15" cy="15" r="2.2" fill="#e3b341" />
-          <path d="M0 0 L5 0 L0 5 Z M30 0 L25 0 L30 5 Z M0 30 L5 30 L0 25 Z M30 30 L25 30 L30 25 Z" fill="#2f5d9e" />
-        </pattern>
-      </defs>
-      <rect width="100%" height={altura} fill={`url(#${id})`} />
-    </svg>
-  );
 }
 
 function SeloNovo() {
@@ -87,11 +68,10 @@ export function CartaoEmentasInicio({ onAbrir }) {
   const comPlano = !!hoje;
   return (
     <button onClick={onAbrir} className="pj-tap press w-full text-left anim-up overflow-hidden"
-      style={{ marginTop: 14, borderRadius: 20, background: "var(--pj-brand)", border: 0, padding: 0, boxShadow: "0 8px 24px rgba(11,107,79,0.25)" }}>
-      <Azulejos altura={26} />
-      <span className="block" style={{ padding: "14px 16px 16px" }}>
+      style={{ marginTop: 14, borderRadius: 24, background: "var(--pj-menta)", border: 0, padding: 0 }}>
+      <span className="block" style={{ padding: "18px 18px 20px" }}>
         <span className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "#a7cbbb" }}>
+          <span className="text-[12px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-brand-ink)" }}>
             {hoje?.semanaNova ? "Semana nova" : (hoje?.r || hoje?.aCarregar) ? "Hoje ao jantar" : comPlano ? "O teu plano da semana" : "Ementas da semana"}
           </span>
           {novo && <SeloNovo />}
@@ -99,44 +79,44 @@ export function CartaoEmentasInicio({ onAbrir }) {
 
         {hoje?.semanaNova ? (
           <span className="flex items-center gap-3 mt-2">
-            <UtensilsCrossed size={26} aria-hidden="true" style={{ color: "#d5e7de", flexShrink: 0 }} />
+            <UtensilsCrossed size={26} aria-hidden="true" style={{ color: "var(--pj-text-muted)", flexShrink: 0 }} />
             <span style={{ flex: 1 }}>
-              <span className="block font-display" style={{ fontSize: 19, fontWeight: 600, color: "#fff" }}>Fazemos o plano desta semana?</span>
-              <span className="block" style={{ fontSize: 12.5, color: "#d5e7de", marginTop: 3 }}>Com as tuas preferências, ou mudas antes · sem repetir a semana passada</span>
+              <span className="block font-display" style={{ fontSize: 21, fontWeight: 600, color: "var(--pj-text)" }}>Fazemos o plano desta semana?</span>
+              <span className="block" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 3 }}>Com as tuas preferências, ou mudas antes · sem repetir a semana passada</span>
             </span>
-            <ChevronRight size={20} style={{ color: "#a7cbbb", flexShrink: 0 }} />
+            <ChevronRight size={20} style={{ color: "var(--pj-brand-ink)", flexShrink: 0 }} />
           </span>
         ) : (hoje?.r || hoje?.aCarregar) ? (
           // Uma linha só no nome: o cartão tem a mesma altura a carregar e pronto.
           <span className="flex items-center gap-3 mt-2">
-            <span className="flex items-center justify-center flex-shrink-0" style={{ fontSize: 30, width: 54, height: 54, borderRadius: 16, background: "rgba(255,255,255,0.12)" }}>{hoje.r?.emoji || "🍽️"}</span>
+            <span className="flex items-center justify-center flex-shrink-0" style={{ fontSize: 30, width: 54, height: 54, borderRadius: 16, background: "var(--pj-card)" }}>{hoje.r?.emoji || "🍽️"}</span>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span className="block font-display truncate" style={{ fontSize: 19, fontWeight: 600, color: "#fff", lineHeight: 1.2 }}>{hoje.r?.nome || "A ver o jantar de hoje…"}</span>
-              <span className="block truncate" style={{ fontSize: 12.5, color: "#d5e7de", marginTop: 3 }}>{hoje.r ? `${hoje.tempo} · toca para cozinhar passo a passo` : `${hoje.n} jantares planeados`}</span>
+              <span className="block font-display truncate" style={{ fontSize: 21, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.2 }}>{hoje.r?.nome || "A ver o jantar de hoje…"}</span>
+              <span className="block truncate" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 3 }}>{hoje.r ? `${hoje.tempo} · toca para cozinhar passo a passo` : `${hoje.n} jantares planeados`}</span>
             </span>
-            <ChevronRight size={20} style={{ color: "#a7cbbb", flexShrink: 0 }} />
+            <ChevronRight size={20} style={{ color: "var(--pj-brand-ink)", flexShrink: 0 }} />
           </span>
         ) : comPlano ? (
           <span className="flex items-center gap-3 mt-2">
-            <UtensilsCrossed size={26} aria-hidden="true" style={{ color: "#d5e7de", flexShrink: 0 }} />
+            <UtensilsCrossed size={26} aria-hidden="true" style={{ color: "var(--pj-text-muted)", flexShrink: 0 }} />
             <span style={{ flex: 1 }}>
-              <span className="block font-display" style={{ fontSize: 19, fontWeight: 600, color: "#fff" }}>Hoje não há jantar no plano</span>
-              <span className="block" style={{ fontSize: 12.5, color: "#d5e7de", marginTop: 3 }}>{hoje.n} jantares planeados · ver ou gerar um novo</span>
+              <span className="block font-display" style={{ fontSize: 21, fontWeight: 600, color: "var(--pj-text)" }}>Hoje não há jantar no plano</span>
+              <span className="block" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 3 }}>{hoje.n} jantares planeados · ver ou gerar um novo</span>
             </span>
-            <ChevronRight size={20} style={{ color: "#a7cbbb", flexShrink: 0 }} />
+            <ChevronRight size={20} style={{ color: "var(--pj-brand-ink)", flexShrink: 0 }} />
           </span>
         ) : (
           <>
-            <span className="block font-display mt-1.5" style={{ fontSize: 21, fontWeight: 600, color: "#fff", lineHeight: 1.22 }}>
+            <span className="block font-display mt-1.5" style={{ fontSize: 21, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.22 }}>
               O que é o jantar esta semana? Nós planeamos.
             </span>
-            <span className="block" style={{ fontSize: 13, color: "#d5e7de", marginTop: 6, lineHeight: 1.45 }}>
+            <span className="block" style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 6, lineHeight: 1.45 }}>
               Liga os aparelhos que tens, diz o orçamento e o que não comes — sai o plano, a lista de compras e onde fica mais barata.
             </span>
             <span className="flex items-center justify-between mt-3.5" style={{ gap: 10 }}>
-              <span style={{ fontSize: 12.5, color: "#d5e7de" }}>Grátis, sem criar conta</span>
+              <span style={{ fontSize: 14, color: "var(--pj-text-muted)" }}>Grátis, sem criar conta</span>
               <span className="inline-flex items-center gap-1.5 flex-shrink-0"
-                style={{ padding: "9px 14px", borderRadius: 12, background: "#fff", color: "var(--pj-brand-ink)", fontSize: 13.5, fontWeight: 700 }}>
+                style={{ padding: "9px 14px", borderRadius: 12, background: "var(--pj-brand)", color: "#fff", fontSize: 13.5, fontWeight: 700 }}>
                 <CalendarDays size={15} /> Planear
               </span>
             </span>
@@ -154,25 +134,20 @@ export function CartaoEmentasInicio({ onAbrir }) {
 export function DestaqueEmentasPublico() {
   return (
     <a href="/?atalho=ementas" rel="nofollow" className="pj-tap block no-underline overflow-hidden mt-10"
-      style={{ borderRadius: 22, background: "var(--pj-brand)", color: "#fff", boxShadow: "0 10px 28px rgba(11,107,79,0.22)" }}>
-      <Azulejos altura={30} />
+      style={{ borderRadius: 24, background: "var(--pj-menta)", color: "var(--pj-text)" }}>
       <div style={{ padding: "18px 20px 20px" }}>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "#a7cbbb" }}>Ementas da semana</span>
-          <SeloNovo />
-        </div>
-        <p className="font-display" style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.2, marginTop: 8 }}>
-          As ementas da semana, feitas à medida da tua casa
+        <p className="font-display" style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
+          E o jantar?<br /><span className="font-display" style={{ color: "var(--pj-brand-ink)" }}>Já está pensado.</span>
         </p>
-        <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", fontSize: 14, color: "#d5e7de", lineHeight: 1.7 }}>
+        <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.7 }}>
           <li>✓ Liga os aparelhos que tens — da air fryer ao robô de cozinha</li>
           <li>✓ Orçamento, restrições e o que não comes</li>
           <li>✓ Lista de compras somada e preços reais nos supermercados</li>
         </ul>
         <div className="flex items-center justify-between mt-4" style={{ gap: 12 }}>
-          <span style={{ fontSize: 12.5, color: "#a7cbbb" }}>Mais de 100 receitas · grátis, sem conta</span>
+          <span style={{ fontSize: 14, color: "var(--pj-text-muted)" }}>Mais de 100 receitas · grátis, sem conta</span>
           <span className="inline-flex items-center gap-1.5 flex-shrink-0"
-            style={{ padding: "11px 16px", borderRadius: 14, background: "#fff", color: "var(--pj-brand-ink)", fontSize: 14, fontWeight: 700 }}>
+            style={{ padding: "11px 16px", borderRadius: 14, background: "var(--pj-brand)", color: "#fff", fontSize: 14, fontWeight: 700 }}>
             Criar o meu plano <ArrowRight size={16} />
           </span>
         </div>

@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import CalculadoraIuc from "../CalculadoraIuc";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { calcularIuc, VERIFICADO_IUC, FONTE_TABELAS_IUC, FONTE_ART9_IUC, FONTE_ART10_IUC, FONTE_DL_161_2026 } from "../lib/iuc";
@@ -69,12 +70,14 @@ export default function Iuc({ exemplos }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(faqLd) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Simulador de IUC 2026</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           Vê quanto o teu carro paga de IUC por ano e quando tens de pagar. Os dados estão no livrete.
         </p>
+        </TopoPagina>
 
         <CalculadoraIuc />
 

@@ -3,6 +3,7 @@ import { eur } from "../../lib/formato";
 import { descreverFrescura } from "../../lib/frescura";
 import { Preco, LinhaPreco } from "../../Preco";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import { dadosMunicipio } from "../../lib/municipios";
 import { URL_SITE } from "../../lib/site";
 import { FONTES } from "../../lib/fontes";
@@ -91,7 +92,8 @@ export default function CombustiveisConcelho({ dados, serieGasoleo = [] }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           Dados oficiais{" "}
           <a href={FONTES.dgeg.href} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>DGEG</a>
@@ -106,6 +108,7 @@ export default function CombustiveisConcelho({ dados, serieGasoleo = [] }) {
           comunicados à Direção-Geral de Energia e Geologia. Na app PoupeJá vês os postos{" "}
           <strong style={{ color: "var(--pj-text)" }}>à tua volta</strong> e crias avisos de preço.
         </p>
+        </TopoPagina>
 
         {idade.aviso && (
           <div className="rounded-2xl p-4 mt-6" style={{ background: "var(--pj-warn-wash)", border: "1px solid var(--pj-warn-border)" }}>

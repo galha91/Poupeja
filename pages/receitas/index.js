@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { Clock, ChefHat, Leaf } from "lucide-react";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import { DestaqueEmentasPublico } from "../../DestaqueEmentas";
 import CartaoImportar from "../../CartaoImportar";
 import { receitas, formatarTempo, rendimento } from "../../lib/receitas/motor";
@@ -52,7 +53,8 @@ export default function Receitas({ custos = null }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           Cozinha económica
         </p>
@@ -65,6 +67,7 @@ export default function Receitas({ custos = null }) {
           <strong style={{ color: "var(--pj-text)" }}>lista de compras num toque</strong> — e vês os folhetos
           antes de ir às compras.
         </p>
+        </TopoPagina>
 
         <CartaoImportar onde="receitas" style={{ marginTop: 20 }} />
 

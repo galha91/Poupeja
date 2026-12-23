@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import VerificadorTarifaSocial from "../VerificadorTarifaSocial";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { PRESTACOES, VALOR_TARIFA, LIMITE_RENDIMENTO, PERGUNTAS_TARIFA_SOCIAL, FONTES_TARIFA_SOCIAL, VERIFICADO_TARIFA_SOCIAL, perguntasTarifaLd } from "../lib/seoTarifaSocial";
@@ -42,13 +43,15 @@ export default function TarifaSocial() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(perguntasTarifaLd()) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Tarifa social: vê se tens direito</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           Luz, gás natural e internet mais baratos para quem recebe certas prestações ou tem rendimentos baixos.
           Responde a duas perguntas e vê a que tens direito.
         </p>
+        </TopoPagina>
 
         <VerificadorTarifaSocial />
 

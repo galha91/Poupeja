@@ -245,7 +245,7 @@ export default function Admin() {
 
       <div className="lg:pl-60">
       {/* Cabeçalho fixo: título, hora da última leitura, atualizar e separadores (os separadores só abaixo de 1024px) */}
-      <header className="sticky top-0 z-20 backdrop-blur border-b border-[color:var(--pj-border)]" style={{ background: "var(--pj-header)" }}>
+      <header className="pj-topo sticky top-0 z-20" style={{ borderRadius: "0 0 24px 24px" }}>
         <div className="max-w-5xl mx-auto px-4 lg:px-8">
           <div className="flex items-center gap-3 py-3 lg:py-5">
             <button onClick={() => router.push("/")} aria-label="Voltar à app" className="lg:hidden w-9 h-9 -ml-2 rounded-lg flex items-center justify-center text-[color:var(--pj-text-muted)] hover:bg-[color:var(--pj-subtle)]">
@@ -258,14 +258,14 @@ export default function Admin() {
               </p>
             </div>
             {estado === "ok" && (
-              <Segmentado valor={dias} onChange={mudarPeriodo} opcoes={PERIODOS} rotulo="Período" className="hidden sm:inline-flex" />
+              <Segmentado valor={dias} onChange={mudarPeriodo} opcoes={PERIODOS} rotulo="Período" className="pj-claro hidden sm:inline-flex" />
             )}
             {estado === "ok" && (
               <button
                 onClick={() => { setAba(a => (a === "avisos" ? "geral" : "avisos")); window.scrollTo({ top: 0 }); }}
                 aria-label="Enviar notificação"
                 aria-pressed={aba === "avisos"}
-                className={`press inline-flex items-center gap-1.5 h-9 px-3 rounded-[10px] border text-sm font-semibold ${aba === "avisos" ? "border-[color:var(--pj-brand)] bg-[color:var(--pj-brand-wash)] text-[color:var(--pj-brand-ink)]" : "border-[color:var(--pj-border)] bg-[color:var(--pj-card)] text-[color:var(--pj-text-muted)] hover:bg-[color:var(--pj-subtle)] hover:text-[color:var(--pj-text)]"}`}
+                className={`press inline-flex items-center gap-1.5 h-9 px-3 rounded-[10px] border text-sm font-semibold ${aba === "avisos" ? "border-[color:var(--pj-brand)] bg-[color:var(--pj-brand-wash)] text-[color:var(--pj-brand-ink)]" : "border-[color:var(--pj-border)] bg-[color:var(--pj-subtle)] text-[color:var(--pj-text-muted)] hover:bg-[color:var(--pj-subtle)] hover:text-[color:var(--pj-text)]"}`}
               >
                 <Megaphone size={14} />
                 <span className="hidden sm:inline">Notificação</span>
@@ -276,7 +276,7 @@ export default function Admin() {
                 onClick={() => carregar()}
                 disabled={aAtualizar}
                 aria-label="Atualizar"
-                className="press inline-flex items-center gap-1.5 h-9 px-3 rounded-[10px] border border-[color:var(--pj-border)] bg-[color:var(--pj-card)] text-sm font-semibold text-[color:var(--pj-text-muted)] hover:bg-[color:var(--pj-subtle)] hover:text-[color:var(--pj-text)] disabled:opacity-60"
+                className="press inline-flex items-center gap-1.5 h-9 px-3 rounded-[10px] border border-[color:var(--pj-border)] bg-[color:var(--pj-subtle)] text-sm font-semibold text-[color:var(--pj-text-muted)] hover:bg-[color:var(--pj-subtle)] hover:text-[color:var(--pj-text)] disabled:opacity-60"
               >
                 <RefreshCw size={14} className={aAtualizar ? "animate-spin" : ""} />
                 <span className="hidden sm:inline">Atualizar</span>
@@ -286,7 +286,7 @@ export default function Admin() {
           {/* Telemóvel: período a toda a largura por baixo do título */}
           {estado === "ok" && (
             <div className="sm:hidden pb-3">
-              <Segmentado valor={dias} onChange={mudarPeriodo} opcoes={PERIODOS} rotulo="Período" className="flex w-full" />
+              <Segmentado valor={dias} onChange={mudarPeriodo} opcoes={PERIODOS} rotulo="Período" className="pj-claro flex w-full" />
             </div>
           )}
         </div>

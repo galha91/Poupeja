@@ -3,6 +3,7 @@ import { eur } from "../../../lib/formato";
 import { descreverFrescura } from "../../../lib/frescura";
 import { Preco, LinhaPreco } from "../../../Preco";
 import LayoutPublico from "../../../LayoutPublico";
+import TopoPagina from "../../../TopoPagina";
 import { BotaoAbrirPoupeja } from "../../../PaginasPrecos";
 import { dadosMarcaCombustivel } from "../../../lib/municipios";
 import { URL_SITE } from "../../../lib/site";
@@ -55,7 +56,8 @@ export default function MarcaCombustivel({ dados }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={rotulo}>
           Dados oficiais{" "}
           <a href={FONTES.dgeg.href} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>DGEG</a>
@@ -68,6 +70,7 @@ export default function MarcaCombustivel({ dados }) {
           <strong style={{ color: "var(--pj-text)" }}>{marca.nPostos} postos {marca.nome}</strong> com preço comunicado à DGEG.
           {gasoleo && <> No gasóleo, é a <strong style={{ color: "var(--pj-text)" }}>{gasoleo.posicao}.ª marca mais barata</strong> de {gasoleo.deMarcas}, pela média.</>}
         </p>
+        </TopoPagina>
 
         <div className="grid gap-3 mt-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
           {tipos.map((t) => (

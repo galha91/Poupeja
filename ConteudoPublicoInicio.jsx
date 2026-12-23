@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { URL_SITE } from "./lib/site";
 
+import { eur } from "./lib/formato";
 import { jsonLdSeguro } from "./lib/escapar";
 /*
  * O que a home (/) mostra antes de a app hidratar — e portanto o que o
@@ -41,39 +42,46 @@ const BLOCOS = [
   { href: "/apoios", t: "Apoios do Estado", d: "O que existe, quem pode pedir e onde requerer." },
 ];
 
-export default function ConteudoPublicoInicio() {
+export default function ConteudoPublicoInicio({ cabaz = null }) {
   return (
-    <main className="mx-auto px-5 py-12" style={{ maxWidth: 720, color: "var(--pj-text)", minHeight: "100vh", background: "var(--pj-surface)" }}>
-      <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase", color: "var(--pj-text-faint)" }}>PoupeJá</p>
-      <h1 className="font-display" style={{ fontSize: 32, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.02em", marginTop: 10 }}>
-        Folhetos, lista de compras e combustível mais barato — num só sítio
-      </h1>
-      <p style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.6, marginTop: 12 }}>
-        Grátis e sem registo. Vê os folhetos da semana, descobre onde a tua lista de compras fica mais barata
-        e onde atestar o carro perto de ti.
-      </p>
-      <a href="/?atalho=ementas" rel="nofollow" className="no-underline" style={{ display: "block", marginTop: 24, padding: "18px 18px", borderRadius: 18, background: "var(--pj-brand)", color: "#fff" }}>
-        <span style={{ display: "inline-block", fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", padding: "3px 8px", borderRadius: 8, background: "#e3b341", color: "#2a2208" }}>Novo</span>
-        <strong className="font-display" style={{ display: "block", fontSize: 21, lineHeight: 1.25, marginTop: 8 }}>Ementas da semana, feitas à medida da tua casa</strong>
-        <span style={{ display: "block", fontSize: 14, color: "#d5e7de", marginTop: 6, lineHeight: 1.5 }}>
-          Diz quantos são, o orçamento, o que não comem e que aparelhos tens. Sai o plano de jantares, a lista de compras e onde fica mais barata.
+    <main style={{ color: "var(--pj-text)", minHeight: "100vh", background: "var(--pj-surface)" }}>
+      <div className="pj-topo" style={{ padding: "calc(env(safe-area-inset-top) + 20px) 24px 32px", borderRadius: "0 0 32px 32px" }}>
+        <div className="mx-auto" style={{ maxWidth: 720 }}>
+          <p className="font-display" style={{ fontSize: 23, fontWeight: 600, letterSpacing: "-0.01em" }}>PoupeJá</p>
+          <h1 className="font-display" style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.025em", marginTop: 22 }}>
+            Folhetos, lista de compras e combustível mais barato, num só sítio
+          </h1>
+          <p style={{ fontSize: 16, color: "var(--pj-text-muted)", lineHeight: 1.5, marginTop: 12 }}>
+            {cabaz && !cabaz.empate
+              ? `Os mesmos ${cabaz.artigos.length} básicos custam menos ${eur(cabaz.poupanca, 2)} € no ${cabaz.nome} do que no ${cabaz.cara.nome}. `
+              : "Descobre onde a tua lista de compras fica mais barata e onde atestar o carro perto de ti. "}
+            Grátis e sem registo.
+          </p>
+          <a href="/?atalho=lista" rel="nofollow" className="no-underline flex items-center justify-center" style={{ marginTop: 20, minHeight: 56, borderRadius: 14, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontSize: 18, fontWeight: 700 }}>Comparar a minha lista</a>
+        </div>
+      </div>
+      <div className="mx-auto px-6 pb-12" style={{ maxWidth: 768 }}>
+      <a href="/?atalho=ementas" rel="nofollow" className="no-underline" style={{ display: "block", marginTop: 24, padding: "20px 18px", borderRadius: 24, background: "var(--pj-menta)", color: "var(--pj-text)" }}>
+        <strong className="font-display" style={{ display: "block", fontSize: 26, fontWeight: 600, lineHeight: 1.12, letterSpacing: "-0.02em" }}>E o jantar? Já está pensado.</strong>
+        <span style={{ display: "block", fontSize: 15, color: "var(--pj-text-muted)", marginTop: 8, lineHeight: 1.5 }}>
+          Diz quantos são, o orçamento e o que não comem. Sai o plano de jantares, a lista de compras e onde fica mais barata.
         </span>
-        <span style={{ display: "inline-block", marginTop: 12, padding: "9px 14px", borderRadius: 12, background: "#fff", color: "var(--pj-brand-ink)", fontSize: 14, fontWeight: 700 }}>Criar o meu plano →</span>
       </a>
       <ul style={{ listStyle: "none", padding: 0, margin: "24px 0 0", display: "grid", gap: 12 }}>
         {BLOCOS.map(b => (
           <li key={b.href}>
-            <a href={b.href} className="no-underline" style={{ display: "block", padding: "14px 16px", borderRadius: 14, background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "inherit" }}>
-              <strong style={{ display: "block", fontSize: 15 }}>{b.t}</strong>
-              <span style={{ fontSize: 13, color: "var(--pj-text-muted)" }}>{b.d}</span>
+            <a href={b.href} className="no-underline" style={{ display: "block", padding: "16px 18px", borderRadius: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "inherit" }}>
+              <strong style={{ display: "block", fontSize: 17 }}>{b.t}</strong>
+              <span style={{ fontSize: 14, color: "var(--pj-text-muted)" }}>{b.d}</span>
             </a>
           </li>
         ))}
       </ul>
-      <p style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 24 }}>
+      <p style={{ fontSize: 13, color: "var(--pj-text-faint)", marginTop: 24 }}>
         Independente: não é um serviço do Estado nem está ligado às cadeias de supermercados.{" "}
         <a href="/fontes" style={{ color: "var(--pj-brand-ink)" }}>Ver fontes</a>
       </p>
+      </div>
     </main>
   );
 }

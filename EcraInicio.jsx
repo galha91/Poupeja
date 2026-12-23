@@ -2,10 +2,12 @@ import { useState, useEffect } from "react";
 import { CartaoEmentasInicio } from "./DestaqueEmentas";
 import dynamic from "next/dynamic";
 import {
-  Store, Fuel, Bell, UserPlus, ChefHat, Receipt, ChevronRight,
+  Store, Fuel, Bell, UserPlus, Receipt, ChevronRight,
   Flame, ListChecks, Landmark, Calculator, Search, Gift, Mail, User, PiggyBank, Navigation,
 } from "lucide-react";
 import LogoLoja from "./LogoLoja";
+import JantarInicio from "./JantarInicio";
+import { TopoPrimeiraVisita, FalaramDeNos } from "./InicioTopo";
 import FonteOficial from "./FonteOficial";
 import { embutivel } from "./lib/folhetos-embed";
 import Divisoria from "./Divisoria";
@@ -15,7 +17,6 @@ import { lerResumo } from "./lib/resumoLista";
 import { eur } from "./lib/formato";
 import { lerRegistos, somarPeriodos } from "./lib/poupancaListas";
 import { campanhaAtiva, hojeEmLisboa } from "./lib/campanhas";
-import { MEIOS_IMPRENSA } from "./lib/imprensa";
 import SubscreverFolhetos from "./SubscreverFolhetos";
 import { mostrarIRS } from "./lib/atalhos";
 import { descreverFrescura } from "./lib/frescura";
@@ -28,34 +29,6 @@ import SubscreverCombustivel from "./SubscreverCombustivel";
 // O leitor de folhetos só faz falta ao abrir um: descarrega-se nessa altura.
 const FolhetoViewer = dynamic(() => import("./FolhetoViewer"), { ssr: false });
 
-/* ─── Primeira visita: a resposta antes da pergunta ───
- * Havia aqui três portas ("Por onde queres começar?"): quem chegava tinha
- * de escolher antes de ver um único preço, e dos primeiros 705 convidados
- * 91% saíram sem ver nenhum. Quem chegou a comparar voltou sete vezes mais
- * (21% contra 3%).
- *
- * Agora o visitante novo vê logo dois números, sem tocar em nada: o
- * gasóleo mais barato perto da cidade dele (o mesmo herói de quem já usa
- * a app) e onde ficam mais baratos 6 básicos (lib/cabazInicio, calculado
- * uma vez por dia). O toque seguinte torna a resposta pessoal: os artigos
- * dele, o posto ao pé dele. Se um dos números faltar, fica a porta antiga
- * no seu lugar. */
-function Porta({ Icone, titulo, sub, aoTocar }) {
-  return (
-    <button onClick={aoTocar} className="pj-tap press w-full text-left flex items-center"
-      style={{ gap: 14, padding: "16px 14px", borderRadius: 16, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-      <span className="flex items-center justify-center flex-none" style={{ width: 44, height: 44, borderRadius: 14, background: "var(--pj-brand-wash)" }}>
-        <Icone size={21} strokeWidth={1.8} style={{ color: "var(--pj-brand-ink)" }} />
-      </span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "block", fontSize: 15, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.25 }}>{titulo}</span>
-        <span style={{ display: "block", fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 2, lineHeight: 1.4 }}>{sub}</span>
-      </span>
-      <ChevronRight size={16} style={{ color: "var(--pj-text-faint)", flexShrink: 0 }} />
-    </button>
-  );
-}
-
 /* ─── Pesquisa no topo do Início ───
  * Comparar preços é o que mais se faz (comparar_pesquisa é o 2.º evento
  * do mês) e obrigava a ir à barra de baixo, abrir Compras e só então
@@ -63,7 +36,7 @@ function Porta({ Icone, titulo, sub, aoTocar }) {
  * recentes (ou as mais comuns) ficam a um toque. Reaproveita o ?q= que o
  * SecaoComparar já lê para os alertas. */
 const POPULARES = ["azeite", "leite", "ovos", "café", "frango"];
-function PesquisaInicio({ onPesquisar, titulo }) {
+function PesquisaInicio({ onPesquisar }) {
   const [texto, setTexto] = useState("");
   const [chips, setChips] = useState(POPULARES);
   useEffect(() => {
@@ -80,26 +53,24 @@ function PesquisaInicio({ onPesquisar, titulo }) {
   };
   return (
     <div className="anim-up" style={{ marginTop: 22 }}>
-      {titulo && (
-        <p className="font-display" style={{ fontSize: 25, fontWeight: 600, lineHeight: 1.18, letterSpacing: "-0.015em", color: "var(--pj-text)", marginBottom: 12 }}>
-          {titulo}
-        </p>
-      )}
+      <p className="font-display" style={{ fontSize: 32, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.025em", color: "#fff", marginBottom: 14 }}>
+        Onde está mais barato hoje?
+      </p>
       <form role="search" onSubmit={(e) => { e.preventDefault(); ir(texto, "caixa"); }}
-        className="flex items-center" style={{ gap: 10, padding: "0 6px 0 14px", minHeight: 52, borderRadius: 16, background: "var(--pj-card)", border: "1.5px solid var(--pj-border)", boxShadow: "0 2px 10px rgba(15,23,42,0.05)" }}>
+        className="pj-claro flex items-center" style={{ gap: 10, padding: "0 7px 0 16px", minHeight: 58, borderRadius: 18, background: "#fff" }}>
         <Search size={19} strokeWidth={1.9} style={{ color: "var(--pj-brand-ink)", flexShrink: 0 }} />
         <input type="search" enterKeyHint="search" value={texto} onChange={(e) => setTexto(e.target.value)}
           placeholder="O que vais comprar?" aria-label="Pesquisar preços nos supermercados"
           style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", fontSize: 16, color: "var(--pj-text)" }} />
         <button type="submit" className="pj-tap press" disabled={texto.trim().length < 2}
-          style={{ padding: "9px 14px", borderRadius: 12, background: "var(--pj-brand)", color: "#fff", fontSize: 13.5, fontWeight: 600, opacity: texto.trim().length < 2 ? 0.45 : 1 }}>
+          style={{ minHeight: 44, padding: "0 16px", borderRadius: 13, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontSize: 15, fontWeight: 700, opacity: texto.trim().length < 2 ? 0.6 : 1 }}>
           Comparar
         </button>
       </form>
       <div className="flex overflow-x-auto" style={{ gap: 8, marginTop: 10, margin: "10px -24px 0", padding: "0 24px 2px", scrollbarWidth: "none" }}>
         {chips.map((c) => (
           <button key={c} type="button" onClick={() => ir(c, "chip")} className="pj-tap flex-none"
-            style={{ padding: "7px 13px", borderRadius: 999, background: "var(--pj-brand-wash)", color: "var(--pj-brand-ink)", fontSize: 13, fontWeight: 600 }}>
+            style={{ minHeight: 44, padding: "0 15px", borderRadius: 22, background: "transparent", border: "1.5px solid rgba(255,255,255,0.42)", color: "#fff", fontSize: 15, fontWeight: 600 }}>
             {c}
           </button>
         ))}
@@ -108,88 +79,27 @@ function PesquisaInicio({ onPesquisar, titulo }) {
   );
 }
 
-const naLoja = (c) => `${c.loja === "apolonia" ? "na" : "no"} ${c.nome}`;
-
-function CartaoCabaz({ cabaz, onTrocar, primeiro = false }) {
-  // Visto: a primeira vitória passou a ser automática; conta-se uma vez por sessão.
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem("poupeja_cabaz_visto")) return;
-      sessionStorage.setItem("poupeja_cabaz_visto", "1");
-    } catch {}
-    evento("inicio_cabaz", { acao: "visto" });
-  }, []);
-  const deHoje = cabaz.dia === new Date().toLocaleDateString("sv-SE");
-  const n = cabaz.artigos.length;
+/*
+ * Combustível na 1.ª visita: uma linha com o preço mais baixo, por baixo do
+ * jantar. Ao carregar fica o mesmo espaço, para a página não saltar.
+ */
+function LinhaCombustivel({ gasoleo, onAbrir }) {
+  const { dados, falhou } = gasoleo;
+  const onde = !dados || dados.nivel === "pais" ? "no país" : dados.nivel === "exata" ? "perto de ti" : dados.cidade ? `perto de ${dados.cidade}` : "perto de ti";
   return (
-    <div style={{ marginTop: primeiro ? 20 : 32, padding: "18px 16px", borderRadius: 18, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }} className="anim-up anim-up-2">
-      <Rotulo>{n} básicos do supermercado{deHoje ? " · hoje" : ""}</Rotulo>
-      {cabaz.empate ? (
-        <>
-          <p className="font-display pj-num" style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.2, color: "var(--pj-text)", marginTop: 10, letterSpacing: "-0.015em" }}>
-            De {eur(cabaz.total, 2)} € a {eur(cabaz.cara.total, 2)} €
-          </p>
-          <p style={{ fontSize: 13.5, color: "var(--pj-text-muted)", marginTop: 6, lineHeight: 1.45 }}>
-            O mesmo cabaz custa mais <strong className="pj-num" style={{ color: "var(--pj-text)" }}>{eur(cabaz.poupanca, 2)} €</strong> {naLoja(cabaz.cara)} do que {naLoja(cabaz)}. As lojas mais baratas quase empatam.
-          </p>
-        </>
-      ) : (
-        <>
-          <p className="font-display pj-num" style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.2, color: "var(--pj-text)", marginTop: 10, letterSpacing: "-0.015em" }}>
-            Mais barato {naLoja(cabaz)}: {eur(cabaz.total, 2)} €
-          </p>
-          <p style={{ fontSize: 13.5, color: "var(--pj-text-muted)", marginTop: 6, lineHeight: 1.45 }}>
-            {cabaz.cara.loja === "apolonia" ? "Na" : "No"} {cabaz.cara.nome}, os mesmos artigos custam <strong className="pj-num" style={{ color: "var(--pj-text)" }}>{eur(cabaz.cara.total, 2)} €</strong>: mais {eur(cabaz.poupanca, 2)} €.
-          </p>
-        </>
-      )}
-      <p style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 8, lineHeight: 1.45 }}>
-        {cabaz.artigos.join(", ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}. Comparado em {cabaz.lojas} supermercados.
-      </p>
-      <button onClick={onTrocar} className="pj-tap press inline-flex items-center"
-        style={{ gap: 7, marginTop: 14, padding: "10px 16px", borderRadius: 12, background: "var(--pj-brand)", color: "#fff", fontSize: 13.5, fontWeight: 600 }}>
-        <Search size={15} strokeWidth={1.9} /> Comparar a minha lista
-      </button>
-    </div>
-  );
-}
-
-function PrimeiraVisita({ gasoleo, cabaz, onComparar, onCombustivel, onEmentas, onPesquisar }) {
-  const porta = (acao, fn) => () => { evento("inicio_porta", { acao }); fn(); };
-  return (
-    <>
-      {/* Sem a streak nem o convite ao talão: quem acabou de chegar ainda não tem nada disso. */}
-      {/* 16/11/2026: a comparação passa para cima do combustível. Só 1 em 10
-          convidados chegava a comparar, e são esses que voltam (25% contra
-          4%). O gasóleo "no país" era o maior número do ecrã e não servia a
-          quase ninguém. */}
-      {/* 02/12/2026: o título passa a ser a própria caixa de pesquisa —
-          escrever "azeite" e ver o mais barato, sem trocar de separador. */}
-      <PesquisaInicio titulo="Onde está mais barato hoje?" onPesquisar={onPesquisar} />
-      {/* 20/12/2026: uma promessa só, a que nenhum comparador faz: a lista
-          toda, a loja onde gastas menos e se compensa o caminho de carro. */}
-      <p className="anim-up" style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 10, lineHeight: 1.45 }}>
-        Diz-nos a tua lista: dizemos onde gastas menos e se compensa o caminho. {N_COMPARADAS} supermercados, grátis e sem conta.
-      </p>
-      {/* Prova social para quem chega pelos artigos: uma linha, sem tirar o lugar ao cabaz. */}
-      <p className="anim-up" style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 4 }}>
-        Falaram de nós:{" "}
-        <a href="/imprensa" onClick={() => evento("inicio_imprensa", { acao: "aberto" })} style={{ color: "var(--pj-text-muted)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2 }}>{MEIOS_IMPRENSA}</a>
-      </p>
-      {cabaz && <CartaoCabaz primeiro cabaz={cabaz} onTrocar={() => { evento("inicio_cabaz", { acao: "trocar" }); onComparar(); }} />}
-      {/* Sempre desenhado (mesmo se a DGEG falhar): tirá-lo depois de
-          aparecer fazia saltar tudo o que vem a seguir. */}
-      <HeroCombustivel secundario={!!cabaz} gasoleo={gasoleo} streak={0} onVerPostos={porta("combustivel", onCombustivel)} onGuardarTalao={null} />
-      <div className="flex flex-col anim-up anim-up-2" style={{ gap: 10, marginTop: cabaz ? 14 : 32 }}>
-        {!cabaz && (
-          <Porta Icone={Search} titulo="Onde fica mais barata a tua compra?"
-            sub={`A tua lista nos ${N_COMPARADAS} supermercados, com o caminho incluído. Sem conta.`}
-            aoTocar={porta("comparar", onComparar)} />
-        )}
-        <Porta Icone={ChefHat} titulo="O jantar da semana, planeado" sub="Diz o orçamento e o que não comes. Sai a lista e onde é mais barata."
-          aoTocar={porta("ementas", onEmentas)} />
-      </div>
-    </>
+    <button onClick={onAbrir} className="pj-tap press w-full text-left flex items-center anim-up anim-up-2"
+      style={{ gap: 12, marginTop: 22, padding: "18px 16px", minHeight: 80, borderRadius: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+      <Fuel size={26} strokeWidth={1.8} aria-hidden="true" style={{ color: "var(--pj-brand-ink)", flexShrink: 0 }} />
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "block", fontSize: 16, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.3 }}>Combustível perto de ti</span>
+        <span className="truncate" style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)", marginTop: 2 }}>
+          {dados ? `${dados.tipo || "Gasóleo"} ${onde}, DGEG` : falhou ? "Vê os postos mais baratos" : "A ver os preços de hoje…"}
+        </span>
+      </span>
+      {dados
+        ? <span className="font-display pj-num" style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.03em", color: "var(--pj-brand-ink)", whiteSpace: "nowrap" }}>{eur(dados.preco, 3)} €</span>
+        : <ChevronRight size={18} aria-hidden="true" style={{ color: "var(--pj-text-faint)", flexShrink: 0 }} />}
+    </button>
   );
 }
 
@@ -682,7 +592,7 @@ function HeroPoupanca({ mesNome, totalMes, totalSempre, animMes, decMes, streak,
 }
 
 /* ─── Ecrã Início ─── */
-export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, onAbrirAvisos, onAbrirDefinicoes, onCriarConta, onEntrar, retratoDisponivel = null, onAbrirRetrato, avisosCount = 0, garantiasCount = 0, cabaz = null }) {
+export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, onAbrirAvisos, onAbrirDefinicoes, onCriarConta, onEntrar, retratoDisponivel = null, onAbrirRetrato, avisosCount = 0, garantiasCount = 0, cabaz = null, jantares = null, custos = null }) {
   const [convPendente] = useState(() => {
     try { return !!localStorage.getItem("poupeja_conversao_pendente"); } catch { return false; }
   });
@@ -762,6 +672,10 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
     setTab("mercados", "comparar");
   };
 
+  const verEmentas = () => (abrirEmentas ? abrirEmentas() : setTab("receitas"));
+  // Com plano feito, o cartão mostra o jantar da pessoa; sem plano, a sugestão do dia.
+  const [temPlano] = useState(() => { try { return !!JSON.parse(localStorage.getItem("poupeja_ementas_plano") || "null")?.dias?.length; } catch { return false; } });
+
   // Dados derivados para o novo ecrã
   const mesNome   = new Date().toLocaleDateString("pt-PT", { month: "long" });
   const inteiroMes = Math.floor(totalMes);
@@ -805,25 +719,36 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
 
   return (
     <div className="pj-inicio pb-28" style={{ minHeight: "100vh", background: "var(--pj-surface)", color: "var(--pj-text)" }}>
-      <div style={{ padding: "calc(env(safe-area-inset-top) + 18px) 24px 32px" }}>
-
-        {/* Cabeçalho */}
+      {/* Topo verde: cabeçalho e a ação principal, o mesmo desenho para todos. */}
+      <div className="pj-topo pj-topo-inicio">
+        <svg aria-hidden="true" width="320" height="320" viewBox="0 0 320 320" style={{ position: "absolute", right: -92, top: 122 }}><circle cx="160" cy="160" r="160" fill="var(--pj-topo-relevo)" /></svg>
+        <div style={{ position: "relative" }}>
         <div className="flex items-center justify-between anim-up">
-          <h1 style={{ fontSize: 15, color: "var(--pj-text-muted)", fontWeight: 500, margin: 0 }}>
-            {explorar ? <span className="font-display" style={{ fontSize: 19, fontWeight: 600, color: "var(--pj-text)" }}>PoupeJá</span> : saudacaoHora()}{!explorar && primeiroNome && <>, <span className="capitalize" style={{ color: "var(--pj-text)", fontWeight: 600 }}>{primeiroNome}</span></>}
+          <h1 style={{ fontSize: 16, color: "var(--pj-text-muted)", fontWeight: 500, margin: 0 }}>
+            {explorar || !lido ? <span className="font-display" style={{ fontSize: 23, fontWeight: 600, letterSpacing: "-0.01em", color: "var(--pj-text)" }}>PoupeJá</span> : saudacaoHora()}{lido && !explorar && primeiroNome && <>, <span className="capitalize" style={{ color: "var(--pj-text)", fontWeight: 600 }}>{primeiroNome}</span></>}
           </h1>
           <div className="flex items-center" style={{ gap: 16, color: "var(--pj-text)" }}>
             <button onClick={onAbrirAvisos} className="pj-tap pj-alvo relative flex" aria-label="Avisos">
               <Bell size={21} strokeWidth={1.7} />
-              {avisosCount > 0 && <span className="absolute rounded-full" style={{ top: -1, right: -1, width: 7, height: 7, background: "var(--pj-danger)", border: "1.5px solid var(--pj-surface)" }} />}
+              {avisosCount > 0 && <span className="absolute rounded-full" style={{ top: -1, right: -1, width: 7, height: 7, background: "var(--pj-danger)", border: "1.5px solid var(--pj-topo)" }} />}
             </button>
             <button onClick={onAbrirDefinicoes} className="pj-tap flex items-center justify-center" aria-label="Perfil"
-              style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--pj-brand)", color: "#f6f5f0", fontSize: 14, fontWeight: 600 }}>
+              style={{ width: 40, height: 40, borderRadius: "50%", background: "rgba(255,255,255,0.16)", color: "#fff", fontSize: 15, fontWeight: 600 }}>
               {primeiroNome ? primeiroNome[0].toUpperCase() : <User size={17} strokeWidth={2} aria-hidden="true" />}
             </button>
           </div>
         </div>
 
+        {lido && (explorar
+          ? <TopoPrimeiraVisita cabaz={cabaz} onComparar={(comArtigos) => {
+              try { sessionStorage.setItem("poupeja_arranque", comArtigos ? "lista" : "1"); } catch {}
+              setTab("lista");
+            }} />
+          : <PesquisaInicio onPesquisar={pesquisar} />)}
+        </div>
+      </div>
+
+      <div style={{ padding: "0 24px 32px" }}>
         {/* Retrato do mês pronto */}
         {retratoDisponivel && (
           <button onClick={onAbrirRetrato} className="pj-tap w-full text-left flex items-center anim-up"
@@ -858,25 +783,20 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
           * do tamanho do ecrã: o conteúdo entra uma vez e nada se mexe.
           */}
         {!lido ? <div aria-hidden="true" style={{ minHeight: "100vh" }} /> : (<>
-        {/* Quem já usa: a pesquisa logo no topo, antes do herói. */}
-        {lido && !explorar && <PesquisaInicio onPesquisar={pesquisar} />}
-
         {/* Herói: o gasóleo de hoje, sempre primeiro. A poupança vem logo
             a seguir, mais pequena, para quem já a tem. Se a DGEG falhar,
             fica só a poupança, como antes. Antes de ler o localStorage,
             só o espaço — sem saltos. */}
         {explorar ? (
-          <PrimeiraVisita
-            gasoleo={gasoleo}
-            cabaz={cabaz}
-            onComparar={() => { try { sessionStorage.setItem("poupeja_arranque", "1"); } catch {} setTab("lista"); }}
-            onCombustivel={() => setTab("mobilidade")}
-            onEmentas={() => (abrirEmentas ? abrirEmentas() : setTab("receitas"))}
-            onPesquisar={pesquisar}
-          />
+          <>
+            <FalaramDeNos />
+            <JantarInicio jantares={jantares} custos={custos} onPlanear={verEmentas} />
+            <LinhaCombustivel gasoleo={gasoleo} onAbrir={() => { evento("inicio_porta", { acao: "combustivel" }); setTab("mobilidade"); }} />
+          </>
         ) : (
           <>
             <HeroCombustivel
+              secundario
               gasoleo={gasoleo}
               streak={streak}
               onVerPostos={() => setTab("mobilidade")}
@@ -919,12 +839,14 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
         {/* 20/12/2026: a lista é a promessa do PoupeJá e sobe para logo a
             seguir aos heróis. O importar do TikTok sai do Início (fica nas
             Receitas): era mais uma porta a competir com a lista. */}
-        {/* Sem cabaz, a primeira visita já tem a porta da lista: não repetir. */}
-        {lido && !(explorar && !cabaz) && <CartaoLista lista={lista} onAbrir={() => setTab("lista")} />}
+        {/* Na primeira visita a lista já está no topo verde: não repetir. */}
+        {lido && !explorar && <CartaoLista lista={lista} onAbrir={() => setTab("lista")} />}
 
         {/* Ementas: cartão grande, logo a seguir ao herói — o jantar de hoje
             ou o convite para planear a semana. */}
-        {!explorar && <CartaoEmentasInicio onAbrir={() => (abrirEmentas ? abrirEmentas() : setTab("receitas"))} />}
+        {!explorar && (temPlano
+          ? <CartaoEmentasInicio onAbrir={verEmentas} />
+          : <JantarInicio jantares={jantares} custos={custos} onPlanear={verEmentas} />)}
 
         {/* Campanha da época: depois da lista (era antes, a empurrá-la). */}
         {!explorar && <CartaoCampanha />}
@@ -969,7 +891,7 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
                 aqui sabe que folheto está a acabar, porque não temos as datas
                 reais de nenhum deles. Saem todas as lojas, sem "Ver todos".
               */}
-              <span className="font-display" style={{ fontSize: 19, fontWeight: 600, color: "var(--pj-text)", letterSpacing: "-0.01em" }}>Folhetos desta semana</span>
+              <span className="font-display" style={{ fontSize: 22, fontWeight: 600, color: "var(--pj-text)", letterSpacing: "-0.01em" }}>Folhetos desta semana</span>
               <button onClick={() => setTab("mercados", "folhetos")} className="pj-tap pj-alvo" style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-brand-ink)", background: "none", border: 0 }}>Ver todos</button>
             </div>
             {/* Fila de logótipos em vez de 9 linhas iguais: a lista ocupava
@@ -992,7 +914,7 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
 
         {/* O resto — mesma gramática de linha dos folhetos, acima */}
         <div>
-          <div className="font-display" style={{ fontSize: 19, fontWeight: 600, color: "var(--pj-text)", letterSpacing: "-0.01em", marginBottom: 6 }}>Mais no PoupeJá</div>
+          <div className="font-display" style={{ fontSize: 22, fontWeight: 600, color: "var(--pj-text)", letterSpacing: "-0.01em", marginBottom: 6 }}>Mais no PoupeJá</div>
           <div className="flex flex-col">
             {MAIS.map((f, i) => (
               <div key={f.label} className={f.soMovel ? "lg:hidden" : undefined}>

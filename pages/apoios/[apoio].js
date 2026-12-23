@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao } from "../../PaginasPrecos";
 import dadosApoios from "../../public/apoios.json";
 import dadosPrazos from "../../data/prazos-estado.json";
@@ -51,9 +52,11 @@ export default function Apoio({ apoio, categoria, atualizado, prazos, relacionad
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(servicoLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>{apoio.titulo}</h1>
+        </TopoPagina>
         {apoio.valor && <p style={{ fontSize: 16, fontWeight: 600, color: "var(--pj-brand-ink)", marginTop: 8 }}>{apoio.valor}</p>}
         <p style={estiloTexto}>{apoio.descricao}</p>
 

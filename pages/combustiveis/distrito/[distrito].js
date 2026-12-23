@@ -3,6 +3,7 @@ import { eur } from "../../../lib/formato";
 import { descreverFrescura } from "../../../lib/frescura";
 import { Preco } from "../../../Preco";
 import LayoutPublico, { CtaApp } from "../../../LayoutPublico";
+import TopoPagina from "../../../TopoPagina";
 import { dadosDistrito } from "../../../lib/municipios";
 import { URL_SITE } from "../../../lib/site";
 import { FONTES } from "../../../lib/fontes";
@@ -63,7 +64,8 @@ export default function CombustiveisDistrito({ dados, serieGasoleo = [] }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={rotulo}>
           <a href="/combustiveis" className="pj-alvo" style={{ color: "inherit" }}>Combustíveis</a>
           {" "}· Dados oficiais{" "}
@@ -77,6 +79,7 @@ export default function CombustiveisDistrito({ dados, serieGasoleo = [] }) {
           <strong style={{ color: "var(--pj-text)" }}>{concelhos.length} concelhos</strong>, com os preços comunicados
           à Direção-Geral de Energia e Geologia. {idade.rotulo}.
         </p>
+        </TopoPagina>
 
         {idade.aviso && (
           <div className="rounded-2xl p-4 mt-6" style={{ background: "var(--pj-warn-wash)", border: "1px solid var(--pj-warn-border)" }}>
