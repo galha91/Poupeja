@@ -67,23 +67,9 @@ function ApoiosLista() {
     <div className="pb-28">
 
       {/* Cabeçalho */}
-      <div className="px-4 pt-4 pb-2 anim-up">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span style={LBL}>Estado Português</span>
-          {dadosRaw.apoios.some(a => a.novo) && (
-            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: C.chip, color: C.green }}>
-              Novidades
-            </span>
-          )}
-        </div>
-        <h2 className="font-display mt-1" style={{ fontSize: 24, fontWeight: 600, color: C.text, letterSpacing: "-0.01em", lineHeight: 1.2 }}>
-          Apoios a que tens direito
-        </h2>
-        <p className="text-[12px] mt-2 leading-relaxed" style={{ color: C.muted }}>
-          {apoios.length} apoios e benefícios oficiais, todos com link direto para o Estado.
-        </p>
-        <p className="text-[10px] mt-1" style={{ color: C.faint }}>Atualizado em {dadosRaw.atualizado}</p>
-      </div>
+      <p className="px-5 pt-4 anim-up" style={{ fontSize: 15, color: C.muted, lineHeight: 1.45 }}>
+        {apoios.length} apoios oficiais, com ligação direta para o Estado. Atualizado a {dadosRaw.atualizado.split("-").reverse().join("/")}.
+      </p>
 
       {/* Pesquisa */}
       <div className="px-4 mt-3 anim-up anim-up-1">

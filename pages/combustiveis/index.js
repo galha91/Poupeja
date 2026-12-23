@@ -3,6 +3,7 @@ import { eur } from "../../lib/formato";
 import { descreverFrescura } from "../../lib/frescura";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
 import TopoPagina from "../../TopoPagina";
+import { PrecosTopo } from "../../PecasTopo";
 import { Preco, LinhaPreco } from "../../Preco";
 import { listarMunicipios, frescuraDosPrecos, precosPorMarca, marcasCombustivel, TIPOS_DESTAQUE } from "../../lib/municipios";
 
@@ -95,7 +96,7 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
         <title>Preços dos Combustíveis Hoje em Portugal — Gasóleo e Gasolina mais baratos | PoupeJá</title>
         {/* Sem preços (DGEG em baixo), a descrição dizia "gasóleo desde €—" — e era isso que o Google guardava. */}
         <meta name="description" content={porTipo["Gasóleo"]?.preco && porTipo["Gasolina 95"]?.preco
-          ? `Preços de hoje por marca (dados oficiais DGEG): gasóleo desde €${eur(porTipo["Gasóleo"].preco, 3)}, gasolina 95 desde €${eur(porTipo["Gasolina 95"].preco, 3)}. Vê os postos mais baratos perto de ti, grátis.`
+          ? `Preços de hoje por marca (dados oficiais DGEG): gasóleo desde ${eur(porTipo["Gasóleo"].preco, 3)} €, gasolina 95 desde ${eur(porTipo["Gasolina 95"].preco, 3)} €. Vê os postos mais baratos perto de ti, grátis.`
           : "Preços de hoje do gasóleo e da gasolina por marca, com dados oficiais da DGEG. Vê os postos mais baratos perto de ti, grátis."} />
         <link rel="canonical" href={`${SITE_URL}/combustiveis`} />
         <meta property="og:title" content="Preços dos combustíveis hoje em Portugal" key="og:title" />
@@ -119,6 +120,7 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
           Direção-Geral de Energia e Geologia. Na app PoupeJá vês os postos mais baratos{" "}
           <strong style={{ color: "var(--pj-text)" }}>perto de ti</strong> e crias avisos de preço.
         </p>
+        {!erro && <PrecosTopo itens={tiposDestaque.map((t) => ({ rotulo: t, valor: porTipo[t].preco, onde: porTipo[t].posto }))} />}
         </TopoPagina>
 
         {idade.aviso && (
@@ -131,18 +133,6 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
           <p style={{ marginTop: 28, color: "var(--pj-text-muted)" }}>Os dados não estão disponíveis neste momento. Tenta novamente daqui a pouco.</p>
         ) : (
           <>
-            {/* Mais barato por tipo */}
-            <div className="grid gap-3 mt-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
-              {tiposDestaque.map(t => (
-                <div key={t} className="rounded-2xl p-4" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-                  <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>{t} mais barato</p>
-                  <p style={{ marginTop: 6 }}>
-                    <Preco valor={porTipo[t].preco} casas={3} tamanho={30} />
-                  </p>
-                  <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 2 }}>{porTipo[t].posto}</p>
-                </div>
-              ))}
-            </div>
 
             {/*
               Era uma lista só, ordenada por preço, com os três
@@ -157,11 +147,11 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
               <div key={grupo.tipo} style={{ marginTop: 36 }}>
                 <div className="flex items-baseline justify-between" style={{ marginBottom: 14 }}>
                   <h2 className="font-display" style={{ fontSize: 20, fontWeight: 600 }}>
-                    {grupo.tipo} — preço mínimo por marca
+                    {grupo.tipo} por marca
                   </h2>
-                  <span style={{ fontSize: 13, color: "var(--pj-text-faint)" }}>
+                  <span style={{ fontSize: 14, color: "var(--pj-text-faint)", whiteSpace: "nowrap" }}>
                     {grupo.total > grupo.marcas.length
-                      ? `${grupo.marcas.length} mais baratas de ${grupo.total}`
+                      ? `${grupo.marcas.length} de ${grupo.total} marcas`
                       : `${grupo.marcas.length} marca${grupo.marcas.length !== 1 ? "s" : ""}`}
                   </span>
                 </div>
@@ -170,7 +160,7 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
                     <LinhaPreco
                       key={`${d.posto}-${d.tipo}`}
                       nome={d.posto}
-                      contexto={`${d.totalPostos} posto${d.totalPostos !== 1 ? "s" : ""} · médio €${eur(d.precoMedio, 3)}`}
+                      contexto={`${d.totalPostos} posto${d.totalPostos !== 1 ? "s" : ""} · médio ${eur(d.precoMedio, 3)} €`}
                       valor={d.preco}
                       min={grupo.min}
                       max={grupo.max}

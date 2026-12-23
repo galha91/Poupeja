@@ -1,6 +1,7 @@
 import Head from "next/head";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
 import TopoPagina from "../../TopoPagina";
+import LogoMini from "../../LogoMini";
 import dadosFolhetos from "../../public/folhetos.json";
 import { slugify, LOGO } from "../../lib/seo-slugs";
 import { semanaAtual } from "../../lib/semana-atual";
@@ -64,32 +65,16 @@ export default function Folhetos({ folhetos, semana, atualizadoEm }) {
         </p>
         </TopoPagina>
 
-        <div className="mt-8 rounded-2xl overflow-hidden" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-          {folhetos.map((f, i) => (
-            <div
-              key={f.id}
-              className="flex items-center gap-3.5 px-4 py-3.5"
-              style={i > 0 ? { borderTop: "1px solid var(--pj-subtle)" } : {}}
-            >
-              <a href={`/folhetos/${slugify(f.loja)}`} className="flex items-center gap-3.5 no-underline" style={{ flex: 1, minWidth: 0 }}>
-                <span className="flex items-center justify-center flex-shrink-0" style={{ width: 44, height: 44, borderRadius: 12, background: "var(--pj-subtle)" }}>
-                  {LOGO[f.loja]
-                    ? <img src={`/logos/${LOGO[f.loja]}.svg`} alt={f.loja} width={26} height={26} style={{ objectFit: "contain" }} />
-                    : <span style={{ fontSize: 15, fontWeight: 700, color: "var(--pj-text-strong)" }}>{f.loja[0]}</span>}
-                </span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)" }}>Folheto {f.loja}</span>
-                  <span style={{ display: "block", fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 1 }}>Ver folheto oficial</span>
-                </span>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10 }}>
+          {folhetos.map((f) => (
+            <div key={f.id} className="flex flex-col items-center" style={{ padding: "18px 10px 8px", borderRadius: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)", textAlign: "center" }}>
+              <a href={`/folhetos/${slugify(f.loja)}`} className="flex flex-col items-center no-underline" style={{ width: "100%" }}>
+                <LogoMini loja={f.loja} px={60} />
+                <span style={{ fontSize: 16, fontWeight: 700, color: "var(--pj-text)", marginTop: 10 }}><span className="sr-only">Folheto </span>{f.loja}</span>
               </a>
-              <a
-                href={f.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pj-alvo no-underline flex-shrink-0"
-                style={{ fontSize: 12.5, fontWeight: 600, color: "var(--pj-brand-ink)" }}
-              >
-                Ver →
+              <a href={f.url} target="_blank" rel="noopener noreferrer" className="pj-tap flex items-center justify-center no-underline" aria-label={`Ver o folheto do ${f.loja}`}
+                style={{ minHeight: 44, fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
+                Ver folheto
               </a>
             </div>
           ))}

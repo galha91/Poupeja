@@ -1,6 +1,7 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
 import TopoPagina from "../../TopoPagina";
+import LogoMini from "../../LogoMini";
 import {
   Atualizado, BotaoAbrirPoupeja, NotaCadeias, Pilulas, ListaArtigos, Migalhas,
   estiloH1, estiloH2, estiloTexto, estiloCartao,
@@ -50,11 +51,10 @@ export default function Precos({ artigos, vitorias, maioresDiferencas, porCatego
         {vitorias.length > 0 && (
           <div className="grid gap-3 mt-6" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))" }}>
             {vitorias.map((v) => (
-              <a key={v.id} href={`/precos/loja/${v.slug}`} className="pj-tap rounded-2xl p-4 no-underline" style={estiloCartao}>
-                <p style={{ fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)" }}>{v.nome}</p>
-                <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 4 }}>
-                  mais barato em <strong style={{ color: "var(--pj-brand-ink)" }}>{v.vitorias}</strong> de {v.presente}
-                </p>
+              <a key={v.id} href={`/precos/loja/${v.slug}`} className="pj-tap p-4 no-underline" style={{ ...estiloCartao, borderRadius: 20 }}>
+                <span className="flex items-center" style={{ gap: 9 }}><LogoMini loja={v.nome} px={30} /><span className="truncate" style={{ fontSize: 15.5, fontWeight: 700, color: "var(--pj-text)" }}>{v.nome}</span></span>
+                <span className="font-display pj-num" style={{ display: "block", fontSize: 32, fontWeight: 600, lineHeight: 1, letterSpacing: "-0.02em", color: "var(--pj-brand-ink)", marginTop: 12 }}>{v.vitorias}</span>
+                <span style={{ display: "block", fontSize: 13.5, color: "var(--pj-text-muted)", marginTop: 4 }}>mais baratos, de {v.presente}</span>
               </a>
             ))}
           </div>
@@ -64,6 +64,7 @@ export default function Precos({ artigos, vitorias, maioresDiferencas, porCatego
         {maioresDiferencas.length > 0 && (
           <>
             <h2 className="font-display" style={estiloH2}>Onde escolher a loja faz mais diferença hoje</h2>
+            <p style={{ ...estiloTexto, marginTop: -6, marginBottom: 14 }}>A percentagem é face à segunda loja mais barata.</p>
             <ListaArtigos artigos={maioresDiferencas} />
           </>
         )}

@@ -152,8 +152,8 @@ function SecaoMercados({ inicioAba = "comparar" }) {
 }
 
 /* ─── Root App ─── */
-export default function Pagina({ cabaz = null, custosReceitas = null, jantares = null }) {
-  return <><HeadInicio /><PoupeJa cabaz={cabaz} custosReceitas={custosReceitas} jantares={jantares} /></>;
+export default function Pagina({ cabaz = null, melhores = null, custosReceitas = null, jantares = null }) {
+  return <><HeadInicio /><PoupeJa cabaz={cabaz} melhores={melhores} custosReceitas={custosReceitas} jantares={jantares} /></>;
 }
 
 /*
@@ -164,16 +164,20 @@ export default function Pagina({ cabaz = null, custosReceitas = null, jantares =
  * mais de 2 dias), o Início mostra a porta "comparar" de sempre.
  */
 export async function getStaticProps() {
-  const [{ lerCabazInicio }, { lerCustosReceitas }, { proximosJantares }] = await Promise.all([import("../lib/cabazInicio"), import("../lib/receitasCusto"), import("../lib/receitas/jantarDoDia")]);
+  const [{ lerCabazInicio }, { lerCustosReceitas }, { proximosJantares }, { cabazCompleto, lerMelhoresArtigos }] = await Promise.all([import("../lib/cabazInicio"), import("../lib/receitasCusto"), import("../lib/receitas/jantarDoDia"), import("../lib/melhoresArtigos")]);
   // Duas linhas pequenas de paginas_marca: o cabaz e o custo por pessoa
   // das receitas (~3 KB), lidas 4 vezes por dia.
-  const [cabaz, custosReceitas] = await Promise.all([lerCabazInicio(), lerCustosReceitas()]);
+  const [lido, custosReceitas] = await Promise.all([lerCabazInicio(), lerCustosReceitas()]);
+  // Com menos de 3 cadeias o cabaz não vale como comparação: mostra-se onde
+  // está mais barato cada artigo, com todas as cadeias (lib/melhoresArtigos).
+  const cabaz = cabazCompleto(lido) ? lido : null;
+  const melhores = cabaz ? null : await lerMelhoresArtigos();
   // Os jantares dos próximos 14 dias, só com contas (sem base de dados). O
   // browser escolhe o de hoje, por isso a página em cache não fica no de ontem.
-  return { props: { cabaz, custosReceitas, jantares: proximosJantares() }, revalidate: cabaz ? 6 * 3600 : 3600 };
+  return { props: { cabaz, melhores, custosReceitas, jantares: proximosJantares() }, revalidate: cabaz ? 6 * 3600 : 3600 };
 }
 
-function PoupeJa({ cabaz, custosReceitas, jantares }) {
+function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
   const [user, setUser]           = useState(null);
   const [hydrated, setHydrated]   = useState(false);
   const [recovery, setRecovery]   = useState(false);
@@ -752,7 +756,7 @@ function PoupeJa({ cabaz, custosReceitas, jantares }) {
             {/* Conteúdo */}
             <main className="pj-main">
               <div key={`${tab}-${syncTick}`} data-dir={dir}>
-                {tab === "inicio"     && <EcraInicio cabaz={cabaz} jantares={jantares} custos={custosReceitas} user={user} setTab={go} goGarantias={goGarantias} abrirEmentas={goEmentas} onAbrirAvisos={() => { calcGarantiasAviso(); setVerAvisos(true); }} onAbrirDefinicoes={() => { setDir("up"); setVerDefs(true); setTabRaw("inicio"); }} onCriarConta={() => setModalConta(true)} onEntrar={() => setEcraEntrar(true)} retratoDisponivel={bannerRetrato} onAbrirRetrato={() => setRetratoAberto(true)} avisosCount={garantiasAviso.length} garantiasCount={garantiasAviso.filter(a => a.tipo === "garantia").length} />}
+                {tab === "inicio"     && <EcraInicio cabaz={cabaz} melhores={melhores} jantares={jantares} custos={custosReceitas} user={user} setTab={go} goGarantias={goGarantias} abrirEmentas={goEmentas} onAbrirAvisos={() => { calcGarantiasAviso(); setVerAvisos(true); }} onAbrirDefinicoes={() => { setDir("up"); setVerDefs(true); setTabRaw("inicio"); }} onCriarConta={() => setModalConta(true)} onEntrar={() => setEcraEntrar(true)} retratoDisponivel={bannerRetrato} onAbrirRetrato={() => setRetratoAberto(true)} avisosCount={garantiasAviso.length} garantiasCount={garantiasAviso.filter(a => a.tipo === "garantia").length} />}
                 {/* "Voltar" só onde a barra de baixo não chega (Apoios, Lojas, IRS,
                     Talões). Nos 5 da barra era um botão a mais por cima de cada
                     ecrã; a lista tem o seu, ao lado do "Partilhar". */}

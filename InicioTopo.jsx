@@ -6,6 +6,9 @@ import { eur } from "./lib/formato";
 import { evento } from "./lib/analytics";
 import { adicionar } from "./lib/listaCompras";
 import { MEIOS_IMPRENSA } from "./lib/imprensa";
+import { N_COMPARADAS } from "./lib/cobertura";
+import { RankingLojas } from "./PecasTopo";
+import LogoMini from "./LogoMini";
 
 const PainelCobertura = dynamic(() => import("./Cobertura").then((m) => m.PainelCobertura), { ssr: false });
 
@@ -31,16 +34,29 @@ export function Mealheiro({ tamanho = 150, style }) {
 const TITULO = { fontWeight: 600, fontSize: "clamp(36px, 12.2vw, 48px)", lineHeight: 1.02, letterSpacing: "-0.035em", color: "#fff", margin: "16px 0 0" };
 const diaCurto = (dia) => { const [, m, d] = dia.split("-"); return `${d}/${m}`; };
 
+const NOTA = { fontSize: 14, color: "#e3efe9", marginTop: 10, lineHeight: 1.45 };
+
+function VerQuais({ children }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <p style={NOTA}>
+      {children}{" "}
+      <button type="button" className="pj-alvo" onClick={() => { setAberto(true); evento("cobertura_ver"); }}
+        style={{ background: "none", border: 0, padding: 0, color: "#fff", fontSize: 14, textDecoration: "underline", textUnderlineOffset: 2 }}>Ver quais</button>
+      {/* Portal: este ecrã vive num contentor animado, que cortava o painel. */}
+      {aberto && createPortal(<PainelCobertura onFechar={() => setAberto(false)} />, document.body)}
+    </p>
+  );
+}
+
 /*
- * A promessa e a prova. O amarelo é a diferença entre a loja mais barata e
- * a mais cara, no título e na barra. Quando as lojas quase empatam
- * (cabaz.empate) não se promete um valor no título: as barras mostram-no.
+ * A promessa e a prova: o mesmo cabaz em todas as cadeias que o têm completo
+ * (3 ou mais; com menos, o servidor nem manda o cabaz). O amarelo é a
+ * diferença para a mais cara, no título e na barra. Quando as lojas quase
+ * empatam (cabaz.empate) não se promete um valor no título.
  */
 function Prova({ cabaz }) {
-  const [verCobertura, setVerCobertura] = useState(false);
-  const pct = Math.max(40, Math.min(98, (cabaz.total / cabaz.cara.total) * 100));
   const hoje = cabaz.dia === new Date().toLocaleDateString("sv-SE");
-  const barra = { minHeight: 54, padding: "0 14px 0 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 };
   return (
     <div>
       <div className="flex items-end justify-between" style={{ marginTop: 14 }}>
@@ -49,24 +65,40 @@ function Prova({ cabaz }) {
         </p>
         <Mealheiro />
       </div>
-      <div className="flex flex-col" style={{ gap: 6 }}>
-        <div style={{ display: "flex", borderRadius: 14, overflow: "hidden" }}>
-          <div style={{ ...barra, width: `${pct}%`, background: "#fff", color: "#0b6b4f", fontWeight: 700 }}>
-            <span style={{ fontSize: 17 }}>{cabaz.nome}</span><span className="pj-num" style={{ fontSize: 21, whiteSpace: "nowrap" }}>{eur(cabaz.total, 2)} €</span>
-          </div>
-          <div className="pj-ganho" aria-hidden="true" style={{ flex: 1, background: "var(--pj-acao)" }} />
-        </div>
-        <div style={{ ...barra, borderRadius: 14, background: "var(--pj-topo-fundo)", color: "#fff", fontWeight: 500 }}>
-          <span style={{ fontSize: 17 }}>{cabaz.cara.nome}</span><span className="pj-num" style={{ fontSize: 21, whiteSpace: "nowrap" }}>{eur(cabaz.cara.total, 2)} €</span>
-        </div>
+      <RankingLojas linhas={cabaz.porLoja} max={4} />
+      <VerQuais>Só entram aqui as cadeias com os {cabaz.artigos.length} artigos. Na tua lista comparamos {N_COMPARADAS} supermercados.</VerQuais>
+    </div>
+  );
+}
+
+/*
+ * Sem 3 cadeias para o cabaz: onde está mais barato cada básico. Cada artigo
+ * compara-se sozinho, por isso entram todas as cadeias com preço.
+ */
+function UmAUm({ melhores }) {
+  return (
+    <div>
+      <div className="flex items-end justify-between" style={{ marginTop: 14 }}>
+        <p style={{ fontSize: 16, lineHeight: 1.4, color: "#e3efe9", paddingBottom: 16 }}>
+          O mais barato<br />agora, artigo<br />a artigo
+        </p>
+        <Mealheiro />
       </div>
-      <p style={{ fontSize: 14, color: "#e3efe9", marginTop: 10, lineHeight: 1.45 }}>
-        Só comparamos lojas com os mesmos artigos.{" "}
-        <button type="button" className="pj-alvo" onClick={() => { setVerCobertura(true); evento("cobertura_ver"); }}
-          style={{ background: "none", border: 0, padding: 0, color: "#fff", fontSize: 14, textDecoration: "underline", textUnderlineOffset: 2 }}>Ver quais</button>
-      </p>
-      {/* Portal: este ecrã vive num contentor animado, que cortava o painel. */}
-      {verCobertura && createPortal(<PainelCobertura onFechar={() => setVerCobertura(false)} />, document.body)}
+      <ul className="pj-claro" style={{ listStyle: "none", margin: 0, padding: "4px 14px", borderRadius: 18, background: "#fff" }}>
+        {melhores.artigos.map((a, i) => (
+          <li key={a.nome} className="flex items-center" style={{ gap: 11, minHeight: 50, borderTop: i ? "1px solid #eeece4" : 0 }}>
+            <LogoMini loja={a.loja} px={32} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 16, fontWeight: 600, lineHeight: 1.25 }}>{a.nome}</span>
+              <span style={{ display: "block", fontSize: 13, color: "#5c6b62" }}>{a.loja}</span>
+            </span>
+            <span className="pj-num" style={{ fontSize: 18, fontWeight: 700, color: "#0b6b4f", whiteSpace: "nowrap" }}>
+              {eur(a.valor, 2)} €{a.unidade && <span style={{ fontSize: 13, fontWeight: 600 }}>/{a.unidade}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <VerQuais>Entre {melhores.cadeias} cadeias com preço ontem ou hoje.</VerQuais>
     </div>
   );
 }
@@ -131,7 +163,7 @@ function ComecarLista({ onComparar }) {
  * número real, a prova logo por baixo e uma só ação, começar a lista. Só 1
  * em 10 convidados chegava a comparar, e são esses que voltam (25% contra 4%).
  */
-export function TopoPrimeiraVisita({ cabaz, onComparar }) {
+export function TopoPrimeiraVisita({ cabaz, melhores, onComparar }) {
   const comValor = cabaz && !cabaz.empate;
   return (
     <div className="lg:grid lg:grid-cols-2 lg:gap-12 lg:items-end">
@@ -141,7 +173,7 @@ export function TopoPrimeiraVisita({ cabaz, onComparar }) {
             ? <>A mesma lista,<br /><span className="font-display" style={{ color: "var(--pj-acao)", whiteSpace: "nowrap" }}>menos {eur(cabaz.poupanca, 2)} €.</span></>
             : <>A tua lista,<br /><span className="font-display" style={{ color: "var(--pj-acao)" }}>onde sai mais barata.</span></>}
         </p>
-        {cabaz && <Prova cabaz={cabaz} />}
+        {cabaz ? <Prova cabaz={cabaz} /> : melhores ? <UmAUm melhores={melhores} /> : null}
       </div>
       <ComecarLista onComparar={onComparar} />
     </div>

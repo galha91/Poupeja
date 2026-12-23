@@ -13,9 +13,9 @@
 import { eur } from "./lib/formato";
 
 /*
- * Anatomia da quantia: o símbolo recua (é constante, não é informação),
- * o inteiro manda, os cêntimos acompanham a meia altura. É a hierarquia
- * de uma etiqueta de preço — o que o olho procura primeiro são os euros.
+ * Anatomia da quantia: o número todo à mesma altura e o € depois, mais
+ * pequeno, como se escreve em Portugal e como está no resto da app (até
+ * 23/12/2026 vinha antes, e a mesma página tinha as duas formas).
  */
 export function Preco({
   valor,
@@ -35,14 +35,11 @@ export function Preco({
       className={`pj-num${display ? " font-display" : ""}`}
       style={{ fontSize: tamanho, fontWeight: peso, color: cor, lineHeight: 1, whiteSpace: "nowrap" }}
     >
-      <span style={{ fontSize: tamanho * 0.62, fontWeight: 500, opacity: 0.5, marginRight: 2 }}>€</span>
       {inteiro}
-      {/* Combustível (3 casas): o inteiro é sempre "1" e o que distingue um
-          posto do outro são as milésimas — não podem ficar a meia altura.
-          Fica igual ao herói do Início. */}
       {decimais != null && (
-        <span style={{ fontSize: casas >= 3 ? tamanho : tamanho * 0.62, fontWeight: peso }}>,{decimais}</span>
+        <span style={{ fontSize: tamanho, fontWeight: peso }}>,{decimais}</span>
       )}
+      <span style={{ fontSize: tamanho * 0.7, fontWeight: 600, marginLeft: tamanho * 0.14 }}>€</span>
     </span>
   );
 }
@@ -91,7 +88,7 @@ export function LinhaPreco({
       {...props}
       className={`pj-tap w-full text-left no-underline flex items-center gap-3 ${href || onClick ? "press" : ""}`}
       style={{
-        padding: "12px 14px 12px 12px",
+        padding: "13px 16px 13px 13px",
         borderTop: primeira ? "none" : "1px solid var(--pj-subtle)",
         background: destaque ? "var(--pj-brand-wash)" : "transparent",
         // O mais barato ganha um fio verde à esquerda: lê-se antes de
@@ -100,11 +97,11 @@ export function LinhaPreco({
       }}
     >
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <span style={{ display: "block", fontSize: 15.5, fontWeight: 600, color: "var(--pj-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {nome}
         </span>
         {contexto && (
-          <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-faint)", marginTop: 2 }}>
+          <span style={{ display: "block", fontSize: 13, color: "var(--pj-text-muted)", marginTop: 2 }}>
             {contexto}
           </span>
         )}

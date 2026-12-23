@@ -1,6 +1,8 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
 import TopoPagina from "../../TopoPagina";
+import { ChevronRight } from "lucide-react";
+import LogoMini from "../../LogoMini";
 import { Atualizado, BotaoAbrirPoupeja, NotaCadeias, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao } from "../../PaginasPrecos";
 import { PARES, LOJAS_SEO, comComparacao, compararPar, vitoriasPorLoja, breadcrumbLd, hojeLisboa } from "../../lib/seoPrecos";
 import { resumosRecentes, paraProps } from "../../lib/seoPrecosDados";
@@ -38,10 +40,14 @@ export default function Comparar({ pares, vitorias, atualizado }) {
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Qual é o supermercado mais barato?</h1>
         <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 8, fontWeight: 600 }}><Atualizado dia={atualizado} /></p>
+        {lider && (
+          <p style={{ fontSize: 18, lineHeight: 1.45, color: "#fff", marginTop: 14 }}>
+            Depende do que compras. Hoje, quem ganha mais vezes é o <strong style={{ color: "var(--pj-acao)" }}>{lider.nome}</strong>, em {lider.vitorias} artigos.
+          </p>
+        )}
         </TopoPagina>
         <p style={estiloTexto}>
-          Depende do que compras. Comparamos os mesmos artigos, cadeia a cadeia, pelo preço por kg, litro ou unidade.
-          {lider && <> Hoje, quem ganha mais vezes é o <strong style={{ color: "var(--pj-text)" }}>{lider.nome}</strong> ({lider.vitorias} artigos).</>}
+          Comparamos os mesmos artigos, cadeia a cadeia, pelo preço por kg, litro ou unidade.
         </p>
 
         <h2 className="font-display" style={estiloH2}>Frente a frente</h2>
@@ -49,10 +55,14 @@ export default function Comparar({ pares, vitorias, atualizado }) {
           {(comDados.length ? comDados : pares).map((p, i) => (
             <a key={p.slug} href={`/comparar/${p.slug}`} className="flex items-center justify-between gap-3 px-4 py-3 no-underline"
               style={i > 0 ? { borderTop: "1px solid var(--pj-subtle)" } : {}}>
-              <span style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>{p.a} vs {p.b}</span>
-              <span style={{ fontSize: 12.5, color: "var(--pj-text-muted)", textAlign: "right" }}>
-                {p.comuns ? <>{p.vencedor ? <><strong style={{ color: "var(--pj-brand-ink)" }}>{p.vencedor}</strong> em {p.vitorias} de {p.comuns}</> : `empate em ${p.comuns}`}</> : "ver"}
+              <span className="flex" aria-hidden="true" style={{ gap: 4 }}><LogoMini loja={p.a} px={34} /><LogoMini loja={p.b} px={34} /></span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontSize: 15.5, fontWeight: 600, color: "var(--pj-text)" }}>{p.a} ou {p.b}?</span>
+                <span style={{ display: "block", fontSize: 13.5, color: "var(--pj-text-muted)", marginTop: 1 }}>
+                  {p.comuns ? <>{p.vencedor ? <><strong style={{ color: "var(--pj-brand-ink)" }}>{p.vencedor}</strong> ganha em {p.vitorias} de {p.comuns}</> : `Empate em ${p.comuns} artigos`}</> : "Ver a comparação"}
+                </span>
               </span>
+              <ChevronRight size={18} aria-hidden="true" style={{ flex: "none", color: "var(--pj-text-faint)" }} />
             </a>
           ))}
         </div>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LOGO } from "./lib/seo-slugs";
+import { LOGO } from "./lib/logosLojas";
 
 /*
  * Logótipo oficial de um supermercado — fonte única partilhada pelo ecrã

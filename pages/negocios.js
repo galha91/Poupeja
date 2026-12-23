@@ -44,7 +44,7 @@ function CabazExemplo({ cabaz }) {
         {lojas.map((l, i) => (
           <div key={l.loja} className="flex items-center justify-between px-4 py-3" style={i > 0 ? { borderTop: "1px solid var(--pj-subtle)" } : {}}>
             <span className="flex items-center gap-3" style={{ minWidth: 0 }}>
-              <LogoLoja nome={l.nome} size={30} />
+              <LogoLoja loja={l.nome} size={30} />
               <span style={{ fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)" }}>{l.nome}</span>
             </span>
             <span style={{ fontSize: 16, fontWeight: 600, color: i === 0 && !empate ? "var(--pj-brand-ink)" : "var(--pj-text)", fontVariantNumeric: "tabular-nums" }}>{euros(l.total)} €</span>

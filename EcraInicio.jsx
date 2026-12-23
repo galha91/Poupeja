@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import LogoLoja from "./LogoLoja";
 import JantarInicio from "./JantarInicio";
+import CartaoImportar from "./CartaoImportar";
 import { TopoPrimeiraVisita, FalaramDeNos } from "./InicioTopo";
 import FonteOficial from "./FonteOficial";
 import { embutivel } from "./lib/folhetos-embed";
@@ -592,7 +593,7 @@ function HeroPoupanca({ mesNome, totalMes, totalSempre, animMes, decMes, streak,
 }
 
 /* ─── Ecrã Início ─── */
-export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, onAbrirAvisos, onAbrirDefinicoes, onCriarConta, onEntrar, retratoDisponivel = null, onAbrirRetrato, avisosCount = 0, garantiasCount = 0, cabaz = null, jantares = null, custos = null }) {
+export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, onAbrirAvisos, onAbrirDefinicoes, onCriarConta, onEntrar, retratoDisponivel = null, onAbrirRetrato, avisosCount = 0, garantiasCount = 0, cabaz = null, melhores = null, jantares = null, custos = null }) {
   const [convPendente] = useState(() => {
     try { return !!localStorage.getItem("poupeja_conversao_pendente"); } catch { return false; }
   });
@@ -740,7 +741,7 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
         </div>
 
         {lido && (explorar
-          ? <TopoPrimeiraVisita cabaz={cabaz} onComparar={(comArtigos) => {
+          ? <TopoPrimeiraVisita cabaz={cabaz} melhores={melhores} onComparar={(comArtigos) => {
               try { sessionStorage.setItem("poupeja_arranque", comArtigos ? "lista" : "1"); } catch {}
               setTab("lista");
             }} />
@@ -791,6 +792,7 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
           <>
             <FalaramDeNos />
             <JantarInicio jantares={jantares} custos={custos} onPlanear={verEmentas} />
+            <CartaoImportar onde="inicio" style={{ marginTop: 22 }} />
             <LinhaCombustivel gasoleo={gasoleo} onAbrir={() => { evento("inicio_porta", { acao: "combustivel" }); setTab("mobilidade"); }} />
           </>
         ) : (
@@ -837,8 +839,9 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
         )}
 
         {/* 20/12/2026: a lista é a promessa do PoupeJá e sobe para logo a
-            seguir aos heróis. O importar do TikTok sai do Início (fica nas
-            Receitas): era mais uma porta a competir com a lista. */}
+            seguir aos heróis.
+            23/12/2026: o importar do TikTok volta, mas por baixo do jantar:
+            tinha saído por competir com a lista e quase ninguém o encontrava. */}
         {/* Na primeira visita a lista já está no topo verde: não repetir. */}
         {lido && !explorar && <CartaoLista lista={lista} onAbrir={() => setTab("lista")} />}
 
@@ -847,6 +850,7 @@ export default function EcraInicio({ user, setTab, goGarantias, abrirEmentas, on
         {!explorar && (temPlano
           ? <CartaoEmentasInicio onAbrir={verEmentas} />
           : <JantarInicio jantares={jantares} custos={custos} onPlanear={verEmentas} />)}
+        {!explorar && <CartaoImportar onde="inicio" compacto style={{ marginTop: 14 }} />}
 
         {/* Campanha da época: depois da lista (era antes, a empurrá-la). */}
         {!explorar && <CartaoCampanha />}

@@ -58,19 +58,19 @@ export default function GraficoPreco({ serie, titulo }) {
           mostra o último dia; ao passar o dedo, o dia apontado. */}
       <p className="pj-num" role="status" style={{ fontSize: 12.5, color: "var(--pj-text)", marginTop: 10, minHeight: 18 }}>
         <strong style={{ fontWeight: 600 }}>{fmtDia((p || ultimo).dia, "long")}</strong>
-        {" · "}média €{eur((p || ultimo).media, 3)}
-        <span style={{ color: "var(--pj-text-muted)" }}> · mais barato €{eur((p || ultimo).minimo, 3)}</span>
+        {" · "}média {eur((p || ultimo).media, 3)} €
+        <span style={{ color: "var(--pj-text-muted)" }}> · mais barato {eur((p || ultimo).minimo, 3)} €</span>
       </p>
 
       <div style={{ position: "relative", marginTop: 4 }}>
         <svg ref={ref} viewBox={`0 0 ${L} ${A}`} width="100%" role="img"
-          aria-label={`${titulo}: de €${eur(primeiro.media, 3)} a ${fmtDia(primeiro.dia, "long")} para €${eur(ultimo.media, 3)} a ${fmtDia(ultimo.dia, "long")}`}
+          aria-label={`${titulo}: de ${eur(primeiro.media, 3)} € a ${fmtDia(primeiro.dia, "long")} para ${eur(ultimo.media, 3)} € a ${fmtDia(ultimo.dia, "long")}`}
           style={{ display: "block", touchAction: "pan-y", color: "var(--pj-brand-ink)" }}
           onPointerMove={mover} onPointerDown={mover} onPointerLeave={() => setAtivo(null)}>
           {marcas.map((v, i) => (
             <g key={i}>
               <line x1={M.left} x2={L - M.right} y1={y(v)} y2={y(v)} stroke="var(--pj-border)" strokeWidth="1" />
-              <text x={M.left - 6} y={y(v)} dy="0.32em" textAnchor="end" fontSize="10" fill="var(--pj-text-faint)" className="pj-num">€{eur(v, 3)}</text>
+              <text x={M.left - 6} y={y(v)} dy="0.32em" textAnchor="end" fontSize="10" fill="var(--pj-text-faint)" className="pj-num">{eur(v, 3)} €</text>
             </g>
           ))}
           <text x={M.left} y={A - 6} fontSize="10" fill="var(--pj-text-faint)">{fmtDia(primeiro.dia)}</text>
@@ -101,8 +101,8 @@ export default function GraficoPreco({ serie, titulo }) {
             {serie.slice().reverse().map(l => (
               <tr key={l.dia} style={{ borderTop: "1px solid var(--pj-subtle)" }}>
                 <td style={{ padding: "4px 0" }}>{fmtDia(l.dia)}</td>
-                <td style={{ textAlign: "right" }}>€{eur(l.media, 3)}</td>
-                <td style={{ textAlign: "right" }}>€{eur(l.minimo, 3)}</td>
+                <td style={{ textAlign: "right" }}>{eur(l.media, 3)} €</td>
+                <td style={{ textAlign: "right" }}>{eur(l.minimo, 3)} €</td>
               </tr>
             ))}
           </tbody>

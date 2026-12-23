@@ -4,6 +4,7 @@ import { descreverFrescura } from "../../lib/frescura";
 import { Preco, LinhaPreco } from "../../Preco";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
 import TopoPagina from "../../TopoPagina";
+import { PrecosTopo } from "../../PecasTopo";
 import { dadosMunicipio } from "../../lib/municipios";
 import { URL_SITE } from "../../lib/site";
 import { FONTES } from "../../lib/fontes";
@@ -57,15 +58,15 @@ export default function CombustiveisConcelho({ dados, serieGasoleo = [] }) {
   const gasolina = destaques.find(d => d.tipoLabel === "Gasolina 95");
   const descricao =
     `Preços de hoje no concelho de ${municipio.nome} (dados oficiais DGEG)` +
-    `${gasoleo ? `: gasóleo desde €${eur(gasoleo.preco, 3)}` : ""}` +
-    `${gasolina ? `${gasoleo ? "," : ":"} gasolina 95 desde €${eur(gasolina.preco, 3)}` : ""}` +
+    `${gasoleo ? `: gasóleo desde ${eur(gasoleo.preco, 3)} €` : ""}` +
+    `${gasolina ? `${gasoleo ? "," : ":"} gasolina 95 desde ${eur(gasolina.preco, 3)} €` : ""}` +
     `. ${municipio.nPostos} postos comparados, grátis.`;
 
   // Até ~60 caracteres, com o preço: é o que se lê no resultado do Google.
   const hoje = idade.deHoje ? " hoje" : "";
   const titulo = [
-    gasoleo && `Preço gasóleo ${municipio.nome}${hoje}: desde €${eur(gasoleo.preco, 3)} | PoupeJá`,
-    gasoleo && `Gasóleo ${municipio.nome}${hoje}: desde €${eur(gasoleo.preco, 3)} | PoupeJá`,
+    gasoleo && `Preço gasóleo ${municipio.nome}${hoje}: desde ${eur(gasoleo.preco, 3)} € | PoupeJá`,
+    gasoleo && `Gasóleo ${municipio.nome}${hoje}: desde ${eur(gasoleo.preco, 3)} € | PoupeJá`,
     `Combustíveis em ${municipio.nome}${hoje} | PoupeJá`,
   ].filter(Boolean).find(t => t.length <= 60) || `Combustíveis em ${municipio.nome} | PoupeJá`;
   const canonical = `${URL_SITE}/combustiveis/${municipio.slug}`;
@@ -108,6 +109,7 @@ export default function CombustiveisConcelho({ dados, serieGasoleo = [] }) {
           comunicados à Direção-Geral de Energia e Geologia. Na app PoupeJá vês os postos{" "}
           <strong style={{ color: "var(--pj-text)" }}>à tua volta</strong> e crias avisos de preço.
         </p>
+        <PrecosTopo itens={destaques.map((d) => ({ rotulo: d.tipoLabel, valor: d.preco, onde: d.nome, nota: d.vsPais ? `Concelho ${Math.abs(d.vsPais)} cênt. ${d.vsPais < 0 ? "abaixo" : "acima"} do país` : null }))} />
         </TopoPagina>
 
         {idade.aviso && (
@@ -118,45 +120,22 @@ export default function CombustiveisConcelho({ dados, serieGasoleo = [] }) {
           </div>
         )}
 
-        {/* Mais barato por tipo, com a diferença para o país */}
-        <div className="grid gap-3 mt-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
-          {destaques.map(d => (
-            <div key={d.tipoLabel} className="rounded-2xl p-4" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-              <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
-                {d.tipoLabel} mais barato
-              </p>
-              <p style={{ marginTop: 8 }}>
-                <Preco valor={d.preco} casas={3} tamanho={30} />
-              </p>
-              <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 2 }}>{d.nome}</p>
-              {d.mediaConcelho != null && (
-                <p style={{ fontSize: 12, marginTop: 6, color: "var(--pj-text-faint)" }}>
-                  Média no concelho €{eur(d.mediaConcelho, 3)}
-                  {d.vsPais != null && d.vsPais !== 0 && (
-                    <span style={{ fontWeight: 600, color: d.vsPais < 0 ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
-                      {` · ${Math.abs(d.vsPais)} cênt. ${d.vsPais < 0 ? "abaixo" : "acima"} do país`}
-                    </span>
-                  )}
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
 
         {/* O número que interessa: quanto custa escolher mal */}
         {amplitude && (
           <div className="rounded-2xl p-5 mt-4" style={{ background: "var(--pj-brand-wash)", border: "1px solid var(--pj-border)" }}>
             <p style={{ fontSize: 14.5, lineHeight: 1.6, color: "var(--pj-text)" }}>
               Em {municipio.nome} o gasóleo vai de{" "}
-              <strong>€{eur(amplitude.min, 3)}</strong> a <strong>€{eur(amplitude.max, 3)}</strong> por litro.
+              <strong>{eur(amplitude.min, 3)} €</strong> a <strong>{eur(amplitude.max, 3)} €</strong> por litro.
               Num depósito de 50 litros, isso é{" "}
-              <strong style={{ color: "var(--pj-brand-ink)" }}>€{eur(amplitude.porDeposito, 2)} de diferença</strong>{" "}
+              <strong style={{ color: "var(--pj-brand-ink)" }}>{eur(amplitude.porDeposito, 2)} € de diferença</strong>{" "}
               entre atestar no posto mais barato e no mais caro do concelho.
             </p>
           </div>
         )}
 
         {/* 30 dias de gasóleo no concelho (resumo diário; só com 7+ dias) */}
+        <div style={{ height: 16 }} />
         <GraficoPreco serie={serieGasoleo} titulo={`Gasóleo em ${municipio.nome}, últimos 30 dias`} />
 
         {ranking && (
@@ -175,7 +154,7 @@ export default function CombustiveisConcelho({ dados, serieGasoleo = [] }) {
               <h2 className="font-display" style={{ fontSize: 20, fontWeight: 600 }}>
                 {grupo.tipo} em {municipio.nome}
               </h2>
-              <span className="pj-num" style={{ fontSize: 12.5, color: "var(--pj-text-faint)" }}>
+              <span className="pj-num" style={{ fontSize: 14, color: "var(--pj-text-faint)", whiteSpace: "nowrap", marginLeft: 12 }}>
                 {grupo.postos.length} posto{grupo.postos.length !== 1 ? "s" : ""}
               </span>
             </div>

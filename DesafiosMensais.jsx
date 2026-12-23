@@ -59,14 +59,14 @@ export default function DesafiosMensais({ setTab }) {
           </p>
           <p className="text-[12px] mt-1" style={{ color: "var(--pj-text-muted)" }}>
             {completo
-              ? `Conseguiste! Poupaste €${eur(totalMes, 2)} este mês.`
+              ? `Conseguiste! Poupaste ${eur(totalMes, 2)} € este mês.`
               : `Poupa €${desafio.meta} nas compras até ao fim do mês`}
           </p>
 
           {/* Barra de progresso */}
           <div className="mt-4">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="font-display text-[13px]" style={{ fontWeight: 600, color: "var(--pj-text)" }}>€{eur(totalMes, 2)}</span>
+              <span className="font-display text-[13px]" style={{ fontWeight: 600, color: "var(--pj-text)" }}>{eur(totalMes, 2)} €</span>
               <span className="text-[11px]" style={{ fontWeight: 600, color: "var(--pj-text-faint)" }}>€{desafio.meta}</span>
             </div>
             <div className="h-2.5 rounded-full overflow-hidden" style={{ background: "var(--pj-border)" }}>

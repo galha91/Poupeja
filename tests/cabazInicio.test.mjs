@@ -83,3 +83,31 @@ test("cabaz do Início: cadeias regionais não entram na conta", () => {
   assert.equal(r.poupanca, 1.76);
   assert.equal(r.lojas, 3);
 });
+
+test("cabaz do Início: uma cadeia em baixo não troca três cadeias por duas", async () => {
+  const { manterAnterior } = await import("../lib/cabazInicio.js");
+  const agora = Date.parse("2026-12-23T01:40:00Z");
+  const antes = (h, lojas = 3) => ({ geradoEm: new Date(agora - h * 3600e3).toISOString(), nome: "Continente", total: 8.6, cara: { total: 9.87 }, lojas });
+  assert.equal(manterAnterior(antes(24), { lojas: 2 }, agora), true);
+  assert.equal(manterAnterior(antes(24), { lojas: 3 }, agora), false);
+  assert.equal(manterAnterior(antes(49), { lojas: 2 }, agora), false, "com mais de 2 dias o velho já não serve");
+  assert.equal(manterAnterior(null, { lojas: 2 }, agora), false);
+});
+
+test("Início sem 3 cadeias: cada básico na cadeia mais barata, com o preço mais recente", async () => {
+  const { melhoresDe, cabazCompleto } = await import("../lib/melhoresArtigos.js");
+  const l = (q, loja, valor, dia = "2026-12-23") => ({ q, loja, valor: String(valor), dia, unidade: "kg" });
+  const linhas = [
+    l("leite meio gordo", "pingo-doce", 0.79), l("leite meio gordo", "aldi", 0.86), l("leite meio gordo", "apolonia", 0.1),
+    l("ovos", "aldi", 0.2), l("ovos", "auchan", 0.1, "2026-12-22"), l("ovos", "auchan", 0.24),
+    l("pão de forma", "auchan", 1.63), l("pão de forma", "pingo-doce", 1.7),
+    l("arroz carolino", "pingo-doce", 0.79), l("arroz carolino", "auchan", 1.05),
+    l("café moído", "auchan", 11.77),
+  ];
+  const r = melhoresDe(linhas);
+  assert.deepEqual(r.artigos.map((a) => [a.nome, a.loja, a.valor]), [["Leite", "Pingo Doce", 0.79], ["Ovos", "Aldi", 0.2], ["Pão de forma", "Auchan", 1.63], ["Arroz", "Pingo Doce", 0.79]]);
+  assert.equal(r.cadeias, 3);
+  assert.equal(melhoresDe(linhas.filter((x) => x.loja !== "aldi")), null, "com 2 cadeias não se mostra");
+  assert.equal(cabazCompleto({ porLoja: [1, 2] }), false);
+  assert.equal(cabazCompleto({ porLoja: [1, 2, 3] }), true);
+});

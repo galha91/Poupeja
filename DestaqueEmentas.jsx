@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, ArrowRight, CalendarDays, UtensilsCrossed } from "lucide-react";
+import { ChevronRight, ArrowRight, CalendarDays, Play, UtensilsCrossed } from "lucide-react";
 
 /*
  * O destaque das Ementas — para saltar à vista no Início da app e nas
@@ -131,18 +131,21 @@ export function CartaoEmentasInicio({ onAbrir }) {
  * Faixa para as páginas públicas (folhetos, combustíveis, apoios…):
  * leva direto ao planeador na app, que funciona sem conta.
  */
-export function DestaqueEmentasPublico() {
+export function DestaqueEmentasPublico({ tiktok = true }) {
   return (
+    <>
     <a href="/?atalho=ementas" rel="nofollow" className="pj-tap block no-underline overflow-hidden mt-10"
       style={{ borderRadius: 24, background: "var(--pj-menta)", color: "var(--pj-text)" }}>
+      <img src="/receitas/fotos/bacalhau-broa-1200.webp" srcSet="/receitas/fotos/bacalhau-broa-480.webp 480w, /receitas/fotos/bacalhau-broa-1200.webp 1200w" sizes="(max-width: 480px) 45vw, 680px"
+        alt="" width={1200} height={500} loading="lazy" decoding="async" style={{ display: "block", width: "100%", height: 170, objectFit: "cover" }} />
       <div style={{ padding: "18px 20px 20px" }}>
         <p className="font-display" style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
           E o jantar?<br /><span className="font-display" style={{ color: "var(--pj-brand-ink)" }}>Já está pensado.</span>
         </p>
         <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.7 }}>
-          <li>✓ Liga os aparelhos que tens — da air fryer ao robô de cozinha</li>
-          <li>✓ Orçamento, restrições e o que não comes</li>
-          <li>✓ Lista de compras somada e preços reais nos supermercados</li>
+          <li>✓ Diz o orçamento e o que não comes</li>
+          <li>✓ Escolhemos os jantares da semana</li>
+          <li>✓ Sai a lista, com os preços de hoje</li>
         </ul>
         <div className="flex items-center justify-between mt-4" style={{ gap: 12 }}>
           <span style={{ fontSize: 14, color: "var(--pj-text-muted)" }}>Mais de 100 receitas · grátis, sem conta</span>
@@ -153,5 +156,14 @@ export function DestaqueEmentasPublico() {
         </div>
       </div>
     </a>
+    {tiktok && <a href="/receitas/importar" className="pj-tap flex items-center no-underline" style={{ gap: 12, minHeight: 64, marginTop: 10, padding: "10px 16px", borderRadius: 18, background: "#084c39", color: "#fff" }}>
+      <span className="flex items-center justify-center" aria-hidden="true" style={{ flex: "none", width: 40, height: 40, borderRadius: 13, background: "var(--pj-acao)", color: "var(--pj-acao-texto)" }}><Play size={18} fill="currentColor" style={{ marginLeft: 2 }} /></span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "block", fontSize: 16, fontWeight: 700 }}>Viste uma receita no TikTok?</span>
+        <span style={{ display: "block", fontSize: 14, color: "#cfe3d9" }}>Cola o link e vê quanto custa</span>
+      </span>
+      <ArrowRight size={18} aria-hidden="true" />
+    </a>}
+    </>
   );
 }

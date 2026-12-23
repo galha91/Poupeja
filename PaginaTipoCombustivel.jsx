@@ -4,6 +4,7 @@ import { descreverFrescura } from "./lib/frescura";
 import { Preco, LinhaPreco } from "./Preco";
 import LayoutPublico from "./LayoutPublico";
 import TopoPagina from "./TopoPagina";
+import { PrecosTopo } from "./PecasTopo";
 import { BotaoAbrirPoupeja } from "./PaginasPrecos";
 import GraficoPreco from "./GraficoPreco";
 import { URL_SITE } from "./lib/site";
@@ -31,8 +32,8 @@ export default function PaginaTipoCombustivel({ dados, serie = [] }) {
   const hoje = idade.deHoje ? " hoje" : "";
   const canonical = `${URL_SITE}/combustiveis/${tipo.slug}`;
   const nomeTitulo = tipo.nome.charAt(0).toUpperCase() + tipo.nome.slice(1);
-  const titulo = `Preço ${tipo.nome}${hoje}: média €${eur(media, 3)} | PoupeJá`;
-  const descricao = `${nomeTitulo}${hoje} em Portugal: média de €${eur(media, 3)}/L e o mais barato a €${eur(minimo, 3)} (${baratos[0].municipio || baratos[0].nome}). ${distritos.length} distritos e ${nPrecos} postos, dados DGEG.`;
+  const titulo = `Preço ${tipo.nome}${hoje}: média ${eur(media, 3)} € | PoupeJá`;
+  const descricao = `${nomeTitulo}${hoje} em Portugal: média de ${eur(media, 3)} €/L e o mais barato a ${eur(minimo, 3)} € (${baratos[0].municipio || baratos[0].nome}). ${distritos.length} distritos e ${nPrecos} postos, dados DGEG.`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -67,11 +68,12 @@ export default function PaginaTipoCombustivel({ dados, serie = [] }) {
           Preço do {tipo.nome}{hoje} em Portugal
         </h1>
         <p style={{ fontSize: 14.5, color: "var(--pj-text-muted)", lineHeight: 1.6, marginTop: 12 }}>
-          A média do país é <strong style={{ color: "var(--pj-text)" }}>€{eur(media, 3)} por litro</strong>, em {nPrecos} postos.
-          O mais barato está a <strong style={{ color: "var(--pj-text)" }}>€{eur(minimo, 3)}</strong>
+          A média do país é <strong style={{ color: "var(--pj-text)" }}>{eur(media, 3)} € por litro</strong>, em {nPrecos} postos.
+          O mais barato está a <strong style={{ color: "var(--pj-text)" }}>{eur(minimo, 3)} €</strong>
           {baratos[0].municipio ? ` em ${baratos[0].municipio}` : ""}: num depósito de 50 litros são{" "}
-          <strong style={{ color: "var(--pj-brand-ink)" }}>€{eur(porDeposito, 2)} a menos</strong> do que num posto na média.
+          <strong style={{ color: "var(--pj-brand-ink)" }}>{eur(porDeposito, 2)} € a menos</strong> do que num posto na média.
         </p>
+        <PrecosTopo itens={[{ rotulo: "O mais barato", valor: minimo, onde: baratos[0]?.municipio }, { rotulo: "Média do país", valor: media, onde: `${nPrecos} postos` }]} />
         </TopoPagina>
 
         {idade.aviso && (
@@ -103,7 +105,7 @@ export default function PaginaTipoCombustivel({ dados, serie = [] }) {
               style={i > 0 ? { borderTop: "1px solid var(--pj-subtle)" } : {}}>
               <span>
                 <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>{d.nome}</span>
-                <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-faint)" }}>mais barato €{eur(d.minimo, 3)}</span>
+                <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-faint)" }}>mais barato {eur(d.minimo, 3)} €</span>
               </span>
               <span className="flex-shrink-0"><Preco valor={d.media} casas={3} tamanho={16} /></span>
             </a>
@@ -117,7 +119,7 @@ export default function PaginaTipoCombustivel({ dados, serie = [] }) {
               {concelhos.map(c => (
                 <a key={c.slug} href={`/combustiveis/${c.slug}`} className="pj-tap no-underline"
                   style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-brand-ink)", ...cartao, borderRadius: 12, padding: "8px 14px" }}>
-                  {c.nome} · €{eur(c.preco, 3)}
+                  {c.nome} · {eur(c.preco, 3)} €
                 </a>
               ))}
             </div>

@@ -1,6 +1,7 @@
 import Head from "next/head";
 import LayoutPublico, { CtaApp } from "../LayoutPublico";
 import TopoPagina from "../TopoPagina";
+import { RankingLojas } from "../PecasTopo";
 import { Preco } from "../Preco";
 import { Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { breadcrumbLd } from "../lib/seoPrecos";
@@ -107,6 +108,7 @@ export default function SupermercadoMaisBarato({ semanas = [], atual = false }) 
         <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>{titulo.replace(/ \(\d{4}\)$/, "")}</h1>
+        {s?.lojas?.length > 1 && <RankingLojas linhas={s.lojas} max={6} style={{ marginTop: 18 }} />}
         </TopoPagina>
 
         {!s ? (
@@ -127,20 +129,8 @@ export default function SupermercadoMaisBarato({ semanas = [], atual = false }) 
               {" "}Entre a mais barata e a mais cara, a distância foi de {eur(r.distancia.min, 2)} € a {eur(r.distancia.max, 2)} €.
             </p>
 
-            <h2 className="font-display" style={estiloH2}>O cabaz desta semana, por cadeia</h2>
-            <div className="rounded-2xl overflow-hidden" style={estiloCartao}>
-              {s.lojas.map((l, i) => (
-                <div key={l.loja} className="flex items-center justify-between px-4 py-3" style={{ gap: 10, ...linha(i) }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)" }}>
-                    {i + 1}. {l.nome}
-                    {i > 0 && <span className="pj-num" style={{ fontSize: 12, fontWeight: 500, color: "var(--pj-text-faint)" }}> +{eur(l.total - barata.total, 2)} €</span>}
-                  </span>
-                  <Preco valor={l.total} tamanho={19} />
-                </div>
-              ))}
-            </div>
             <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 8, lineHeight: 1.5 }}>
-              Preços online a {dataExtenso(s.dia)}: {s.artigos.join(", ")}. O produto mais barato de cada cadeia, na mesma quantidade.
+              Preços online a {dataExtenso(s.dia)}: {s.artigos.join(", ")}. O produto mais barato de cada cadeia, na mesma quantidade.{s.lojas.length < 3 ? " As outras cadeias não tinham preço para todos os artigos." : ""}
             </p>
 
             {r.semanas > 1 && (

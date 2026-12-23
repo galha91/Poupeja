@@ -151,11 +151,11 @@ async function handler(req, res) {
         const nome = a.q.charAt(0).toUpperCase() + a.q.slice(1);
         notifs.push({
           title: v.motivo === "desceu"
-            ? `🛒 ${nome} desceu para €${eur(atual.valor, 2)}${porUnid}`
+            ? `🛒 ${nome} desceu para ${eur(atual.valor, 2)} €${porUnid}`
             : `🛒 ${nome} em promoção`,
           body: v.motivo === "desceu"
-            ? `No ${atual.loja} — estava a €${eur(a.referencia, 2)}${porUnid} quando começaste a vigiar. ${atual.nome}.`
-            : `No ${atual.loja}, a €${eur(atual.valor, 2)}${porUnid}. ${atual.nome}.`,
+            ? `No ${atual.loja} — estava a ${eur(a.referencia, 2)} €${porUnid} quando começaste a vigiar. ${atual.nome}.`
+            : `No ${atual.loja}, a ${eur(atual.valor, 2)} €${porUnid}. ${atual.nome}.`,
           url: `/?atalho=mercados&q=${encodeURIComponent(a.q)}`,
         });
         notificados[chave] = { valor: atual.valor, dia: hoje.iso };
@@ -167,8 +167,8 @@ async function handler(req, res) {
       if (ultima && diasAte(hoje.iso, ultima) < SUPRESSAO_PRECO_DIAS) continue;
       const porUnid = atual.unidade === "embalagem" ? "" : `/${atual.unidade}`;
       notifs.push({
-        title: `🛒 ${a.q.charAt(0).toUpperCase() + a.q.slice(1)} a €${eur(atual.valor, 2)}${porUnid}`,
-        body: `No ${atual.loja} — abaixo do teu alvo de €${eur(a.alvo, 2)}${porUnid}. ${atual.nome}.`,
+        title: `🛒 ${a.q.charAt(0).toUpperCase() + a.q.slice(1)} a ${eur(atual.valor, 2)} €${porUnid}`,
+        body: `No ${atual.loja} — abaixo do teu alvo de ${eur(a.alvo, 2)} €${porUnid}. ${atual.nome}.`,
         url: `/?atalho=mercados&q=${encodeURIComponent(a.q)}`,
       });
       notificados[`preco_${a.id}`] = hoje.iso;
@@ -184,8 +184,8 @@ async function handler(req, res) {
       const ultima = notificados[`comb_${a.id}`];
       if (ultima && diasAte(hoje.iso, ultima) < SUPRESSAO_COMBUSTIVEL_DIAS) continue;
       notifs.push({
-        title: `⛽ ${a.combTipo} a €${eur(best.preco, 3)}`,
-        body: `No ${best.posto} — abaixo do teu alvo de €${eur(Number(a.precoAlvo), 3)}/litro. Abre para ver perto de ti.`,
+        title: `⛽ ${a.combTipo} a ${eur(best.preco, 3)} €`,
+        body: `No ${best.posto} — abaixo do teu alvo de ${eur(Number(a.precoAlvo), 3)} €/litro. Abre para ver perto de ti.`,
         url: "/",
       });
       notificados[`comb_${a.id}`] = hoje.iso;
@@ -220,7 +220,7 @@ async function handler(req, res) {
       if (c.diaVencimento !== diaAmanha || pagos[c.id]) continue;
       notifs.push({
         title: `📅 ${c.nome} vence amanhã`,
-        body: `€${eur(Number(c.valor || 0), 2)} — dia ${diaAmanha}. Marca como paga quando tratares disto.`,
+        body: `${eur(Number(c.valor || 0), 2)} € — dia ${diaAmanha}. Marca como paga quando tratares disto.`,
         url: "/",
       });
     }
@@ -269,8 +269,8 @@ async function handler(req, res) {
         if (totalMes >= desafio.meta * 0.8 && totalMes < desafio.meta) {
           const falta = desafio.meta - totalMes;
           notifs.push({
-            title: `🎯 Faltam €${eur(falta, 2)} para completares "${desafio.nome}"`,
-            body: `Já poupaste €${eur(totalMes, 2)} este mês. A meta de €${desafio.meta} está mesmo aí.`,
+            title: `🎯 Faltam ${eur(falta, 2)} € para completares "${desafio.nome}"`,
+            body: `Já poupaste ${eur(totalMes, 2)} € este mês. A meta de €${desafio.meta} está mesmo aí.`,
             url: "/",
           });
           notificados[`desafio_${mesAtual}`] = hoje.iso;

@@ -40,9 +40,9 @@ export default function SubscreverFolhetos({ origem = "pagina", titulo = TITULO,
   }
 
   return (
-    <section className="mt-8 rounded-2xl px-5 py-5" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }} aria-label="Receber os folhetos por email">
-      <h2 className="font-display" style={{ fontSize: 18, fontWeight: 600 }}>{titulo}</h2>
-      <p style={{ fontSize: 13.5, color: "var(--pj-text-muted)", lineHeight: 1.55, marginTop: 6 }}>{texto}</p>
+    <section className="mt-8 px-5 py-5" style={{ borderRadius: 24, background: "var(--pj-menta)" }} aria-label="Receber os folhetos por email">
+      <h2 className="font-display" style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.15 }}>{titulo}</h2>
+      <p style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.5, marginTop: 6 }}>{texto}</p>
       {ok ? (
         <p style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-brand-ink)", marginTop: 12 }}>Feito! Recebes o próximo resumo esta semana.</p>
       ) : (
@@ -51,14 +51,14 @@ export default function SubscreverFolhetos({ origem = "pagina", titulo = TITULO,
             <input
               type="email" required value={email} onChange={e => setEmail(e.target.value)}
               placeholder="o.teu@email.pt" autoComplete="email" aria-label="Email"
-              style={{ flex: 1, minWidth: 0, padding: "12px 14px", borderRadius: 12, fontSize: 14, background: "var(--pj-surface)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" }}
+              style={{ flex: 1, minWidth: 0, padding: "12px 14px", borderRadius: 12, fontSize: 16, minHeight: 50, background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" }}
             />
             <button type="submit" disabled={a} className="pj-tap"
               style={{ padding: "12px 18px", borderRadius: 12, background: "var(--pj-brand)", color: "#fff", fontWeight: 600, fontSize: 14, opacity: a ? 0.7 : 1 }}>
               {a ? "…" : "Subscrever"}
             </button>
           </div>
-          <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 10, fontSize: 12, color: "var(--pj-text-muted)", lineHeight: 1.5 }}>
+          <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 10, fontSize: 13, color: "var(--pj-text-muted)", lineHeight: 1.5 }}>
             <input type="checkbox" checked={aceito} onChange={e => setAceito(e.target.checked)} style={{ marginTop: 3 }} />
             <span>Aceito receber o resumo semanal por email. Ver <a href="/privacidade" style={{ color: "var(--pj-brand-ink)", textDecoration: "underline" }}>Política de Privacidade</a>.</span>
           </label>

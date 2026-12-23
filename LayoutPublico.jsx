@@ -50,6 +50,14 @@ function BotaoVoltar() {
   );
 }
 
+/* Todos os links do rodapé, por assunto (o Google chega por aqui às páginas). */
+const RODAPE = [
+  { nome: "Compras", links: [["/precos", "Preços de supermercado"], ["/comparar", "Qual é mais barato?"], ["/barometro", "Barómetro do cabaz"], ["/ceia-de-natal", "Ceia de Natal"], ["/folhetos", "Folhetos"], ["/combustiveis", "Combustíveis"]] },
+  { nome: "Receitas", links: [["/receitas", "Ementas e receitas"], ["/receitas/importar", "Receitas do TikTok"], ["/ementa-semanal-economica", "Ementa da semana"]] },
+  { nome: "Dinheiro e casa", links: [["/salario-liquido", "Salário líquido"], ["/irs", "Escalões de IRS"], ["/euribor", "Euribor hoje"], ["/garantias", "Garantias"], ["/devolucoes", "Devoluções"], ["/ferramentas", "Todas as calculadoras"]] },
+  { nome: "Estado", links: [["/apoios", "Apoios do Estado"], ["/tarifa-social", "Tarifa social"], ["/abono-de-familia", "Abono de família"], ["/prazos", "Prazos do Estado"], ["/poupar", "Poupar por perfil"]] },
+];
+
 /*
  * Layout das páginas públicas de SEO (/combustiveis, /folhetos, /apoios).
  * Conteúdo server-rendered visível ao Google, com o estilo editorial da app
@@ -78,58 +86,45 @@ export default function LayoutPublico({ children, destaqueEmentas = false, subsc
         </div>
       </header>
 
-      <main className="mx-auto px-5 pb-16" style={{ maxWidth: 720 }}>
+      <main className="mx-auto px-5 pb-12" style={{ maxWidth: 720 }}>
         {children}
         {/* As Ementas em destaque em todas as páginas públicas (menos nas de receitas, que já são). */}
         {destaqueEmentas && <DestaqueEmentasPublico />}
-        <PartilharPagina />
         <SoForaDaApp><SubscreverFolhetos origem="paginas-publicas" {...(subscrever || {})} /></SoForaDaApp>
+        <PartilharPagina />
       </main>
 
-      <footer className="mx-auto px-5 pb-12" style={{ maxWidth: 720 }}>
-        <div style={{ height: 1, background: "var(--pj-border)", marginBottom: 20 }} />
-        {/* Cada link com 12px por cima e por baixo: alvos de ~44px. Sem
-            gap vertical, para as áreas de toque não se sobreporem. */}
-        <nav className="pj-rodape flex flex-wrap gap-x-5" style={{ fontSize: 13, fontWeight: 500 }}>
-          <a href="/" style={{ color: "var(--pj-brand-ink)" }}>Abrir o PoupeJá</a>
-          <SoForaDaApp>
-            <a href="/instalar" style={{ color: "var(--pj-text-muted)" }}>Instalar a app</a>
-          </SoForaDaApp>
-          <a href="/combustiveis" style={{ color: "var(--pj-text-muted)" }}>Combustíveis</a>
-          <a href="/folhetos" style={{ color: "var(--pj-text-muted)" }}>Folhetos</a>
-          <a href="/precos" style={{ color: "var(--pj-text-muted)" }}>Preços de supermercado</a>
-          <a href="/comparar" style={{ color: "var(--pj-text-muted)" }}>Qual é mais barato?</a>
-          <a href="/receitas" style={{ color: "var(--pj-brand-ink)", fontWeight: 700 }}>Ementas e receitas</a>
-          <a href="/apoios" style={{ color: "var(--pj-text-muted)" }}>Apoios do Estado</a>
-          <a href="/tarifa-social" style={{ color: "var(--pj-text-muted)" }}>Tarifa social</a>
-          <a href="/prazos" style={{ color: "var(--pj-text-muted)" }}>Prazos do Estado</a>
-          <a href="/euribor" style={{ color: "var(--pj-text-muted)" }}>Euribor hoje</a>
-          <a href="/irs" style={{ color: "var(--pj-text-muted)" }}>Escalões de IRS</a>
-          <a href="/salario-liquido" style={{ color: "var(--pj-text-muted)" }}>Salário líquido</a>
-          <a href="/abono-de-familia" style={{ color: "var(--pj-text-muted)" }}>Abono de família</a>
-          <a href="/ferramentas" style={{ color: "var(--pj-brand-ink)" }}>Todas as calculadoras</a>
-          <a href="/poupar" style={{ color: "var(--pj-text-muted)" }}>Poupar por perfil</a>
-          <a href="/garantias" style={{ color: "var(--pj-text-muted)" }}>Garantias</a>
-          <a href="/devolucoes" style={{ color: "var(--pj-text-muted)" }}>Devoluções</a>
-          <a href="/barometro" style={{ color: "var(--pj-text-muted)" }}>Barómetro do cabaz</a>
-          <a href="/ceia-de-natal" style={{ color: "var(--pj-text-muted)" }}>Ceia de Natal mais barata</a>
-          <a href="/fontes" style={{ color: "var(--pj-text-muted)" }}>Fontes oficiais</a>
-          <a href="/imprensa" style={{ color: "var(--pj-text-muted)" }}>Imprensa</a>
-          <a href="/privacidade" style={{ color: "var(--pj-text-muted)" }}>Privacidade</a>
-        </nav>
-        {/* A app inteira, por secção — sem conta. Quem chega por uma página
-            de SEO tem aqui caminho para o resto (lista, talões, contas…). */}
-        <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase", marginTop: 14 }}>
-          Na app, grátis e sem conta
-        </p>
-        <nav className="pj-rodape flex flex-wrap gap-x-5" style={{ fontSize: 13, fontWeight: 500 }}>
-          {SECOES_APP.map(s => (
-            <a key={s.atalho} href={`/?atalho=${s.atalho}`} rel="nofollow" style={{ color: "var(--pj-text-muted)" }}>{s.curto}</a>
-          ))}
-        </nav>
-        <p style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 14 }}>
-          PoupeJá — folhetos, lista de compras e combustível mais barato. Grátis. Alguns links levam a lojas parceiras e podemos receber comissão; isso não altera os resultados.
-        </p>
+      <footer className="pj-topo" style={{ background: "var(--pj-topo-fundo)", borderRadius: "32px 32px 0 0" }}>
+        <div className="mx-auto px-5" style={{ maxWidth: 720, paddingTop: 30, paddingBottom: 40 }}>
+          <p className="font-display" style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
+            Gasta menos no que compras todas as semanas.
+          </p>
+          <div className="pj-rodape" style={{ marginTop: 22 }}>
+            {RODAPE.map((g) => (
+              <nav key={g.nome} aria-label={g.nome}>
+                <p style={{ fontSize: 14, fontWeight: 700, color: "var(--pj-acao)", marginBottom: 4 }}>{g.nome}</p>
+                {g.links.map(([href, texto]) => <a key={href} href={href}>{texto}</a>)}
+              </nav>
+            ))}
+            {/* A app inteira, por secção — sem conta. Quem chega por uma página
+                de SEO tem aqui caminho para o resto (lista, talões, contas…). */}
+            <nav aria-label="Na app, sem conta">
+              <p style={{ fontSize: 14, fontWeight: 700, color: "var(--pj-acao)", marginBottom: 4 }}>Na app, sem conta</p>
+              {SECOES_APP.map(s => <a key={s.atalho} href={`/?atalho=${s.atalho}`} rel="nofollow">{s.curto}</a>)}
+            </nav>
+            <nav aria-label="PoupeJá">
+              <p style={{ fontSize: 14, fontWeight: 700, color: "var(--pj-acao)", marginBottom: 4 }}>PoupeJá</p>
+              <a href="/">Abrir o PoupeJá</a>
+              <SoForaDaApp><a href="/instalar">Instalar a app</a></SoForaDaApp>
+              <a href="/fontes">Fontes oficiais</a>
+              <a href="/imprensa">Imprensa</a>
+              <a href="/privacidade">Privacidade</a>
+            </nav>
+          </div>
+          <p style={{ fontSize: 13, color: "var(--pj-text-faint)", marginTop: 26, lineHeight: 1.55 }}>
+            Grátis e independente. Alguns links levam a lojas parceiras e podemos receber comissão; isso não altera os resultados.
+          </p>
+        </div>
       </footer>
     </div>
   );
@@ -142,11 +137,11 @@ export function CtaApp({ texto = "Vê isto e muito mais na app — grátis", hre
   return (
     <a
       href={href || (naApp ? "/" : "/instalar")}
-      className="pj-tap flex items-center justify-between no-underline mt-8 rounded-2xl px-5 py-4"
-      style={{ background: "var(--pj-brand)", color: "#fff" }}
+      className="pj-tap press flex items-center justify-between no-underline mt-8 px-5 py-4"
+      style={{ gap: 14, minHeight: 60, borderRadius: 18, background: "var(--pj-brand)", color: "#fff" }}
     >
-      <span style={{ fontSize: 16, fontWeight: 700 }}>{texto}</span>
-      <ArrowRight size={18} />
+      <span style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.3, textWrap: "balance" }}>{texto}</span>
+      <ArrowRight size={20} style={{ flex: "none" }} />
     </a>
   );
 }

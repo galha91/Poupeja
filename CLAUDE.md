@@ -78,6 +78,15 @@ próprio: a classe `.pj-topo`. O amarelo (`--pj-acao`) é só para a poupança e
 para a ação principal dentro do verde. `tests/layoutVerde.test.mjs` falha se
 uma página ficar de fora.
 
+A resposta vai dentro do topo, antes do texto: `PecasTopo.jsx`
+(`VencedorTopo` nos preços de um artigo, `RankingLojas` nos cabazes,
+`PrecosTopo` nos combustíveis, `DueloTopo` em X vs Y). Receitas mostram-se
+pela fotografia (`ReceitasFotos.jsx`), cadeias pelo logótipo local
+(`LogoMini.jsx`). O € vem sempre depois do número. O Início só mostra o cabaz
+com 3 ou mais cadeias; com menos, mostra o mais barato artigo a artigo
+(`lib/melhoresArtigos.js`). O TikTok (`CartaoImportar.jsx`) está no Início, nas
+Receitas e nas páginas de receitas.
+
 ## Onde ver o consumo
 
 - **Supabase:** tabela `consumo_supabase` (bytes por tabela e por dia, contados

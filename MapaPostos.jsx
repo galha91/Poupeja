@@ -38,10 +38,10 @@ function configPino(p, variante, min) {
   const barato = min && Math.abs(p.preco - min) < 0.001;
   return {
     cor: barato ? "#f97316" : "#1e293b",
-    label: `€${eur(p.preco, 3)}`,
+    label: `${eur(p.preco, 3)} €`,
     titulo: p.nome || p.posto || "",
     sub: `${esc(p.municipio || "")}${p.distancia != null ? ` · ${p.distancia} km` : ""}`,
-    destaque: `€${eur(p.preco, 3)} por litro`,
+    destaque: `${eur(p.preco, 3)} € por litro`,
   };
 }
 

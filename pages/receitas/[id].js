@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { Clock, Users, Leaf, ChefHat } from "lucide-react";
 import TopoPagina from "../../TopoPagina";
+import { FilaReceitas } from "../../ReceitasFotos";
 import LayoutPublico from "../../LayoutPublico";
 import { receitas, formatarTempo, rendimento } from "../../lib/receitas/motor";
 import { BotaoAbrirPoupeja } from "../../PaginasPrecos";
@@ -114,13 +115,12 @@ function Receita({ receita, outras, colecoes = [], custo = null }) {
             e mostra, e "🍲 Caldo verde" não é o nome da receita. À vista
             continua igual, ao lado. */}
         <div className="flex items-baseline" style={{ gap: 8, marginTop: 10 }}>
-          <span aria-hidden="true" style={{ fontSize: 28, lineHeight: 1.15 }}>{receita.emoji}</span>
+          {!fotos && <span aria-hidden="true" style={{ fontSize: 28, lineHeight: 1.15 }}>{receita.emoji}</span>}
           <h1 className="font-display" style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
             {receita.nome}
           </h1>
         </div>
-        </TopoPagina>
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1" style={{ fontSize: 13.5, color: "var(--pj-text-muted)", marginTop: 12 }}>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1" style={{ fontSize: 15, color: "var(--pj-text-muted)", marginTop: 12 }}>
           <span className="inline-flex items-center gap-1.5"><Clock size={13} /> {formatarTempo(receita.tempoMin)}</span>
           <span className="inline-flex items-center gap-1.5"><Users size={13} /> {rende}</span>
           {pessoaTxt ? (
@@ -136,6 +136,7 @@ function Receita({ receita, outras, colecoes = [], custo = null }) {
           {receita.airfryer && <span className="inline-flex items-center gap-1.5"><ChefHat size={13} /> air fryer</span>}
           {receita.veg && <span className="inline-flex items-center gap-1.5"><Leaf size={13} /> vegetariano</span>}
         </p>
+        </TopoPagina>
 
         <div style={{ marginTop: 20 }}>
           <FotoReceita id={receita.id} nome={receita.nome} prioridade preco={pessoaTxt ? `${pessoaTxt} por ${porUm}` : null} />
@@ -246,25 +247,8 @@ function Receita({ receita, outras, colecoes = [], custo = null }) {
         <h2 className="font-display" style={{ fontSize: 20, fontWeight: 600, marginTop: 36, marginBottom: 14 }}>
           Receitas parecidas
         </h2>
-        <div className="flex flex-wrap gap-2">
-          {outras.map(o => (
-            <a
-              key={o.id}
-              href={`/receitas/${o.id}`}
-              className="pj-tap no-underline"
-              style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-brand-ink)", background: "var(--pj-card)", border: "1px solid var(--pj-border)", borderRadius: 12, padding: "8px 14px" }}
-            >
-              {o.emoji} {o.nome}
-            </a>
-          ))}
-          <a
-            href="/receitas"
-            className="pj-tap no-underline"
-            style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-text-muted)", background: "var(--pj-card)", border: "1px solid var(--pj-border)", borderRadius: 12, padding: "8px 14px" }}
-          >
-            Todas as receitas
-          </a>
-        </div>
+        <FilaReceitas receitas={outras} />
+        <p style={{ marginTop: 14 }}><a href="/receitas" className="pj-alvo" style={{ fontSize: 15.5, fontWeight: 600, color: "var(--pj-brand-ink)", textDecoration: "underline", textUnderlineOffset: 3 }}>Todas as receitas</a></p>
 
       </div>
     </LayoutPublico>
@@ -297,7 +281,7 @@ export async function getStaticProps({ params }) {
   return {
     props: {
       receita,
-      outras: parecidas(receita).map(e => ({ id: e.id, nome: e.nome, emoji: e.emoji })),
+      outras: parecidas(receita).map(e => ({ id: e.id, nome: e.nome, emoji: e.emoji, tempoMin: e.tempoMin, custo: e.custo })),
       colecoes: colecoesDaReceita(receita).map(c => ({ slug: c.slug, titulo: c.titulo })),
       custo: JSON.parse(JSON.stringify(custo)),
     },

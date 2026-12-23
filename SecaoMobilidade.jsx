@@ -678,7 +678,7 @@ function SubCombustiveis() {
               </p>
               {melhor.desconto ? (
                 <p className="pj-num text-[11px] font-semibold text-[color:var(--pj-brand-ink)] mt-1">
-                  Com o teu desconto de {String(melhor.desconto).replace(".", ",")} cênt. · afixado €{eur(melhor.precoAfixado, 3)}
+                  Com o teu desconto de {String(melhor.desconto).replace(".", ",")} cênt. · afixado {eur(melhor.precoAfixado, 3)} €
                 </p>
               ) : null}
               {/*
@@ -925,7 +925,7 @@ function SubCombustiveis() {
                     <Preco valor={c.preco} casas={3} tamanho={20} cor="var(--pj-text)" />
                     {c.desconto ? (
                       <p className="pj-num text-[11px] text-[color:var(--pj-brand-ink)] font-semibold mt-0.5">
-                        com desconto · afixado €{eur(c.precoAfixado, 3)}
+                        com desconto · afixado {eur(c.precoAfixado, 3)} €
                       </p>
                     ) : (
                       <p className="text-[11px] text-[color:var(--pj-text-faint)] mt-0.5">por litro</p>
@@ -1873,7 +1873,7 @@ function SubAvisos() {
         if (a.tipo === "combustivel") {
           const best = comb.filter(c => c.tipo === a.combTipo).sort((x, y) => x.preco - y.preco)[0];
           if (best && best.preco <= a.precoAlvo)
-            novos.push({ id: a.id, texto: `${a.combTipo} a €${eur(best.preco, 3)} no ${best.posto}` });
+            novos.push({ id: a.id, texto: `${a.combTipo} a ${eur(best.preco, 3)} € no ${best.posto}` });
         } else {
           const livres = postos.filter(p => p.estado === "disponível" && parseFloat(p.distancia || 99) <= a.distAlvo);
           if (livres.length)
@@ -2032,7 +2032,7 @@ function SubAvisos() {
                 {a.tipo === "combustivel" ? (
                   <>
                     <p className="font-semibold text-sm" style={{ color: "var(--pj-text)" }}>{a.combTipo}</p>
-                    <p className="text-xs" style={{ color: "var(--pj-text-faint)" }}>Avisar abaixo de {a.precoAlvo != null ? `€${eur(a.precoAlvo, 3)}` : "—"} por litro</p>
+                    <p className="text-xs" style={{ color: "var(--pj-text-faint)" }}>Avisar abaixo de {a.precoAlvo != null ? `${eur(a.precoAlvo, 3)} €` : "—"} por litro</p>
                   </>
                 ) : (
                   <>

@@ -3,11 +3,12 @@ import { createPortal } from "react-dom";
 import { Clock, ChefHat, Leaf, Lock, Unlock, RefreshCw, ShoppingCart, Check, Sparkles, SlidersHorizontal, ChevronDown, Star, CalendarDays, Minus, Plus, ThumbsDown, Trash2, MoreHorizontal, Share2 } from "lucide-react";
 import {
   receitas, receitaPorId, compativel, gerarPlano, regenerar, trocarDia, alternarFixa, comprasDoPlano,
-  mediaDoPlano, porcoesNoPlano, sugestaoDaSemana, formatarTempo, DIAS, DIETAS, VONTADES, EQUIPAMENTOS,
+  mediaDoPlano, porcoesNoPlano, sugestaoDaSemana, formatarTempo, rendimento, DIAS, DIETAS, VONTADES, EQUIPAMENTOS,
   rejeitar, ajustarDia, dosesDoDia, semanaNova, MODOS_TROCA, MAX_CONVIDADOS, almocoDe, marmitasDoPlano, entradasDoPlano,
 } from "./lib/receitas/motor";
 import DespensaReceitas from "./DespensaReceitas";
 import CartaoImportar from "./CartaoImportar";
+import { CartaoFoto } from "./ReceitasFotos";
 import ReceitaDetalhe, { BadgeCusto, lerAvaliacoes, CustosReceitas } from "./ReceitaDetalhe";
 import { adicionarALista } from "./lib/receitas/paraLista";
 import { custoDoPlano, eurosPP } from "./lib/receitasCusto";
@@ -90,6 +91,15 @@ function CartaoReceita({ r, onAbrir, estrelas, destaque }) {
         <Meta r={r} claro={destaque} />
       </span>
     </button>
+  );
+}
+
+/* No livro de receitas: a fotografia grande, com o custo por pessoa. */
+function CartaoLivro({ r, onAbrir, estrelas }) {
+  const custo = useContext(CustosReceitas)?.[r.id];
+  return (
+    <CartaoFoto onClick={() => onAbrir(r)}
+      r={{ id: r.id, nome: r.nome, emoji: r.emoji, tempoMin: r.tempoMin, custo: r.custo, preco: custo ? `${eurosPP(custo)}/${rendimento(1, r.un).slice(2)}` : null, extra: estrelas ? `★ ${estrelas}` : `${r.nutricao.kcal} kcal` }} />
   );
 }
 
@@ -865,9 +875,9 @@ function SecaoEmentasConteudo({ setTab }) {
         ))}
       </div>
 
-      <div className="mx-4 flex flex-col gap-2.5 pb-4">
+      <div className="mx-4 pb-6 pj-grelha-receitas">
         {visiveis.filter((r) => plano || filtro !== "todas" || categoria !== "todas" || r.id !== sugestao.id).map((r) => (
-          <CartaoReceita key={r.id} r={r} onAbrir={(x) => abrir(x)} estrelas={aval[r.id]?.estrelas} />
+          <CartaoLivro key={r.id} r={r} onAbrir={abrir} estrelas={aval[r.id]?.estrelas} />
         ))}
         {!visiveis.length && (
           <p className="text-center py-6" style={{ fontSize: 13, color: "var(--pj-text-muted)" }}>Nenhuma receita com este filtro serve às tuas preferências.</p>

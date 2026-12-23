@@ -151,7 +151,7 @@ export default function SecaoPoupanca({ setTab, retrato, onAbrirRetrato }) {
           <div className="inline-flex items-center" style={{ gap: 9, marginTop: 20, padding: "10px 14px", borderRadius: 12, background: "var(--pj-brand-wash)" }}>
             {dados.tendencia > 0 ? <TrendingUp size={16} style={{ color: "var(--pj-brand-ink)" }} /> : <TrendingDown size={16} style={{ color: "var(--pj-danger)" }} />}
             <span style={{ fontSize: 12.5, fontWeight: 600, color: dados.tendencia > 0 ? "var(--pj-brand-ink)" : "var(--pj-danger)" }}>
-              {dados.tendencia > 0 ? "+" : "−"}€{eur(Math.abs(dados.tendencia), 2)} face a {dados.nomeMesAnterior}
+              {dados.tendencia > 0 ? "+" : "−"}{eur(Math.abs(dados.tendencia), 2)} € face a {dados.nomeMesAnterior}
             </span>
           </div>
         )}
@@ -188,7 +188,7 @@ export default function SecaoPoupanca({ setTab, retrato, onAbrirRetrato }) {
             <div className="rounded-2xl p-4" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
               <p className="text-[10px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Melhor mês</p>
               <p className="font-display text-xl font-semibold mt-1" style={{ color: "var(--pj-text)" }}>
-                €{eur(dados.melhorMes ? dados.melhorMes.v : 0, 2)}
+                {eur(dados.melhorMes ? dados.melhorMes.v : 0, 2)} €
               </p>
               <p className="text-[11px] mt-0.5" style={{ color: "var(--pj-text-faint)" }}>
                 {dados.melhorMes ? cap(dados.melhorMes.labelLong) : "—"}
@@ -196,7 +196,7 @@ export default function SecaoPoupanca({ setTab, retrato, onAbrirRetrato }) {
             </div>
             <div className="rounded-2xl p-4" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
               <p className="text-[10px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Média mensal</p>
-              <p className="font-display text-xl font-semibold mt-1" style={{ color: "var(--pj-text)" }}>€{eur(dados.mediaMensal, 2)}</p>
+              <p className="font-display text-xl font-semibold mt-1" style={{ color: "var(--pj-text)" }}>{eur(dados.mediaMensal, 2)} €</p>
               <p className="text-[11px] mt-0.5" style={{ color: "var(--pj-text-faint)" }}>nos meses com dados</p>
             </div>
           </div>
@@ -219,7 +219,7 @@ export default function SecaoPoupanca({ setTab, retrato, onAbrirRetrato }) {
           {barSelecionada && (
             <div className="mb-3 mx-auto text-center rounded-2xl py-2.5 px-4" style={{ background: "var(--pj-brand-wash)" }}>
               <p className="text-[11px] font-semibold" style={{ color: "var(--pj-text-faint)" }}>{cap(barSelecionada.labelLong)}</p>
-              <p className="font-display text-lg font-semibold" style={{ color: "var(--pj-brand-ink)" }}>€{eur(barSelecionada.v, 2)}</p>
+              <p className="font-display text-lg font-semibold" style={{ color: "var(--pj-brand-ink)" }}>{eur(barSelecionada.v, 2)} €</p>
             </div>
           )}
 
@@ -287,7 +287,7 @@ export default function SecaoPoupanca({ setTab, retrato, onAbrirRetrato }) {
                       <p className="text-sm font-semibold" style={{ color: "var(--pj-text)" }}>
                         {cap(m.labelLong)} {isAtual && <span className="text-[10px] font-semibold ml-1" style={{ color: "var(--pj-brand-ink)" }}>• atual</span>}
                       </p>
-                      <p className="font-display text-sm font-semibold" style={{ color: "var(--pj-brand-ink)" }}>€{eur(m.v, 2)}</p>
+                      <p className="font-display text-sm font-semibold" style={{ color: "var(--pj-brand-ink)" }}>{eur(m.v, 2)} €</p>
                     </div>
                     <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: "var(--pj-subtle)" }}>
                       <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "var(--pj-brand)" }} />

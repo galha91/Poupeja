@@ -1,4 +1,5 @@
 import { ArrowRight, Bell } from "lucide-react";
+import LogoMini from "./LogoMini";
 import { evento } from "./lib/analytics";
 import { euros, porUnidade, dataCurta, SEM_PRECOS_ONLINE } from "./lib/seoFormato";
 
@@ -9,9 +10,9 @@ import { euros, porUnidade, dataCurta, SEM_PRECOS_ONLINE } from "./lib/seoFormat
  */
 
 export const estiloRotulo = { fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" };
-export const estiloH1 = { fontSize: 30, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.02em", marginTop: 10 };
-export const estiloH2 = { fontSize: 20, fontWeight: 600, marginTop: 36, marginBottom: 12 };
-export const estiloTexto = { fontSize: 14.5, color: "var(--pj-text-muted)", lineHeight: 1.6, marginTop: 12 };
+export const estiloH1 = { fontSize: 32, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.02em", marginTop: 10 };
+export const estiloH2 = { fontSize: 24, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.02em", marginTop: 40, marginBottom: 14, textWrap: "balance" };
+export const estiloTexto = { fontSize: 15.5, color: "var(--pj-text-muted)", lineHeight: 1.6, marginTop: 12 };
 export const estiloCartao = { background: "var(--pj-card)", border: "1px solid var(--pj-border)" };
 const estiloLink = { color: "var(--pj-brand-ink)", textDecoration: "underline", textUnderlineOffset: 2 };
 
@@ -64,47 +65,46 @@ export function BotaoAlertaPreco({ href, texto = "Avisa-me quando baixar", detal
   );
 }
 
-/* Preços de um artigo, uma linha por cadeia; a primeira é a mais barata. */
+/*
+ * Preços de um artigo, uma linha por cadeia; a primeira é a mais barata. A
+ * barra diz a distância ao mais barato sem obrigar a fazer contas.
+ */
 export function TabelaPrecos({ ofertas, unidade }) {
   const u = porUnidade(unidade);
   // Os preços não são todos do mesmo dia: o que for mais antigo do que o
   // mais recente diz quando foi visto, para ninguém o tomar pelo de hoje.
   const recente = ofertas.reduce((m, o) => (o.dia && o.dia > m ? o.dia : m), "");
-  const cab = { fontSize: 11, fontWeight: 600, color: "var(--pj-text-faint)", textTransform: "uppercase", letterSpacing: "0.06em", padding: "10px 12px", textAlign: "left" };
+  const caro = Math.max(...ofertas.map((o) => o.valor));
+  const barato = ofertas[0].valor;
   return (
-    <div className="rounded-2xl overflow-hidden mt-6" style={estiloCartao}>
-      {/* Larguras fixas: a 360 px a coluna do preço saía do cartão e o
-          número que a pessoa veio ver ficava cortado. */}
-      <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
-        <colgroup><col /><col style={{ width: 86 }} /><col style={{ width: 92 }} /></colgroup>
-        <thead>
-          <tr>
-            <th scope="col" style={cab}>Cadeia</th>
-            <th scope="col" style={{ ...cab, textAlign: "right", padding: "10px 6px" }}>Embalagem</th>
-            <th scope="col" style={{ ...cab, textAlign: "right" }}>{u ? `€${u}` : "Preço"}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {ofertas.map((o, i) => (
-            <tr key={o.loja} style={{ borderTop: "1px solid var(--pj-subtle)", background: i === 0 ? "var(--pj-brand-wash)" : "transparent" }}>
-              <td style={{ padding: "12px", overflowWrap: "anywhere", borderLeft: `3px solid ${i === 0 ? "var(--pj-brand)" : "transparent"}` }}>
-                <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)" }}>
-                  {o.lojaNome}{i === 0 && <span style={{ fontSize: 11, fontWeight: 700, color: "var(--pj-brand-ink)", marginLeft: 8, whiteSpace: "nowrap" }}>MAIS BARATO</span>}
-                </span>
-                {o.produto && <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-faint)", marginTop: 2 }}>{o.produto}</span>}
-                {o.dia && o.dia < recente && <span style={{ display: "block", fontSize: 11.5, fontWeight: 600, color: "var(--pj-warn)", marginTop: 2 }}>Preço visto a {dataCurta(o.dia, { ano: false })}</span>}
-              </td>
-              <td className="pj-num" style={{ padding: "12px 6px", textAlign: "right", fontSize: 13.5, color: "var(--pj-text-muted)", whiteSpace: "nowrap" }}>
-                {o.preco > 0 ? `${euros(o.preco)} €` : "—"}
-              </td>
-              <td className="pj-num font-display" style={{ padding: "12px", textAlign: "right", fontSize: 17, fontWeight: 600, color: i === 0 ? "var(--pj-brand-ink)" : "var(--pj-text)", whiteSpace: "nowrap" }}>
-                {euros(o.valor)} €
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ol className="overflow-hidden" style={{ ...estiloCartao, listStyle: "none", padding: 0, margin: 0, borderRadius: 20 }}>
+      {ofertas.map((o, i) => (
+        <li key={o.loja} style={{ padding: "14px 16px", borderTop: i ? "1px solid var(--pj-subtle)" : 0 }}>
+          <div className="flex items-center" style={{ gap: 12 }}>
+            <LogoMini loja={o.lojaNome} px={36} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 16, fontWeight: 700, color: "var(--pj-text)" }}>{o.lojaNome}</span>
+              {o.produto && <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 13, color: "var(--pj-text-muted)", lineHeight: 1.35, marginTop: 1 }}>{o.produto}</span>}
+            </span>
+            <span style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+              <span className="pj-num font-display" style={{ display: "block", fontSize: 20, fontWeight: 600, color: i === 0 ? "var(--pj-brand-ink)" : "var(--pj-text)" }}>
+                {euros(o.valor)} €{u && <span style={{ fontSize: 13 }}>{u}</span>}
+              </span>
+              {o.preco > 0 && Math.abs(o.preco - o.valor) >= 0.005 && <span className="pj-num" style={{ display: "block", fontSize: 13, color: "var(--pj-text-muted)", marginTop: 1 }}>embalagem {euros(o.preco)} €</span>}
+            </span>
+          </div>
+          <div aria-hidden="true" style={{ height: 6, marginTop: 10, marginLeft: 48, borderRadius: 3, background: "var(--pj-subtle)", overflow: "hidden" }}>
+            <div style={{ width: `${Math.max(4, (o.valor / caro) * 100)}%`, height: "100%", borderRadius: 3, background: i === 0 ? "var(--pj-brand)" : "var(--pj-text-faint)", opacity: i === 0 ? 1 : 0.42 }} />
+          </div>
+          {((o.dia && o.dia < recente) || (i > 0 && o.valor > barato)) && (
+            <p style={{ fontSize: 13, marginTop: 6, marginLeft: 48, color: "var(--pj-text-muted)" }}>
+              {i > 0 && o.valor > barato && <>mais {Math.round((o.valor / barato - 1) * 100)}%</>}
+              {o.dia && o.dia < recente && <span style={{ fontWeight: 600, color: "var(--pj-warn)" }}>{i > 0 && o.valor > barato ? " · " : ""}preço visto a {dataCurta(o.dia, { ano: false })}</span>}
+            </p>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -125,7 +125,7 @@ export function Pilulas({ itens }) {
     <div className="flex flex-wrap gap-2">
       {itens.map((it) => (
         <a key={it.href} href={it.href} className="pj-tap no-underline"
-          style={{ fontSize: 13, fontWeight: 600, color: it.fraco ? "var(--pj-text-muted)" : "var(--pj-brand-ink)", ...estiloCartao, borderRadius: 12, padding: "8px 14px" }}>
+          style={{ display: "inline-flex", alignItems: "center", minHeight: 42, fontSize: 14.5, fontWeight: 600, color: it.fraco ? "var(--pj-text-muted)" : "var(--pj-brand-ink)", ...estiloCartao, borderRadius: 21, padding: "0 16px" }}>
           {it.texto}
         </a>
       ))}
@@ -139,21 +139,22 @@ export function Pilulas({ itens }) {
  */
 export function ListaArtigos({ artigos, mostrarLoja = true }) {
   return (
-    <div className="rounded-2xl overflow-hidden" style={estiloCartao}>
+    <div className="overflow-hidden" style={{ ...estiloCartao, borderRadius: 20 }}>
       {artigos.map((a, i) => (
-        <a key={a.slug} href={a.href || `/precos/${a.slug}`} className="flex items-center justify-between gap-3 px-4 py-3 no-underline"
-          style={i > 0 ? { borderTop: "1px solid var(--pj-subtle)" } : {}}>
-          <span style={{ minWidth: 0 }}>
-            <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>{a.nome}</span>
-            {a.contexto && <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-faint)", marginTop: 1 }}>{a.contexto}</span>}
+        <a key={a.slug} href={a.href || `/precos/${a.slug}`} className="flex items-center gap-3 px-4 no-underline"
+          style={{ minHeight: 60, paddingTop: 10, paddingBottom: 10, ...(i > 0 ? { borderTop: "1px solid var(--pj-subtle)" } : {}) }}>
+          {mostrarLoja && a.vencedor?.lojaNome && <LogoMini loja={a.vencedor.lojaNome} px={34} />}
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontSize: 15.5, fontWeight: 600, lineHeight: 1.3, color: "var(--pj-text)" }}>{a.nome}</span>
+            {a.contexto && <span style={{ display: "block", fontSize: 13, color: "var(--pj-text-muted)", marginTop: 1 }}>{a.contexto}</span>}
             {!a.contexto && mostrarLoja && a.vencedor && (
-              <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-faint)", marginTop: 1 }}>
-                Mais barato no {a.vencedor.lojaNome}{a.pct >= 1 ? ` · ${a.pct}% abaixo do 2.º` : ""}
+              <span style={{ display: "block", fontSize: 13, color: "var(--pj-text-muted)", marginTop: 1 }}>
+                {a.vencedor.lojaNome}{a.pct >= 1 ? <>, <strong style={{ color: "var(--pj-brand-ink)" }}>menos {a.pct}%</strong></> : ""}
               </span>
             )}
           </span>
           {a.vencedor
-            ? <span className="pj-num font-display flex-shrink-0" style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)", whiteSpace: "nowrap" }}>{euros(a.vencedor.valor)} €{porUnidade(a.unidade)}</span>
+            ? <span className="pj-num font-display flex-shrink-0" style={{ fontSize: 18, fontWeight: 600, color: "var(--pj-brand-ink)", whiteSpace: "nowrap" }}>{euros(a.vencedor.valor)} €{porUnidade(a.unidade)}</span>
             : <span style={{ fontSize: 12, color: "var(--pj-text-faint)" }}>ver</span>}
         </a>
       ))}

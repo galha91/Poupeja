@@ -99,7 +99,7 @@ export default function CombustiveisSemana({ v }) {
                       <Variacao diff={pais.diffCent} />
                     </div>
                     <p style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 6 }}>
-                      {pais.n} postos · o mais barato do país a €{eur(pais.minimo, 3)}
+                      {pais.n} postos · o mais barato do país a {eur(pais.minimo, 3)} €
                     </p>
                   </div>
                   {marcas.length > 0 && (
@@ -110,7 +110,7 @@ export default function CombustiveisSemana({ v }) {
                           <div key={m.marca} className="flex items-center justify-between px-4 py-3" style={{ gap: 10, ...(i ? { borderTop: "1px solid var(--pj-subtle)" } : {}) }}>
                             <div style={{ minWidth: 0 }}>
                               <p className="truncate" style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>{m.marca}</p>
-                              <p className="pj-num" style={{ fontSize: 12, color: "var(--pj-text-faint)" }}>média €{eur(m.media, 3)} · {m.n} postos</p>
+                              <p className="pj-num" style={{ fontSize: 12, color: "var(--pj-text-faint)" }}>média {eur(m.media, 3)} € · {m.n} postos</p>
                             </div>
                             <Variacao diff={m.diffCent} />
                           </div>

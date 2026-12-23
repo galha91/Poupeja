@@ -4,6 +4,7 @@ import { descreverFrescura } from "../../../lib/frescura";
 import { Preco, LinhaPreco } from "../../../Preco";
 import LayoutPublico from "../../../LayoutPublico";
 import TopoPagina from "../../../TopoPagina";
+import { PrecosTopo } from "../../../PecasTopo";
 import { BotaoAbrirPoupeja } from "../../../PaginasPrecos";
 import { dadosMarcaCombustivel } from "../../../lib/municipios";
 import { URL_SITE } from "../../../lib/site";
@@ -29,11 +30,11 @@ export default function MarcaCombustivel({ dados }) {
   const canonical = `${URL_SITE}/combustiveis/marca/${marca.slug}`;
   const gasoleo = tipos.find((t) => t.tipo === "Gasóleo");
   const titulo = [
-    gasoleo && `Preço gasóleo ${marca.nome}${hoje}: média €${eur(gasoleo.media, 3)} | PoupeJá`,
+    gasoleo && `Preço gasóleo ${marca.nome}${hoje}: média ${eur(gasoleo.media, 3)} € | PoupeJá`,
     `Combustível ${marca.nome}${hoje}: preços | PoupeJá`,
   ].filter(Boolean).find((t) => t.length <= 60) || `${marca.nome}: preços | PoupeJá`;
   const descricao = `Preços ${marca.nome}${hoje} em ${marca.nPostos} postos (dados DGEG)` +
-    (gasoleo ? `: gasóleo com média de €${eur(gasoleo.media, 3)}/L, ${gasoleo.posicao}.ª marca mais barata de ${gasoleo.deMarcas}.` : ".");
+    (gasoleo ? `: gasóleo com média de ${eur(gasoleo.media, 3)} €/L, ${gasoleo.posicao}.ª marca mais barata de ${gasoleo.deMarcas}.` : ".");
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -70,22 +71,9 @@ export default function MarcaCombustivel({ dados }) {
           <strong style={{ color: "var(--pj-text)" }}>{marca.nPostos} postos {marca.nome}</strong> com preço comunicado à DGEG.
           {gasoleo && <> No gasóleo, é a <strong style={{ color: "var(--pj-text)" }}>{gasoleo.posicao}.ª marca mais barata</strong> de {gasoleo.deMarcas}, pela média.</>}
         </p>
+        <PrecosTopo itens={tipos.map((t) => ({ rotulo: `${t.tipo}, média`, valor: t.media, onde: `desde ${eur(t.minimo, 3)} €`, nota: t.vsPais != null && Math.abs(t.vsPais) >= 0.1 ? `${eur(Math.abs(t.vsPais), 1)} cênt. ${t.vsPais < 0 ? "abaixo" : "acima"} da média do país` : null }))} />
         </TopoPagina>
 
-        <div className="grid gap-3 mt-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
-          {tipos.map((t) => (
-            <div key={t.tipo} className="rounded-2xl p-4" style={cartao}>
-              <p style={rotulo}>{t.tipo} · média</p>
-              <p style={{ marginTop: 8 }}><Preco valor={t.media} casas={3} tamanho={30} /></p>
-              <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 2 }}>mais barato €{eur(t.minimo, 3)} · {t.n} postos</p>
-              {t.vsPais != null && Math.abs(t.vsPais) >= 0.1 && (
-                <p style={{ fontSize: 12, marginTop: 6, fontWeight: 600, color: t.vsPais < 0 ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
-                  {eur(Math.abs(t.vsPais), 1)} cênt. {t.vsPais < 0 ? "abaixo" : "acima"} da média do país
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
 
         {baratos.length > 0 && (
           <>
@@ -108,7 +96,7 @@ export default function MarcaCombustivel({ dados }) {
                   style={i > 0 ? { borderTop: "1px solid var(--pj-subtle)" } : {}}>
                   <span>
                     <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>{d.nome}</span>
-                    <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-faint)" }}>{d.n} postos · mais barato €{eur(d.minimo, 3)}</span>
+                    <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-faint)" }}>{d.n} postos · mais barato {eur(d.minimo, 3)} €</span>
                   </span>
                   <span className="flex-shrink-0"><Preco valor={d.media} casas={3} tamanho={16} /></span>
                 </a>
