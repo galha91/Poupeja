@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { ArrowRight } from "lucide-react";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import { SECOES_APP as SECOES } from "../lib/secoesApp";
 
 /*
@@ -21,13 +22,15 @@ export default function NaoEncontrada() {
         <title>Página não encontrada | PoupeJá</title>
         <meta name="robots" content="noindex" />
       </Head>
-      <div style={{ paddingTop: 32, paddingBottom: 48 }}>
+      <div style={{ paddingBottom: 48 }}>
+        <TopoPagina>
         <h1 className="font-display" style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em" }}>
           Este link já não existe
         </h1>
         <p style={{ fontSize: 14.5, color: "var(--pj-text-muted)", marginTop: 8, lineHeight: 1.5 }}>
           Mas está tudo na app — grátis e sem criar conta.
         </p>
+        </TopoPagina>
 
         <a href="/" className="pj-tap inline-flex items-center no-underline"
           style={{ gap: 8, marginTop: 20, padding: "13px 20px", borderRadius: 14, background: "var(--pj-brand)", color: "#fff", fontSize: 15, fontWeight: 600 }}>

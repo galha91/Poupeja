@@ -3,23 +3,26 @@ import { createPortal } from "react-dom";
 import { Clock, ChefHat, Leaf, Lock, Unlock, RefreshCw, ShoppingCart, Check, Sparkles, SlidersHorizontal, ChevronDown, Star, CalendarDays, Minus, Plus, ThumbsDown, Trash2, MoreHorizontal, Share2 } from "lucide-react";
 import {
   receitas, receitaPorId, compativel, gerarPlano, regenerar, trocarDia, alternarFixa, comprasDoPlano,
-  mediaDoPlano, porcoesNoPlano, sugestaoDaSemana, formatarTempo, DIAS, DIETAS, VONTADES, EQUIPAMENTOS,
+  mediaDoPlano, porcoesNoPlano, sugestaoDaSemana, formatarTempo, rendimento, DIAS, DIETAS, VONTADES, EQUIPAMENTOS,
   rejeitar, ajustarDia, dosesDoDia, semanaNova, MODOS_TROCA, MAX_CONVIDADOS, almocoDe, marmitasDoPlano, entradasDoPlano,
 } from "./lib/receitas/motor";
 import DespensaReceitas from "./DespensaReceitas";
 import CartaoImportar from "./CartaoImportar";
+import { CartaoFoto } from "./ReceitasFotos";
 import ReceitaDetalhe, { BadgeCusto, lerAvaliacoes, CustosReceitas } from "./ReceitaDetalhe";
 import { adicionarALista } from "./lib/receitas/paraLista";
 import { custoDoPlano, eurosPP } from "./lib/receitasCusto";
 import FotoReceita from "./FotoReceita";
 import { temFoto } from "./lib/receitas/fotos";
 import EmentasAssistente from "./EmentasAssistente";
-import { marcarEmentasVistas, Azulejos } from "./DestaqueEmentas";
+import { marcarEmentasVistas } from "./DestaqueEmentas";
 import CompararLista from "./CompararLista";
 import { MAX_ARTIGOS } from "./lib/listaCompras";
 import { evento } from "./lib/analytics";
 import { PARAM_SEMANA, codificarSemana, descodificarSemana, planoDaSemana } from "./lib/receitas/semanaPartilhada";
 import { partilharSemana } from "./lib/partilhar";
+import { semanaDeHoje } from "./lib/receitas/semanaDeHoje";
+import { SS_JANTARES } from "./lib/receitas/jantarInicio";
 import { avaliarOrcamento } from "./lib/orcamentoLista";
 import { eur } from "./lib/formato";
 
@@ -91,6 +94,15 @@ function CartaoReceita({ r, onAbrir, estrelas, destaque }) {
   );
 }
 
+/* No livro de receitas: a fotografia grande, com o custo por pessoa. */
+function CartaoLivro({ r, onAbrir, estrelas }) {
+  const custo = useContext(CustosReceitas)?.[r.id];
+  return (
+    <CartaoFoto onClick={() => onAbrir(r)}
+      r={{ id: r.id, nome: r.nome, emoji: r.emoji, tempoMin: r.tempoMin, custo: r.custo, preco: custo ? `${eurosPP(custo)}/${rendimento(1, r.un).slice(2)}` : null, extra: estrelas ? `★ ${estrelas}` : `${r.nutricao.kcal} kcal` }} />
+  );
+}
+
 const ETIQUETA = { padding: "2px 8px", borderRadius: 8, background: "var(--pj-accent-wash)", color: "var(--pj-accent)" };
 
 /*
@@ -129,7 +141,9 @@ function DiaPlano({ rotulo, r, entrada, nota, almoco, onAbrir, onAbrirAlmoco, on
       )}
       <div className="rounded-2xl flex items-center" style={{ background: "var(--pj-card)", border: `1px solid ${fixa ? "var(--pj-brand)" : "var(--pj-border)"}`, opacity: entrada.fora ? 0.55 : 1 }}>
         <button onClick={() => onAbrir(r)} className="pj-tap press flex-1 text-left flex items-center gap-3 p-3" style={{ minWidth: 0, background: "none", border: 0 }}>
-          <span className="flex items-center justify-center flex-shrink-0" style={{ fontSize: 26, width: 48, height: 48, borderRadius: 14, background: "var(--pj-surface)" }}>{r.emoji}</span>
+          {temFoto(r.id)
+            ? <FotoReceita id={r.id} nome={r.nome} tamanho="mini" px={56} />
+            : <span className="flex items-center justify-center flex-shrink-0" style={{ fontSize: 26, width: 56, height: 56, borderRadius: 14, background: "var(--pj-surface)" }}>{r.emoji}</span>}
           <span style={{ flex: 1, minWidth: 0 }}>
             <span className="block font-semibold" style={{ fontSize: 14.5, lineHeight: 1.3, color: "var(--pj-text)" }}>{r.nome}</span>
             <Meta r={r} />
@@ -302,12 +316,30 @@ function SecaoEmentasConteudo({ setTab }) {
     setAval(lerAvaliacoes());
     const d = ler(LS_DESPENSA);
     setTenho(Array.isArray(d) ? d : []);
+    planoDoInicio();
     // Uma semana partilhada por alguém (?semana=…): propõe usá-la.
     try {
       const ids = descodificarSemana(new URLSearchParams(window.location.search).get(PARAM_SEMANA));
       if (ids.length) { setRecebida(ids); evento("ementas_plano", { acao: "semana_recebida", jantares: ids.length }); }
     } catch {}
   }, []);
+
+  /*
+   * "Ver a minha semana" no Início: a semana aparece feita, a começar hoje
+   * pelos pratos que o cartão mostrou. Antes eram 6 perguntas até ao primeiro
+   * jantar e quase ninguém experimentava; ficam em "Mudar". Quem já tem
+   * plano não o perde.
+   */
+  function planoDoInicio() {
+    let ids = [];
+    try { ids = JSON.parse(sessionStorage.getItem(SS_JANTARES) || "[]"); sessionStorage.removeItem(SS_JANTARES); } catch {}
+    if (!Array.isArray(ids) || !ids.length || ler(LS_PLANO)) return;
+    const novo = semanaDeHoje(ids, ler(LS_PREFS), { avaliacoes: lerAvaliacoes() });
+    setPrefs(novo.prefs);
+    gravar(LS_PREFS, novo.prefs);
+    guardarPlano(novo);
+    evento("ementas_plano", { acao: "criar", origem: "inicio", jantares: novo.prefs.jantares, pessoas: novo.prefs.pessoas });
+  }
 
   /* Tira o ?semana= do endereço: recarregar a página não volta a propor. */
   function limparSemanaDoLink() {
@@ -536,7 +568,6 @@ function SecaoEmentasConteudo({ setTab }) {
       )}
       {/* Cabeçalho editorial */}
       <div className="mx-4 mb-4">
-        <p className={ROT} style={{ color: "var(--pj-text-faint)" }}>Cozinha económica</p>
         <p className="font-display" style={{ fontSize: 22, fontWeight: 600, color: "var(--pj-text)", marginTop: 4 }}>
           {plano ? "O teu plano da semana" : "Ementas da semana"}
         </p>
@@ -587,17 +618,16 @@ function SecaoEmentasConteudo({ setTab }) {
 
       {/* Sem plano: o convite */}
       {!plano && (
-        <div className="mx-4 mb-6 rounded-3xl overflow-hidden" style={{ background: "var(--pj-brand)", boxShadow: "0 8px 24px rgba(11,107,79,0.25)" }}>
-          <Azulejos altura={28} />
+        <div className="mx-4 mb-6 rounded-3xl overflow-hidden" style={{ background: "var(--pj-menta)" }}>
           <div className="p-5">
-          <p className="font-display" style={{ fontSize: 21, fontWeight: 600, color: "#fff", lineHeight: 1.25 }}>Planeia os jantares da semana em 1 minuto</p>
-          <ul className="mt-3 flex flex-col gap-1.5" style={{ fontSize: 13, color: "#d5e7de", paddingLeft: 0, listStyle: "none" }}>
+          <p className="font-display" style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.02em", color: "var(--pj-text)", lineHeight: 1.12 }}>Planeia os jantares da semana em 1 minuto</p>
+          <ul className="mt-3 flex flex-col gap-1.5" style={{ fontSize: 15, color: "var(--pj-text-muted)", paddingLeft: 0, listStyle: "none" }}>
             <li>✓ Para quantos cozinhas e quanto queres gastar</li>
             <li>✓ Sem o que não comes — vegano, sem glúten, sem lactose…</li>
             <li>✓ Lista de compras somada e preços reais nos supermercados</li>
           </ul>
           <button onClick={() => setAssistente(true)} className="pj-tap press w-full mt-5 flex items-center justify-center gap-2"
-            style={{ minHeight: 52, borderRadius: 16, fontSize: 15, fontWeight: 600, background: "#fff", color: "var(--pj-brand-ink)", border: 0 }}>
+            style={{ minHeight: 52, borderRadius: 16, fontSize: 17, fontWeight: 700, background: "var(--pj-brand)", color: "#fff", border: 0 }}>
             <CalendarDays size={17} /> Criar o meu plano
           </button>
           </div>
@@ -845,9 +875,9 @@ function SecaoEmentasConteudo({ setTab }) {
         ))}
       </div>
 
-      <div className="mx-4 flex flex-col gap-2.5 pb-4">
+      <div className="mx-4 pb-6 pj-grelha-receitas">
         {visiveis.filter((r) => plano || filtro !== "todas" || categoria !== "todas" || r.id !== sugestao.id).map((r) => (
-          <CartaoReceita key={r.id} r={r} onAbrir={(x) => abrir(x)} estrelas={aval[r.id]?.estrelas} />
+          <CartaoLivro key={r.id} r={r} onAbrir={abrir} estrelas={aval[r.id]?.estrelas} />
         ))}
         {!visiveis.length && (
           <p className="text-center py-6" style={{ fontSize: 13, color: "var(--pj-text-muted)" }}>Nenhuma receita com este filtro serve às tuas preferências.</p>

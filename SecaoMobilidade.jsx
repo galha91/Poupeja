@@ -2,6 +2,11 @@ import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import CARROS_EV from "./data/carrosEV";
 import { Preco } from "./Preco";
+import LogoPosto from "./LogoPosto";
+import ValorVivo from "./ValorVivo";
+import useTrocarLugar from "./useTrocarLugar";
+import { Deslizar, Opcoes, paraNumero } from "./PecasSimulador";
+import { NUMERO_GRANDE, BotaoPrincipal, Separadores } from "./UiSimples";
 import { eur } from "./lib/formato";
 import { FONTES } from "./lib/fontes";
 import DescontosCombustivel from "./DescontosCombustivel";
@@ -20,7 +25,7 @@ function km(v) {
   return `${n.toLocaleString("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
 }
 import {
-  Fuel, Battery, Zap, MapPin, Navigation, RefreshCw,
+  LocateFixed, Fuel, Battery, Zap, MapPin, Navigation, RefreshCw,
   Bell, Plus, Trash2,
   Check, Info, ChevronDown, X, TrendingDown, TrendingUp, Calendar, Car, Clock, Star, CreditCard,
   Map as MapIcon, List as ListIcon,
@@ -136,7 +141,7 @@ function BateriaVisual({ de, ate, kwh }) {
         </div>
         <div className="w-1.5 h-4 rounded-r-sm bg-[color:var(--pj-text-faint)]" aria-hidden="true" />
       </div>
-      <div className="flex justify-between mt-1.5 text-[11px] pj-num">
+      <div className="flex justify-between mt-1.5 text-[14px] pj-num">
         <span className="text-[color:var(--pj-text-muted)]">Tenho <b className="text-[color:var(--pj-text)]">{de}%</b></span>
         <span className="text-[color:var(--pj-brand-ink)] font-semibold">+{kwh} kWh</span>
         <span className="text-[color:var(--pj-text-muted)]">Quero <b className="text-[color:var(--pj-text)]">{ate}%</b></span>
@@ -150,7 +155,7 @@ function LinhaTarifa({ tarifa, className = "" }) {
   if (!tarifa) return null;
   const completo = ePrecoCompleto(tarifa);
   return (
-    <p className={`text-[10px] text-[color:var(--pj-text-muted)] ${className}`}>
+    <p className={`text-[14px] text-[color:var(--pj-text-muted)] ${className}`}>
       {completo ? "Preço final: " : "Taxa do posto: "}{descreverTarifa(tarifa)}
       <span className="text-[color:var(--pj-text-faint)]">{completo ? " (c/ IVA)" : " + energia"}</span>
     </p>
@@ -158,98 +163,11 @@ function LinhaTarifa({ tarifa, className = "" }) {
 }
 
 /* ─── inline SVG logos para marcas sem logo no Clearbit ─── */
-const BRAND_LOGOS = {
-  prio: (s) => (
-    <svg viewBox="0 0 44 44" width={s} height={s}>
-      <rect width="44" height="44" rx="10" fill="#00a04b"/>
-      <path d="M22 7 C20 12 13 19 13 25 C13 29.97 17.03 34 22 34 C26.97 34 31 29.97 31 25 C31 19 24 12 22 7Z" fill="white"/>
-      <text x="22" y="41" textAnchor="middle" fill="white" fontWeight="900" fontSize="7" fontFamily="Arial,sans-serif" letterSpacing="0.5">prio</text>
-    </svg>
-  ),
-  plenergy: (s) => (
-    <svg viewBox="0 0 44 44" width={s} height={s}>
-      <rect width="44" height="44" rx="10" fill="#ff6600"/>
-      <text x="22" y="21" textAnchor="middle" fill="white" fontWeight="900" fontSize="13" fontFamily="Arial,sans-serif">PL</text>
-      <text x="22" y="33" textAnchor="middle" fill="white" fontWeight="700" fontSize="7.5" fontFamily="Arial,sans-serif" letterSpacing="0.5">ENERGY</text>
-    </svg>
-  ),
-  eclerc: (s) => (
-    <svg viewBox="0 0 44 44" width={s} height={s}>
-      <rect width="44" height="44" rx="10" fill="#003189"/>
-      <text x="22" y="25" textAnchor="middle" fill="white" fontWeight="900" fontSize="16" fontFamily="Arial,sans-serif">E.</text>
-      <text x="22" y="35" textAnchor="middle" fill="white" fontWeight="700" fontSize="6.5" fontFamily="Arial,sans-serif" letterSpacing="0.3">Leclerc</text>
-    </svg>
-  ),
-};
-
-/* ─── brand logo domains for Clearbit / Google favicons ─── */
-const BRAND_DOMAINS = {
-  galp:        "galp.com",
-  bp:          "bp.com",
-  shell:       "shell.com",
-  repsol:      "repsol.com",
-  cepsa:       "cepsa.com",
-  moeve:       "moeve.com",
-  prio:        "prioenergy.pt",
-  intermarche: "intermarche.pt",
-  auchan:      "auchan.pt",
-  petroprix:   "petroprix.com",
-  total:       "totalenergies.com",
-  esso:        "esso.com",
-};
-
-const POSTO_CORES = {
-  galp: "#e63329", bp: "#007a33", repsol: "#ff6b00", intermarché: "#e2001a",
-  intermarche: "#e2001a", cepsa: "#0077c8", moeve: "#00a39b", prio: "#6dc82a",
-  esso: "#e60000", shell: "#f7a600", auchan: "#e2001a", petroprix: "#003087",
-  total: "#e30613", totalenergies: "#e30613", "prio energy": "#6dc82a",
-  plenergy: "#ff6600", eclerc: "#003189",
-};
-
-function resolverMarca(nome) {
-  if (!nome) return { cor: "#5f718c", logoKey: null };
-  const key = nome.toLowerCase().trim();
-  const ALIASES = {
-    "intermarché": "intermarche", "intermarche": "intermarche",
-    "prio energy": "prio", "totalenergies": "total",
-    "moeve": "moeve", "cepsa": "cepsa",
-    "e.leclerc": "eclerc", "e. leclerc": "eclerc", "leclerc": "eclerc",
-    "plenergy": "plenergy", "pl energy": "plenergy",
-  };
-  const ALL_KEYS = new Set([...Object.keys(BRAND_LOGOS), ...Object.keys(BRAND_DOMAINS)]);
-  const logoKey = ALIASES[key]
-    || (ALL_KEYS.has(key) ? key : null)
-    || [...ALL_KEYS].find(k => key.startsWith(k) || k.startsWith(key.split(" ")[0]))
-    || null;
-  const cor = POSTO_CORES[logoKey || key] || "#5f718c";
-  return { cor, logoKey };
-}
 const EST = {
   "disponível": { dot: "bg-[color:var(--pj-brand)]", txt: "text-[color:var(--pj-brand-ink)]", label: "Disponível", border: "border-[color:var(--pj-border)]" },
   "ocupado":    { dot: "bg-[color:var(--pj-danger)]",     txt: "text-[color:var(--pj-danger)]",     label: "Ocupado",    border: "border-[color:var(--pj-danger-border)]" },
   "manutenção": { dot: "bg-[color:var(--pj-warn)]",  txt: "text-[color:var(--pj-warn)]",  label: "Manutenção", border: "border-[color:var(--pj-warn-border)]" },
 };
-
-/* ─── micro components ─── */
-function TabBar({ options, value, onChange }) {
-  return (
-    <div className="flex gap-1 p-1 bg-[color:var(--pj-subtle)] rounded-2xl mx-4 mb-4">
-      {options.map(o => (
-        <button
-          key={o.id}
-          onClick={() => onChange(o.id)}
-          aria-pressed={value === o.id}
-          className={`pj-tap press flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
-            value === o.id ? "shadow-sm" : ""
-          }`}
-          style={value === o.id ? { background: "var(--pj-card)", color: "var(--pj-text)" } : { color: "var(--pj-text-faint)" }}
-        >
-          <o.icon size={13} /> {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function FonteBadge({ fonte, atualizadoEm, href }) {
   if (!fonte) return null;
@@ -278,40 +196,6 @@ function FonteBadge({ fonte, atualizadoEm, href }) {
   );
 }
 
-function LogoPosto({ posto, size = 44 }) {
-  const s = size;
-  const { cor, logoKey } = resolverMarca(posto);
-  const [nivel, setNivel] = useState(0);
-  const iniciais = posto.slice(0, 2).toUpperCase();
-  if (logoKey && BRAND_LOGOS[logoKey]) {
-    return (
-      <div className="rounded-xl overflow-hidden flex-shrink-0" style={{ width: s, height: s }}>
-        {BRAND_LOGOS[logoKey](s)}
-      </div>
-    );
-  }
-  const dominio = logoKey && BRAND_DOMAINS[logoKey];
-  const fontes = dominio ? [
-    `https://logo.clearbit.com/${dominio}?size=80`,
-    `https://www.google.com/s2/favicons?domain=${dominio}&sz=128`,
-  ] : [];
-  return (
-    <div
-      className="rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0"
-      style={{ width: s, height: s, backgroundColor: cor + "18", border: `1.5px solid ${cor}33` }}
-    >
-      {nivel < fontes.length ? (
-        <img
-          src={fontes[nivel]} alt={posto}
-          onError={() => setNivel(n => n + 1)}
-          style={{ width: s * 0.72, height: s * 0.72, objectFit: "contain" }}
-        />
-      ) : (
-        <span style={{ fontSize: s * 0.32, fontWeight: 900, color: cor }}>{iniciais}</span>
-      )}
-    </div>
-  );
-}
 
 function ErroCard({ onRetry, titulo = "Sem dados de momento", sub = "A fonte não respondeu agora mesmo. Tenta novamente daqui a pouco." }) {
   return (
@@ -509,6 +393,10 @@ function SubCombustiveis() {
   const [soFavoritos, setSoFavoritos] = useState(false);
   const [descontos, setDescontos]   = useState({});        // "o meu desconto", por marca (lib/descontosCombustivel)
   useEffect(() => { setDescontos(lerDescontos()); }, []);
+  const [litros, setLitros]         = useState("50");      // o depósito desta pessoa, guardado
+  useEffect(() => { try { const l = localStorage.getItem("poupeja_litros"); if (l) setLitros(l); } catch {} }, []);
+  const mudarLitros = (v) => { setLitros(v); try { localStorage.setItem("poupeja_litros", v); } catch {} };
+  const nLitros = paraNumero(litros);
   const [vista, setVista]           = useState("lista");   // "lista" | "mapa"
 
   useEffect(() => { setHistorico(lerHistorico()); }, []);
@@ -614,7 +502,7 @@ function SubCombustiveis() {
       if (Math.abs(dA - dB) > 0.001) return dA - dB;
       return a.preco - b.preco;
     }
-    if (Math.abs(a.preco - b.preco) > 0.001) return a.preco - b.preco;
+    if (Math.abs(a.preco - b.preco) > 0.0005) return a.preco - b.preco;
     const dA = a.distancia != null ? parseFloat(a.distancia) : 9999;
     const dB = b.distancia != null ? parseFloat(b.distancia) : 9999;
     return dA - dB;
@@ -642,82 +530,69 @@ function SubCombustiveis() {
   const melhor      = maisBarato;
   const min         = maisBarato?.preco || 0;
   const max         = doTipo.reduce((m, e) => Math.max(m, e.preco), 0);
+  const idPosto     = (e, i) => e.id || `${e.nome || e.posto}-${e.municipio || ""}-${e.distancia ?? i}`;
+  const listaRef    = useTrocarLugar(`${ordenar}|${tipoAtivo}|${filtrados.length}|${filtrados.slice(0, 12).map(idPosto).join()}`);
 
   return (
     <div>
       {/* Hero — card editorial. Com a DGEG em baixo e sem preço guardado
           ficava um cartão só com o título; o aviso de erro mais abaixo chega. */}
       {!(erro && !loading && tiposDisponiveis.length === 0) && (
-      <div className="mx-4 mb-4 card overflow-hidden">
-        <div className="px-5 pt-4 pb-4">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-[color:var(--pj-subtle)] flex items-center justify-center">
-                <Fuel size={15} className="text-[color:var(--pj-accent)]" />
-              </div>
-              <span className="text-[11px] font-semibold text-[color:var(--pj-text-faint)] uppercase tracking-[0.09em]">
-                {locNome ? `Melhor preço · ${raio} km` : "Melhor preço · DGEG"}
-              </span>
-            </div>
-            <button onClick={() => carregar()} aria-label="Atualizar preços" className="press w-8 h-8 bg-[color:var(--pj-subtle)] rounded-xl flex items-center justify-center">
-              <RefreshCw size={14} className={`text-[color:var(--pj-text-muted)] ${loading ? "animate-spin" : ""}`} />
+      <div className="mx-4 mb-4 pj-claro" style={{ borderRadius: 24, background: "#084c39", color: "#fff", overflow: "hidden" }}>
+        <div className="px-5 pt-4 pb-5">
+          <div className="flex items-center justify-between" style={{ gap: 10 }}>
+            <p style={{ fontSize: 15, color: "#cfe3d9" }}>{locNome && loc ? `Melhor preço a ${raio} km` : "Melhor preço do país"}</p>
+            <button onClick={() => carregar()} aria-label="Atualizar preços" className="press pj-tap flex items-center justify-center" style={{ width: 44, height: 44, margin: "-6px -10px -6px 0", border: 0, background: "none", color: "#cfe3d9" }}>
+              <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
             </button>
           </div>
-
-          {loading ? (
-            <div className="flex items-center gap-2 py-1">
-              <div className="w-5 h-5 rounded-full border-2 border-[color:var(--pj-border)] border-t-[color:var(--pj-accent)] animate-spin" />
-              <span className="text-xs font-semibold text-[color:var(--pj-text-faint)]">A obter preços…</span>
-            </div>
+          {loading && !melhor ? (
+            <p style={{ fontSize: 16, padding: "14px 0" }}>A obter preços…</p>
           ) : melhor ? (
             <>
-              <p className="text-[12px] font-semibold text-[color:var(--pj-text-muted)]">{tipoAtivo}</p>
-              <p className="mt-1">
-                <Preco valor={melhor.preco} casas={3} tamanho={34} cor="var(--pj-text)" />
-                <span className="text-sm font-semibold text-[color:var(--pj-text-faint)] ml-1">por litro</span>
+              <p className="font-display pj-num" style={{ fontSize: "clamp(40px, 13vw, 52px)", fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1.05, marginTop: 2, whiteSpace: "nowrap" }}>
+                <ValorVivo v={melhor.preco} casas={3} /> €<span style={{ fontSize: 17, letterSpacing: 0, fontWeight: 500 }}> /litro</span>
               </p>
-              {melhor.desconto ? (
-                <p className="pj-num text-[11px] font-semibold text-[color:var(--pj-brand-ink)] mt-1">
-                  Com o teu desconto de {String(melhor.desconto).replace(".", ",")} cênt. · afixado €{eur(melhor.precoAfixado, 3)}
-                </p>
-              ) : null}
-              {/*
-                Sem localização isto não é um posto — é a marca com o
-                preço mais baixo do país. O pino de mapa ao lado de
-                "Galp" dava a entender que havia ali uma morada.
-              */}
-              <p className="text-[12px] text-[color:var(--pj-text-muted)] mt-2 flex items-center gap-1">
-                {locNome
-                  ? <MapPin size={11} className="text-[color:var(--pj-text-faint)]" />
-                  : <Fuel size={11} className="text-[color:var(--pj-text-faint)]" />}
-                {melhor.nome || melhor.posto}
-                {melhor.distancia && <span className="pj-num text-[color:var(--pj-text-faint)]">· {km(melhor.distancia)}</span>}
-              </p>
-              {/* Um toque até ao posto: antes era descer à lista e procurá-lo. */}
-              {locNome && melhor.lat && melhor.lon && (
-                <button onClick={() => navegarPara(melhor)} className="pj-tap press inline-flex items-center gap-2 mt-3 px-4 py-2.5 rounded-xl bg-[color:var(--pj-brand)] text-white text-[13.5px] font-semibold">
-                  <Navigation size={15} /> Ir para lá
-                </button>
-              )}
+              <div className="flex items-center" style={{ gap: 11, marginTop: 12 }}>
+                <LogoPosto posto={melhor.marca || melhor.posto || melhor.nome} size={42} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  {/* Sem localização isto é uma marca, não um posto: nada de morada. */}
+                  <p className="truncate" style={{ fontSize: 16, fontWeight: 600 }}>{melhor.nome || melhor.posto}</p>
+                  <p className="pj-num" style={{ fontSize: 14, color: "#cfe3d9" }}>
+                    {melhor.desconto ? `Já com ${String(melhor.desconto).replace(".", ",")} cênt. de desconto` : melhor.distancia ? `a ${km(melhor.distancia)}` : tipoAtivo}
+                  </p>
+                </div>
+                {/* Um toque até ao posto: antes era descer à lista e procurá-lo. */}
+                {loc && melhor.lat && melhor.lon && (
+                  <button onClick={() => navegarPara(melhor)} className="pj-tap press inline-flex items-center" style={{ gap: 7, minHeight: 46, padding: "0 16px", borderRadius: 14, border: 0, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontSize: 15, fontWeight: 700 }}>
+                    <Navigation size={16} /> Ir
+                  </button>
+                )}
+              </div>
             </>
           ) : erro ? null : (
-            <p className="text-[13px] text-[color:var(--pj-text-faint)] py-2">Sem preços para mostrar de momento.</p>
+            <p style={{ fontSize: 16, padding: "14px 0" }}>Sem preços para mostrar de momento.</p>
           )}
         </div>
-
-        {/* Tipo selector */}
-        {!loading && tiposDisponiveis.length > 0 && (
-          <div className="px-4 pb-4 pt-1 flex gap-2 overflow-x-auto no-scrollbar border-t border-[color:var(--pj-subtle)]">
+        {tiposDisponiveis.length > 0 && (
+          <div className="flex overflow-x-auto no-scrollbar" style={{ gap: 8, padding: "0 20px 18px" }}>
             {tiposDisponiveis.map(t => (
-              <button key={t} onClick={() => setTipo(t)}
-                className={`press flex-shrink-0 mt-3 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                  tipoAtivo === t ? "bg-[color:var(--pj-brand)] text-white" : "bg-[color:var(--pj-subtle)] text-[color:var(--pj-text-muted)]"
-                }`}
-              >{t}</button>
+              <button key={t} onClick={() => setTipo(t)} aria-pressed={tipoAtivo === t} className="press pj-tap" style={{ flex: "none", minHeight: 44, padding: "0 15px", borderRadius: 13, border: 0, fontSize: 15, fontWeight: 600, background: tipoAtivo === t ? "#fff" : "rgba(255,255,255,0.13)", color: tipoAtivo === t ? "#084c39" : "#fff", transition: "background-color 180ms ease, color 180ms ease" }}>{t}</button>
             ))}
           </div>
         )}
       </div>
+      )}
+
+      {/* Quanto custa encher, e quanto se poupa a escolher bem */}
+      {melhor && !erro && (
+        <div className="mx-4 mb-4 card" style={{ padding: "18px 18px 14px" }}>
+          <Deslizar rotulo="Quantos litros?" valor={litros} onChange={mudarLitros} min={5} max={90} sufixo="L" />
+          <p style={{ fontSize: 16, lineHeight: 1.45, color: "var(--pj-text)", marginTop: 2 }}>
+            Pagas <strong className="pj-num"><ValorVivo v={melhor.preco * nLitros} /> €</strong>
+            {(max - min) * nLitros >= 0.05 && <>, menos <strong className="pj-num" style={{ color: "var(--pj-brand-ink)" }}><ValorVivo v={(max - min) * nLitros} /> €</strong> do que no mais caro {loc ? "à tua volta" : "da lista"}</>}.
+          </p>
+        </div>
       )}
 
       {/* Tendência de preços */}
@@ -796,7 +671,7 @@ function SubCombustiveis() {
       {/* Ordenar + favoritos */}
       {/* Seletor Lista / Mapa */}
       {!loading && !erro && doTipo.length > 0 && (
-        <div className="px-4 mb-3 flex gap-1 p-1 bg-[color:var(--pj-subtle)] rounded-xl">
+        <div className="mx-4 mb-3 flex gap-1 p-1 bg-[color:var(--pj-subtle)] rounded-xl">
           <button
             onClick={() => setVista("lista")}
             className={`press flex-1 py-2 rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-all ${vista === "lista" ? "bg-[color:var(--pj-brand)] text-white" : "text-[color:var(--pj-text-muted)]"}`}
@@ -857,7 +732,7 @@ function SubCombustiveis() {
       {erro ? <ErroCard onRetry={() => carregar()} titulo="Preços indisponíveis de momento" sub={Object.values(historico || {}).some(h => h?.length)
         ? "A DGEG não respondeu agora mesmo. A tendência acima continua disponível."
         : "A DGEG não respondeu agora mesmo. Tenta daqui a pouco."} /> : vista === "mapa" ? null : (
-        <div className="px-4 flex flex-col gap-2.5">
+        <div ref={listaRef} className="px-4 flex flex-col gap-2.5">
           {soFavoritos && filtrados.length === 0 && (
             <div className="card p-6 text-center">
               <Star size={28} className="text-[#c9c6ba] mx-auto mb-2" />
@@ -869,7 +744,6 @@ function SubCombustiveis() {
             const isBest = keyMaisBarato && `${c.nome}__${c.preco}` === keyMaisBarato;
             const nome   = c.nome || c.posto || "";
             const marca  = c.marca || c.posto || "";
-            const cor    = POSTO_CORES[marca] || "#5f718c";
             /*
               A barra dizia o contrário do número ao lado. Enchia para o
               mais barato (100%) e encolhia para o mais caro (18%) — mas
@@ -888,98 +762,36 @@ function SubCombustiveis() {
             const pct     = difCent >= 1 ? Math.max(4, acima * 100) : 0;
             const fav    = ehFavorito(c);
             return (
-              <div key={c.id || `${nome}-${i}`}
+              <div key={idPosto(c, i)} data-id={idPosto(c, i)}
                 className={`card p-4 ${isBest ? "border-[color:var(--pj-accent)]" : ""}`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center" style={{ gap: 12 }}>
                   <LogoPosto posto={marca} size={44} />
-                  <div className="flex-1 min-w-0">
-                    {/*
-                      Sem flex-wrap: com ele, um nome comprido empurrava o
-                      chip ("Mais barato") para uma segunda linha e o cartão
-                      crescia — e só nos cartões que TÊM chip, o que
-                      desalinhava a lista toda. O nome encolhe com
-                      reticências quando é preciso; o chip fica onde está.
-                    */}
-                    <div className="flex items-center gap-2 mb-0.5 min-w-0">
-                      <p className="font-semibold text-[color:var(--pj-text)] text-sm truncate min-w-0">{nome}</p>
-                      {`${c.nome}__${c.distancia}` === keyMaisProximo && (
-                        <span className="text-[11px] font-semibold bg-[color:var(--pj-subtle)] text-[color:var(--pj-brand-ink)] px-1.5 py-0.5 rounded-full flex-shrink-0">Mais próximo</span>
-                      )}
-                      {isBest && (
-                        <span className="text-[11px] font-semibold bg-[color:var(--pj-accent-wash)] text-[color:var(--pj-accent)] px-1.5 py-0.5 rounded-full flex-shrink-0">Mais barato</span>
-                      )}
-                    </div>
-                    {c.municipio && <p className="text-[10px] text-[color:var(--pj-text-faint)] mb-1">{c.municipio}</p>}
-                    <div className="h-1.5 bg-[color:var(--pj-subtle)] rounded-full overflow-hidden">
-                      <div className="h-full rounded-full transition-all"
-                        style={{ width: `${pct}%`, backgroundColor: "var(--pj-text-muted)", opacity: 0.42 }} />
-                    </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p className="truncate" style={{ fontSize: 16, fontWeight: 600, color: "var(--pj-text)" }}>{nome}</p>
+                    <p className="truncate pj-num" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 1 }}>
+                      {[c.municipio, c.distancia ? `a ${km(c.distancia)}` : null].filter(Boolean).join(" · ")}
+                    </p>
                   </div>
-                  <div className="text-right flex-shrink-0">
-                    {/*
-                      toFixed(3) escrevia "1.661" — ponto decimal. Em
-                      português isso lê-se mil seiscentos e sessenta e um.
-                      Passa pelo componente de preço, que compõe €1,661.
-                    */}
-                    <Preco valor={c.preco} casas={3} tamanho={20} cor="var(--pj-text)" />
-                    {c.desconto ? (
-                      <p className="pj-num text-[11px] text-[color:var(--pj-brand-ink)] font-semibold mt-0.5">
-                        com desconto · afixado €{eur(c.precoAfixado, 3)}
-                      </p>
-                    ) : (
-                      <p className="text-[11px] text-[color:var(--pj-text-faint)] mt-0.5">por litro</p>
-                    )}
-                    {c.distancia && (
-                      <p className="text-[10px] text-[color:var(--pj-text-faint)] flex items-center gap-0.5 justify-end mt-0.5">
-                        <MapPin size={9} /> <span className="pj-num">{km(c.distancia)}</span>
-                      </p>
-                    )}
-                    {/*
-                      Era "+0.001 €" a vermelho de perigo. Um décimo de
-                      cêntimo não é um alarme — e a vermelho parecia um
-                      erro na app, não uma diferença de preço. Fica em
-                      cêntimos inteiros, discreto, e desaparece quando
-                      não chega a um cêntimo.
-                    */}
-                    {!isBest && difCent >= 1 && (
-                      <p className="pj-num text-[10px] text-[color:var(--pj-text-faint)] font-semibold mt-0.5">
-                        +{difCent}c
-                      </p>
-                    )}
+                  <div className="text-right" style={{ flex: "none" }}>
+                    <Preco valor={c.preco} casas={3} tamanho={23} cor={isBest ? "var(--pj-brand-ink)" : "var(--pj-text)"} />
+                    {c.desconto ? <p className="pj-num" style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 1 }}>afixado {eur(c.precoAfixado, 3)} €</p> : null}
                   </div>
                 </div>
-
-                {/*
-                  Cada posto trazia um botão verde cheio, de largura
-                  inteira, a dizer "Navegar". Numa lista de oito postos
-                  eram oito paredes de verde empilhadas — e a navegação
-                  só interessa ao posto que se escolhe, não aos oito.
-                  O verde cheio é o peso mais forte da paleta; gastá-lo
-                  oito vezes seguidas faz com que deixe de significar
-                  alguma coisa, e empurra os preços (que são o conteúdo)
-                  para longe uns dos outros.
-
-                  Fica uma linha discreta, alinhada à direita: a estrela
-                  como ícone e "Navegar" como acção de texto. Continuam
-                  a ser alvos de toque com tamanho suficiente.
-                */}
-                <div className="flex items-center justify-end gap-1 mt-2.5 pt-2.5 border-t border-[color:var(--pj-subtle)]">
-                  <button
-                    onClick={() => toggleFavorito(c)}
-                    aria-label={fav ? "Remover dos favoritos" : "Guardar nos favoritos"}
-                    aria-pressed={fav}
-                    className="press pj-tap flex items-center justify-center rounded-lg"
-                    style={{ width: 36, height: 32, color: fav ? "var(--pj-accent)" : "var(--pj-text-faint)" }}
-                  >
-                    <Star size={16} className={fav ? "fill-[color:var(--pj-accent)]" : ""} />
+                {/* A barra é o que custa a mais do que o mais barato; vazia = é este. */}
+                <div className="flex items-center" style={{ gap: 10, marginTop: 6, marginBottom: -8 }}>
+                  <span aria-hidden="true" style={{ flex: 1, height: 6, borderRadius: 3, background: "var(--pj-subtle)" }}><span className="pj-barra-cheia" style={{ display: "block", height: 6, borderRadius: 3, width: `${pct}%`, background: "#a9cbbd" }} /></span>
+                  <span className="pj-num" style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", color: isBest ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
+                    {isBest ? "Mais barato" : `${c.nome}__${c.distancia}` === keyMaisProximo ? "Mais perto" : null}
+                    {!isBest && nLitros > 0 && (c.preco - min) * nLitros >= 0.05 ? `${`${c.nome}__${c.distancia}` === keyMaisProximo ? " · " : ""}+${eur((c.preco - min) * nLitros, 2)} €` : null}
+                  </span>
+                  <button onClick={() => toggleFavorito(c)} aria-label={fav ? "Remover dos favoritos" : "Guardar nos favoritos"} aria-pressed={fav}
+                    className="press pj-tap flex items-center justify-center" style={{ width: 44, height: 44, marginRight: -10, border: 0, background: "none", color: fav ? "var(--pj-accent)" : "var(--pj-text-muted)" }}>
+                    <Star size={20} className={fav ? "fill-[color:var(--pj-accent)]" : ""} />
                   </button>
-                  <button
-                    onClick={() => navegarPara(c)}
-                    className="press pj-tap flex items-center gap-1.5 rounded-lg text-[12px] font-semibold"
-                    style={{ color: "var(--pj-brand-ink)", padding: "7px 10px" }}
-                  >
-                    <Navigation size={13} /> Navegar
+                  <button onClick={() => navegarPara(c)} aria-label={`Navegar até ${nome}`}
+                    className="press pj-tap flex items-center justify-center" style={{ width: 44, height: 44, marginRight: -8, border: 0, background: "none", color: "var(--pj-brand-ink)" }}>
+                    <Navigation size={20} />
                   </button>
                 </div>
               </div>
@@ -1007,7 +819,7 @@ function SubPostosEV() {
   const [fonte, setFonte]           = useState("");
   const [atualizado, setAtualizado] = useState(null);
   const [raio, setRaio]             = useState(10);
-  const [raioInput, setRaioInput]   = useState(10);
+  const [raioInput, setRaioInput]   = useState("10");
   const [filtroEstado, setFiltro]   = useState("todos");
   const [loc, setLoc]               = useState(null);
   const [locNome, setLocNome]       = useState(null);
@@ -1018,6 +830,8 @@ function SubPostosEV() {
   const [batAte, setBatAte]         = useState(80);
   // Passos do simulador: 1 carro · 2 bateria · 3 como paga · "pronto"
   const [passoSim, setPassoSim]     = useState(1);
+  const [simAberto, setSimAberto]   = useState(false); // a 1.ª vez: três perguntas, só a quem as quer
+  const [detalhe, setDetalhe]       = useState(null);  // posto aberto na lista
   const [vista, setVista]           = useState("lista");   // "lista" | "mapa"
   const carro = CARROS_EV.find(c => c.id === carroId) || null;
   // Custos (tarifas MOBI.E)
@@ -1161,6 +975,7 @@ function SubPostosEV() {
   const temCustos = [...custos.values()].some(Boolean);
   const porPreco = ordemEV === "preco" && temCustos;
   const dist = p => parseFloat(p.distancia || 99);
+  const raioN = Math.min(50, Math.max(1, Math.round(paraNumero(raioInput) || 10)));
 
   const filtrados = postos
     .filter(p => filtroEstado === "todos" || p.estado === filtroEstado)
@@ -1182,6 +997,8 @@ function SubPostosEV() {
   const poupancaMax = maisBarato && comCusto.length > 1
     ? custoMaisCaro - custos.get(maisBarato.id).total : 0;
 
+  const sugerido = maisBarato || postos.filter(p => p.estado === "disponível").sort((a, b) => dist(a) - dist(b))[0] || null;
+  const irPara = (p) => window.open(`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`, "_blank", "noopener");
   const counts = {
     disponível: postos.filter(p => p.estado === "disponível").length,
     ocupado:    postos.filter(p => p.estado === "ocupado").length,
@@ -1190,44 +1007,41 @@ function SubPostosEV() {
 
   return (
     <div>
-      {/* Hero — card editorial */}
-      <div className="mx-4 mb-4 card overflow-hidden">
-        <div className="px-5 pt-4 pb-4">
-          <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-[color:var(--pj-subtle)] flex items-center justify-center">
-                <Zap size={15} className="text-[color:var(--pj-brand-ink)]" />
-              </div>
-              <span className="text-[11px] font-semibold text-[color:var(--pj-text-faint)] uppercase tracking-[0.09em]">Postos de carregamento</span>
-            </div>
-            <button onClick={carregar} aria-label="Atualizar postos" className="press w-8 h-8 bg-[color:var(--pj-subtle)] rounded-xl flex items-center justify-center">
-              <RefreshCw size={14} className={`text-[color:var(--pj-text-muted)] ${loading ? "animate-spin" : ""}`} />
-            </button>
-          </div>
-          <p className="text-[12px] text-[color:var(--pj-text-muted)] flex items-center gap-1 mb-3 ml-0.5">
-            <MapPin size={11} className="text-[color:var(--pj-text-faint)]" /> {locNome || "A obter localização…"}
-          </p>
-
-          {loading ? (
-            <div className="flex items-center gap-2 py-1">
-              <div className="w-5 h-5 rounded-full border-2 border-[color:var(--pj-border)] border-t-[color:var(--pj-brand)] animate-spin" />
-              <span className="text-xs font-semibold text-[color:var(--pj-text-faint)]">A carregar postos…</span>
-            </div>
-          ) : (
-            <div className="grid grid-cols-3 gap-0 divide-x divide-[#eeece4]">
-              {[
-                { label: "Disponíveis", value: counts.disponível, color: "text-[var(--pj-brand-ink)]" },
-                { label: "Ocupados",    value: counts.ocupado,    color: "text-[color:var(--pj-danger)]" },
-                { label: "Manutenção",  value: counts.manutenção, color: "text-[color:var(--pj-accent)]" },
-              ].map(s => (
-                <div key={s.label} className="py-1 text-center">
-                  <p className={`font-display text-2xl font-semibold ${s.color}`}>{s.value}</p>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--pj-text-faint)] mt-0.5">{s.label}</p>
-                </div>
-              ))}
-            </div>
-          )}
+      {/* A resposta: quantos há livres e o melhor para ir já. */}
+      <div className="mx-4" style={{ marginBottom: 20 }}>
+        <div className="flex items-center" style={{ gap: 8, minHeight: 44, margin: "-8px -12px 0 0" }}>
+          <p className="truncate" style={{ flex: 1, minWidth: 0, margin: 0, fontSize: 16, color: "var(--pj-text-muted)" }}>{locNome === "Lisboa" ? "Carregadores em Lisboa" : "Carregadores perto de ti"}</p>
+          {loc && <button type="button" onClick={() => carregar()} aria-label="Atualizar" className="pj-tap press flex items-center justify-center" style={{ width: 44, height: 44, flex: "none", border: 0, background: "none", color: "var(--pj-text)" }}><RefreshCw size={19} className={loading ? "animate-spin" : ""} /></button>}
         </div>
+        {locDenied && !loc ? (
+          <>
+            <p className="font-display" style={{ margin: "4px 0 18px", color: "var(--pj-text)", fontSize: 22, fontWeight: 600, lineHeight: 1.12, letterSpacing: "-0.025em" }}>Precisamos de saber onde estás.</p>
+            <BotaoPrincipal onClick={obterLocalizacao}><LocateFixed size={19} aria-hidden="true" /> Usar a minha localização</BotaoPrincipal>
+            <button type="button" onClick={usarLisboa} className="pj-tap press w-full" style={{ minHeight: 48, marginTop: 6, border: 0, background: "none", color: "var(--pj-text)", fontSize: 16, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3 }}>Ver em Lisboa</button>
+          </>
+        ) : loading || !loc ? (
+          <p className="font-display pj-espera" style={{ margin: "4px 0 6px", color: "var(--pj-text)", fontSize: 22, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.025em" }}>{loc ? "A ver quais estão livres…" : "A ver onde estás…"}</p>
+        ) : erro ? (
+          <p className="font-display" style={{ margin: "4px 0 6px", color: "var(--pj-text)", fontSize: 22, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.025em" }}>Sem dados neste momento.</p>
+        ) : (
+          <>
+            <p className="font-display pj-num" aria-live="polite" style={{ ...NUMERO_GRANDE, margin: 0, color: "var(--pj-text)" }}><ValorVivo v={counts.disponível} casas={0} /> <span style={{ fontSize: "0.5em", letterSpacing: "-0.01em" }}>{counts.disponível === 1 ? "livre" : "livres"}</span></p>
+            <p style={{ margin: "6px 0 0", fontSize: 15, color: "var(--pj-text-muted)" }}>de {postos.length} {postos.length === 1 ? "posto" : "postos"} até {raio} km</p>
+            {sugerido && (
+              <>
+                <div className="flex items-center" style={{ gap: 12, marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--pj-border)" }}>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)" }}>{maisBarato ? "O mais barato livre" : "O livre mais perto"}</span>
+                    <span className="truncate" style={{ display: "block", fontSize: 18, fontWeight: 700, color: "var(--pj-text)" }}>{sugerido.nome}</span>
+                    <span style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)" }}>{[sugerido.distancia && km(sugerido.distancia), sugerido.potenciaNum ? `${sugerido.potenciaNum} kW` : null, maisBarato && poupancaMax >= 0.5 ? `até ${eur(poupancaMax, 2)} € menos` : null].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  {maisBarato && <span className="font-display pj-num" style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", color: "var(--pj-brand-ink)", whiteSpace: "nowrap" }}>≈ <ValorVivo v={custos.get(maisBarato.id).total} /> €</span>}
+                </div>
+                <BotaoPrincipal onClick={() => irPara(sugerido)} style={{ marginTop: 16 }}><Navigation size={19} aria-hidden="true" /> Ir para lá</BotaoPrincipal>
+              </>
+            )}
+          </>
+        )}
       </div>
 
       {/* Simulador: a ficha do carro (uma vez) + a bateria (sempre) + como paga */}
@@ -1245,7 +1059,7 @@ function SubPostosEV() {
             value={carroId}
             onChange={e => escolherCarro(e.target.value)}
             aria-label="Modelo do carro"
-            className="w-full text-sm font-medium text-[color:var(--pj-text)] bg-[color:var(--pj-surface)] border border-[color:var(--pj-border)] rounded-xl px-3 py-3"
+            className="w-full text-[16px] font-medium text-[color:var(--pj-text)] bg-[color:var(--pj-surface)] border border-[color:var(--pj-border)] rounded-xl px-3 py-3"
           >
             <option value="">Escolhe o modelo</option>
             {Object.keys(MARCAS_EV).sort().map(marca => (
@@ -1280,7 +1094,7 @@ function SubPostosEV() {
               </label>
             </div>
             {batAte > 80 && (
-              <p className="text-[11px] text-[color:var(--pj-text-faint)] mt-1">Acima de 80% o carregamento abranda.</p>
+              <p className="text-[14px] text-[color:var(--pj-text-faint)] mt-1">Acima de 80% o carregamento abranda.</p>
             )}
           </>
         );
@@ -1292,7 +1106,7 @@ function SubPostosEV() {
               value={CARTOES_EV.some(c => c.id === cartaoEV) ? cartaoEV : ""}
               onChange={e => e.target.value && escolherCartao(e.target.value)}
               aria-label="O teu cartão ou app de carregamento"
-              className={`w-full text-sm font-medium text-[color:var(--pj-text)] rounded-xl px-3 py-3 border ${CARTOES_EV.some(c => c.id === cartaoEV) ? "border-[color:var(--pj-brand)] bg-[color:var(--pj-brand-wash)]" : "border-[color:var(--pj-border)] bg-[color:var(--pj-surface)]"}`}
+              className={`w-full text-[16px] font-medium text-[color:var(--pj-text)] rounded-xl px-3 py-3 border ${CARTOES_EV.some(c => c.id === cartaoEV) ? "border-[color:var(--pj-brand)] bg-[color:var(--pj-brand-wash)]" : "border-[color:var(--pj-border)] bg-[color:var(--pj-surface)]"}`}
             >
               <option value="">Escolhe o teu cartão ou app ({CARTOES_EV.length})</option>
               {CARTOES_EV.map(c => (
@@ -1300,8 +1114,8 @@ function SubPostosEV() {
               ))}
             </select>
             <button onClick={() => escolherCartao(CARTAO_MANUAL)} className={opcao(cartaoEV === CARTAO_MANUAL)}>
-              <span className="text-[13px] font-semibold text-[color:var(--pj-text)]">Outro cartão</span>
-              <span className="block text-[11px] text-[color:var(--pj-text-muted)]">Escreves o preço do teu tarifário</span>
+              <span className="text-[16px] font-semibold text-[color:var(--pj-text)]">Outro cartão</span>
+              <span className="block text-[14px] text-[color:var(--pj-text-muted)]">Escreves o preço do teu tarifário</span>
             </button>
             {cartaoEV === CARTAO_MANUAL && (
               <div className="px-1">
@@ -1312,20 +1126,20 @@ function SubPostosEV() {
                     placeholder={eur(energiaMedia() ?? ENERGIA_CEME_PADRAO, 3)}
                     onChange={e => mudarEnergia(e.target.value)}
                     aria-label="Preço da energia do teu cartão, em euros por kWh, sem IVA, com tarifas de acesso às redes"
-                    className="w-28 text-sm font-semibold text-[color:var(--pj-text)] bg-[color:var(--pj-surface)] border border-[color:var(--pj-border)] rounded-xl px-3 py-2"
+                    className="w-28 text-[16px] font-semibold text-[color:var(--pj-text)] bg-[color:var(--pj-surface)] border border-[color:var(--pj-border)] rounded-xl px-3 py-2"
                   />
-                  <span className="text-xs text-[color:var(--pj-text-muted)]">€/kWh sem IVA</span>
+                  <span className="text-[15px] text-[color:var(--pj-text-muted)]">€/kWh sem IVA</span>
                 </div>
                 <button
                   onClick={concluirPagamento}
                   disabled={!(energiaManual >= 0)}
-                  className="press w-full mt-2 py-2.5 rounded-xl bg-[color:var(--pj-brand)] text-white text-sm font-semibold disabled:opacity-40"
+                  className="press w-full mt-2 py-2.5 rounded-xl bg-[color:var(--pj-brand)] text-white text-[16px] font-semibold disabled:opacity-40"
                 >Guardar preço</button>
               </div>
             )}
             <button onClick={() => escolherCartao(CARTAO_SEM)} className={opcao(cartaoEV === CARTAO_SEM)}>
-              <span className="text-[13px] font-semibold text-[color:var(--pj-text)]">Não tenho cartão</span>
-              <span className="block text-[11px] text-[color:var(--pj-text-muted)]">Pago no posto ou na app do operador</span>
+              <span className="text-[16px] font-semibold text-[color:var(--pj-text)]">Não tenho cartão</span>
+              <span className="block text-[14px] text-[color:var(--pj-text-muted)]">Pago no posto ou na app do operador</span>
             </button>
           </div>
         );
@@ -1337,14 +1151,14 @@ function SubPostosEV() {
               <Icone size={16} className="text-[color:var(--pj-brand-ink)]" aria-hidden="true" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.09em] text-[color:var(--pj-text-faint)]">{rotulo}</p>
+              <p className="text-[15px] font-semibold text-[color:var(--pj-text-faint)]">{rotulo}</p>
               <p className="text-[14px] font-semibold text-[color:var(--pj-text)] truncate">{valor}</p>
-              {detalhe && <p className="text-[11px] text-[color:var(--pj-text-muted)] truncate pj-num">{detalhe}</p>}
+              {detalhe && <p className="text-[14px] text-[color:var(--pj-text-muted)] truncate pj-num">{detalhe}</p>}
             </div>
             <button
               onClick={() => setEditar(editar === chave ? null : chave)}
               aria-expanded={editar === chave}
-              className="press flex-shrink-0 text-[12px] font-semibold text-[color:var(--pj-brand-ink)] px-3 py-2 rounded-lg bg-[color:var(--pj-brand-wash)]"
+              className="press flex-shrink-0 text-[15px] font-semibold text-[color:var(--pj-brand-ink)] px-3 py-2 rounded-lg bg-[color:var(--pj-brand-wash)]"
             >
               {editar === chave ? "Fechar" : "Mudar"}
             </button>
@@ -1362,12 +1176,12 @@ function SubPostosEV() {
               {editar === "carro" && (
                 <div className="mt-3">
                   {seletorCarro}
-                  <p className="text-[11px] text-[color:var(--pj-text-faint)] mt-1.5">Fica guardado neste aparelho.</p>
+                  <p className="text-[14px] text-[color:var(--pj-text-faint)] mt-1.5">Fica guardado neste aparelho.</p>
                 </div>
               )}
 
               <div className="my-4 border-t border-[color:var(--pj-subtle)]" />
-              <p className="text-[10px] font-semibold uppercase tracking-[0.09em] text-[color:var(--pj-text-faint)] mb-2">Esta carga</p>
+              <p className="text-[15px] font-semibold text-[color:var(--pj-text-faint)] mb-2">Esta carga</p>
               {controlosBateria}
 
               <div className="my-4 border-t border-[color:var(--pj-subtle)]" />
@@ -1377,12 +1191,22 @@ function SubPostosEV() {
           );
         }
 
-        // Primeira vez: três passos, um de cada vez.
+        // Primeira vez: o convite; depois três passos, um de cada vez.
+        if (!simAberto && !carro) return (
+          <button type="button" onClick={() => setSimAberto(true)} className="pj-tap press flex items-center text-left mb-4 mx-4" style={{ width: "calc(100% - 32px)", gap: 14, padding: 16, borderRadius: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+            <Car size={26} strokeWidth={1.8} aria-hidden="true" style={{ flex: "none", color: "var(--pj-brand-ink)" }} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 17, fontWeight: 700, color: "var(--pj-text)" }}>Quanto vou pagar?</span>
+              <span style={{ display: "block", fontSize: 14, lineHeight: 1.4, color: "var(--pj-text-muted)" }}>Diz o teu carro e vês o preço em cada posto</span>
+            </span>
+            <ChevronDown size={20} aria-hidden="true" style={{ flex: "none", color: "var(--pj-brand-ink)", transform: "rotate(-90deg)" }} />
+          </button>
+        );
         return (
           <div className="mx-4 mb-4 card px-4 pt-4 pb-4">
             <div className="flex items-center justify-between mb-1">
               <p className="font-display text-[17px] font-semibold text-[color:var(--pj-text)]">Quanto vou pagar?</p>
-              <span className="text-[11px] font-semibold text-[color:var(--pj-text-faint)]">Passo {passoSim} de 3</span>
+              <span className="text-[14px] font-semibold text-[color:var(--pj-text-faint)]">Passo {passoSim} de 3</span>
             </div>
             <div className="flex gap-1 mb-4" aria-hidden="true">
               {[1, 2, 3].map(n => (
@@ -1392,79 +1216,36 @@ function SubPostosEV() {
 
             {passoSim === 1 && (
               <>
-                <p className="text-[13px] font-semibold text-[color:var(--pj-text)] mb-2">Qual é o teu carro?</p>
+                <p className="text-[16px] font-semibold text-[color:var(--pj-text)] mb-2">Qual é o teu carro?</p>
                 {seletorCarro}
-                <p className="text-[11px] text-[color:var(--pj-text-faint)] mt-2">Fica guardado neste aparelho — da próxima vez já não perguntamos.</p>
+                <p className="text-[14px] text-[color:var(--pj-text-faint)] mt-2">Fica guardado neste aparelho — da próxima vez já não perguntamos.</p>
               </>
             )}
 
             {passoSim === 2 && carro && (
               <>
                 <div className="flex items-center justify-between mb-3">
-                  <p className="text-[13px] font-semibold text-[color:var(--pj-text)]">Quanto queres carregar?</p>
-                  <button onClick={() => setPassoSim(1)} className="press text-[11px] font-semibold text-[color:var(--pj-brand-ink)]">
+                  <p className="text-[16px] font-semibold text-[color:var(--pj-text)]">Quanto queres carregar?</p>
+                  <button onClick={() => setPassoSim(1)} className="press text-[14px] font-semibold text-[color:var(--pj-brand-ink)]">
                     {carro.marca} {carro.modelo.split(" (")[0]} · mudar
                   </button>
                 </div>
                 {controlosBateria}
-                <button onClick={() => setPassoSim(3)} className="press w-full mt-4 py-2.5 rounded-xl bg-[color:var(--pj-brand)] text-white text-sm font-semibold">Continuar</button>
+                <button onClick={() => setPassoSim(3)} className="press w-full mt-4 py-2.5 rounded-xl bg-[color:var(--pj-brand)] text-white text-[16px] font-semibold">Continuar</button>
               </>
             )}
 
             {passoSim === 3 && carro && (
               <>
-                <p className="text-[13px] font-semibold text-[color:var(--pj-text)] mb-1">Como vais pagar?</p>
-                <p className="text-[11px] text-[color:var(--pj-text-faint)] mb-3">Nos postos EDP, Repsol e semelhantes, a energia é paga ao teu cartão — muda o preço final.</p>
+                <p className="text-[16px] font-semibold text-[color:var(--pj-text)] mb-1">Como vais pagar?</p>
+                <p className="text-[14px] text-[color:var(--pj-text-faint)] mb-3">Nos postos EDP, Repsol e semelhantes, a energia é paga ao teu cartão — muda o preço final.</p>
                 {opcoesPagamento}
-                <button onClick={() => setPassoSim(2)} className="press mt-3 px-4 py-2 rounded-xl bg-[color:var(--pj-subtle)] text-[color:var(--pj-text)] text-sm font-semibold">Voltar</button>
+                <button onClick={() => setPassoSim(2)} className="press mt-3 px-4 py-2 rounded-xl bg-[color:var(--pj-subtle)] text-[color:var(--pj-text)] text-[16px] font-semibold">Voltar</button>
               </>
             )}
           </div>
         );
       })()}
-
-      {/* Localização negada */}
-      {locDenied && (
-        <div className="mx-4 mb-4 card p-5 text-center">
-          <MapPin size={28} className="text-[color:var(--pj-accent)] mx-auto mb-2" />
-          <p className="font-display text-[17px] font-semibold text-[color:var(--pj-text)] mb-1">Localização não disponível</p>
-          <p className="text-xs text-[color:var(--pj-text-muted)] mb-4">Ativa a localização no browser ou usa Lisboa como ponto de partida</p>
-          <div className="flex gap-2">
-            <button onClick={obterLocalizacao} className="press flex-1 py-2.5 rounded-xl text-xs font-semibold bg-[color:var(--pj-brand)] text-white flex items-center justify-center gap-1.5">
-              <MapPin size={13} /> Tentar de novo
-            </button>
-            <button onClick={usarLisboa} className="press flex-1 py-2.5 rounded-xl text-xs font-semibold bg-[color:var(--pj-subtle)] text-[color:var(--pj-text)] flex items-center justify-center gap-1.5">
-              Usar Lisboa
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Controlos */}
-      {loc && <div className="mx-4 mb-4 card p-4">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[color:var(--pj-text-faint)] flex items-center gap-1.5">
-            <MapPin size={13} className="text-[color:var(--pj-brand-ink)]" /> Raio de pesquisa
-          </p>
-          <span className="font-display text-lg font-semibold text-[color:var(--pj-text)]">{raioInput} km</span>
-        </div>
-        <input
-          type="range" min="1" max="50" value={raioInput}
-          onChange={e => setRaioInput(parseInt(e.target.value))}
-          onMouseUp={e => setRaio(parseInt(e.target.value))}
-          onTouchEnd={e => setRaio(parseInt(e.target.value))}
-          className="w-full mb-3" style={{ accentColor: "var(--pj-brand)" }}
-        />
-        <div className="flex justify-between text-[11px] text-[color:var(--pj-text-faint)] mb-3">
-          <span>1 km</span><span>25 km</span><span>50 km</span>
-        </div>
-        <button
-          onClick={obterLocalizacao}
-          className="press w-full py-2.5 rounded-xl bg-[color:var(--pj-subtle)] text-[color:var(--pj-text)] text-xs font-semibold flex items-center justify-center gap-1.5"
-        >
-          <MapPin size={13} className="text-[color:var(--pj-brand-ink)]" /> Usar a minha localização atual
-        </button>
-      </div>}
 
       {/* Alertas disparados */}
       {alertasDisparados.map(a => (
@@ -1473,93 +1254,31 @@ function SubPostosEV() {
             <Bell size={16} className="text-white" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold text-[color:var(--pj-brand-ink)] uppercase tracking-[0.09em]">Alerta ativo</p>
-            <p className="text-sm font-semibold text-[color:var(--pj-text)] truncate">{a.nome} está disponível!</p>
+            <p className="text-[14px] font-semibold text-[color:var(--pj-brand-ink)] uppercase tracking-[0.09em]">Alerta ativo</p>
+            <p className="text-[16px] font-semibold text-[color:var(--pj-text)] truncate">{a.nome} está disponível!</p>
           </div>
-          <button onClick={() => toggleAlerta(a)} className="press text-[10px] font-semibold text-[color:var(--pj-brand-ink)] bg-[color:var(--pj-card)] border border-[color:var(--pj-border)] px-2.5 py-1.5 rounded-lg">
+          <button onClick={() => toggleAlerta(a)} className="press text-[14px] font-semibold text-[color:var(--pj-brand-ink)] bg-[color:var(--pj-card)] border border-[color:var(--pj-border)] px-2.5 py-1.5 rounded-lg">
             Dispensar
           </button>
         </div>
       ))}
 
-      {/* Filtros de estado */}
-      <div className="px-4 mb-3 flex gap-2 overflow-x-auto no-scrollbar">
-        {[
-          { id: "todos",      label: "Todos" },
-          { id: "disponível", label: "Disponível" },
-          { id: "ocupado",    label: "Ocupado" },
-          { id: "manutenção", label: "Manutenção" },
-        ].map(f => (
-          <button
-            key={f.id}
-            onClick={() => setFiltro(f.id)}
-            className={`press flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-              filtroEstado === f.id
-                ? "bg-[color:var(--pj-brand)] text-white"
-                : "bg-[color:var(--pj-subtle)] text-[color:var(--pj-text-muted)]"
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Ordenar por distância / custo (só com carro e tarifas) */}
-      {temCustos && (
-        <div className="px-4 mb-3">
-          <div className="flex gap-1 p-1 bg-[color:var(--pj-subtle)] rounded-xl">
+      {/* Mexer aqui reordena a lista, que está logo por baixo. */}
+      {loc && !erro && (
+        <div className="mx-4 mb-4 flex flex-col" style={{ gap: 14 }}>
+          <div onPointerUp={() => setRaio(raioN)} onKeyUp={() => setRaio(raioN)} onBlur={() => setRaio(raioN)}>
+            <Deslizar rotulo="Até que distância?" valor={raioInput} onChange={setRaioInput} min={1} max={50} sufixo="km" />
+          </div>
+          <div className="flex overflow-x-auto no-scrollbar" style={{ gap: 8, margin: "0 -16px", padding: "0 16px" }}>
             {[
-              { id: "distancia", label: "Mais perto" },
-              { id: "preco",     label: "Mais barato" },
-            ].map(o => (
-              <button
-                key={o.id}
-                onClick={() => setOrdemEV(o.id)}
-                className={`press flex-1 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${ordemEV === o.id ? "bg-[color:var(--pj-brand)] text-white" : "text-[color:var(--pj-text-muted)]"}`}
-              >{o.label}</button>
+              temCustos && ["Mais barato", porPreco, () => setOrdemEV(porPreco ? "distancia" : "preco")],
+              ["Só livres", filtroEstado === "disponível", () => setFiltro(filtroEstado === "disponível" ? "todos" : "disponível")],
+              postos.length > 0 && ["Ver no mapa", vista === "mapa", () => setVista(vista === "mapa" ? "lista" : "mapa")],
+              locNome === "Lisboa" && ["Perto de mim", false, obterLocalizacao],
+            ].filter(Boolean).map(([t, sim, fn]) => (
+              <button key={t} type="button" aria-pressed={sim} onClick={fn} className="pj-tap press flex-none" style={{ minHeight: 46, padding: "0 16px", border: 0, borderRadius: 14, fontSize: 15, fontWeight: 600, background: sim ? "var(--pj-brand)" : "var(--pj-subtle)", color: sim ? "#fff" : "var(--pj-text)", transition: "background-color 180ms ease, color 180ms ease" }}>{t}</button>
             ))}
           </div>
-          {maisBarato && (
-            <button
-              onClick={() => setOrdemEV("preco")}
-              className="press mt-2 w-full text-left card px-3.5 py-2.5 flex items-center gap-2.5"
-            >
-              <div className="w-8 h-8 rounded-lg bg-[color:var(--pj-brand-wash)] flex items-center justify-center flex-shrink-0">
-                <TrendingDown size={15} className="text-[color:var(--pj-brand-ink)]" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[12px] font-semibold text-[color:var(--pj-text)] truncate">
-                  Mais barato livre: {maisBarato.nome}
-                </p>
-                <p className="text-[11px] text-[color:var(--pj-text-muted)]">
-                  ≈ <span className="pj-num font-semibold text-[color:var(--pj-brand-ink)]">{eur(custos.get(maisBarato.id).total, 2)} €</span>
-                  {maisBarato.distancia ? <> · {km(maisBarato.distancia)}</> : null}
-                  {poupancaMax >= 0.5 ? <> · até {eur(poupancaMax, 2)} € menos que o mais caro</> : null}
-                </p>
-              </div>
-            </button>
-          )}
-        </div>
-      )}
-
-      <div className="px-4 mb-3 flex items-center gap-2">
-        <span className="w-2 h-2 rounded-full bg-[color:var(--pj-brand)] animate-pulse" />
-        <p className="text-[11px] text-[color:var(--pj-text-faint)]">
-          {loading ? "A procurar postos…" : `${filtrados.length} ${filtrados.length === 1 ? "posto" : "postos"}`} · {fonte || "Dados EV em tempo real"}
-        </p>
-      </div>
-
-      {/* Seletor Lista / Mapa */}
-      {!loading && !erro && postos.length > 0 && (
-        <div className="px-4 mb-3 flex gap-1 p-1 bg-[color:var(--pj-subtle)] rounded-xl">
-          <button
-            onClick={() => setVista("lista")}
-            className={`press flex-1 py-2 rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-all ${vista === "lista" ? "bg-[color:var(--pj-brand)] text-white" : "text-[color:var(--pj-text-muted)]"}`}
-          ><ListIcon size={14} /> Lista</button>
-          <button
-            onClick={() => setVista("mapa")}
-            className={`press flex-1 py-2 rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-all ${vista === "mapa" ? "bg-[color:var(--pj-brand)] text-white" : "text-[color:var(--pj-text-muted)]"}`}
-          ><MapIcon size={14} /> Mapa</button>
         </div>
       )}
 
@@ -1572,7 +1291,7 @@ function SubPostosEV() {
             userLoc={loc}
             onNavegar={(lat, lon) => window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`, "_blank", "noopener")}
           />
-          <p className="text-[10px] text-[color:var(--pj-text-faint)] mt-1.5 text-center">
+          <p className="text-[14px] text-[color:var(--pj-text-faint)] mt-1.5 text-center">
             <span className="text-[color:var(--pj-brand-ink)] font-bold">verde</span> = disponível ·{" "}
             <span className="text-[color:var(--pj-danger)] font-bold">vermelho</span> = ocupado ·{" "}
             <span className="text-[color:var(--pj-warn)] font-bold">laranja</span> = manutenção
@@ -1598,18 +1317,18 @@ function SubPostosEV() {
       ) : filtrados.length === 0 ? (
         <div className="mx-4 card p-6 text-center">
           <Battery size={32} className="text-[color:var(--pj-text-faint)] mx-auto mb-2" />
-          <p className="text-sm font-black text-[color:var(--pj-text-faint)]">Sem postos neste raio</p>
-          <p className="text-xs text-[color:var(--pj-text-faint)] mt-0.5">Aumenta o raio de pesquisa</p>
+          <p className="text-[16px] font-bold text-[color:var(--pj-text-faint)]">Sem postos neste raio</p>
+          <p className="text-[15px] text-[color:var(--pj-text-faint)] mt-0.5">Aumenta o raio de pesquisa</p>
         </div>
       ) : (
-        <div className="px-4 flex flex-col gap-3">
+        <div className="px-4 flex flex-col" style={{ gap: 10 }}>
           {filtrados.map((posto, i) => {
-            const est    = EST[posto.estado] || EST["disponível"];
-            const kwNum  = posto.potenciaNum || parseInt(posto.potencia) || 0;
-            const kwCls  = kwNum >= 150 ? "text-[color:var(--pj-cat-ameixa)] bg-[color:var(--pj-subtle)] border-[color:var(--pj-border)]"
-                         : kwNum >= 50  ? "text-[color:var(--pj-cat-azul)] bg-[color:var(--pj-subtle)] border-[color:var(--pj-border)]"
-                         : "text-[color:var(--pj-brand-ink)] bg-[color:var(--pj-brand-wash)] border-[color:var(--pj-border)]";
-            const kwLabel = kwNum >= 150 ? "Ultra-Rápido" : kwNum >= 50 ? "Rápido" : "Normal";
+            const id = posto.id || i;
+            const aberto = detalhe === id;
+            const custo = custos.get(posto.id);
+            const kwNum = posto.potenciaNum || parseInt(posto.potencia) || 0;
+            const cor = posto.estado === "disponível" ? "var(--pj-brand-ink)" : posto.estado === "ocupado" ? "var(--pj-danger)" : "var(--pj-warn)";
+            const estado = posto.slots > 0 && posto.estado !== "manutenção" ? `${posto.livres} de ${posto.slots} ${posto.livres === 1 ? "livre" : "livres"}` : (EST[posto.estado] || EST["disponível"]).label;
 
             const ultimaStr = (() => {
               if (!posto.ultimaAtualizacao) return null;
@@ -1624,68 +1343,29 @@ function SubPostosEV() {
             })();
 
             return (
-              <div key={posto.id || i} className={`card overflow-hidden border ${est.border}`}>
-                {/* Header com status */}
-                <div className={`px-4 py-2.5 flex items-center justify-between ${
-                  posto.estado === "disponível" ? "bg-[color:var(--pj-brand-wash)]" :
-                  posto.estado === "ocupado"    ? "bg-[color:var(--pj-danger-wash)]" : "bg-[color:var(--pj-warn-wash)]"
-                }`}>
-                  <div className="flex items-center gap-1.5">
-                    <span className={`w-2 h-2 rounded-full ${est.dot}${posto.estado === "disponível" ? " animate-pulse" : ""}`} />
-                    <span className={`text-[11px] font-black ${est.txt}`}>{est.label}</span>
-                    {posto.temTempoReal && (
-                      <span className="text-[11px] text-[color:var(--pj-text-faint)] font-medium">· tempo real</span>
-                    )}
+              <div key={id} style={{ borderRadius: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+                <button type="button" onClick={() => setDetalhe(aberto ? null : id)} aria-expanded={aberto} className="pj-tap flex items-center w-full text-left" style={{ gap: 12, padding: "14px 14px 12px", border: 0, background: "none" }}>
+                  <span className="flex flex-col items-center justify-center" style={{ width: 50, height: 50, flex: "none", borderRadius: 15, background: "var(--pj-subtle)", color: "var(--pj-text)" }}>
+                    <span className="font-display pj-num" style={{ fontSize: 19, fontWeight: 600, lineHeight: 1 }}>{kwNum || "?"}</span><span style={{ fontSize: 13, lineHeight: 1.1, color: "var(--pj-text-muted)" }}>kW</span>
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span className="truncate" style={{ display: "block", fontSize: 16, fontWeight: 700, color: "var(--pj-text)" }}>{posto.nome}</span>
+                    <span className="truncate" style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)" }}><b style={{ color: cor }}>{estado}</b>{posto.distancia ? ` · ${km(posto.distancia)}` : ""}</span>
+                    {custo && <span className="truncate" style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)" }}>{custo.tipo}{custo.mins != null ? `, ${formatarTempo(custo.mins)}` : ""}{custo.completo ? "" : " · estimado"}</span>}
+                  </span>
+                  {custo && <span className="font-display pj-num" style={{ flex: "none", fontSize: 21, fontWeight: 600, letterSpacing: "-0.02em", color: maisBarato?.id === posto.id ? "var(--pj-brand-ink)" : "var(--pj-text)" }}>{eur(custo.total, 2)} €</span>}
+                  <ChevronDown size={18} aria-hidden="true" style={{ flex: "none", color: "var(--pj-text-faint)", transform: aberto ? "rotate(180deg)" : "none", transition: "transform 200ms ease" }} />
+                </button>
+                {posto.slots > 0 && (
+                  <div aria-hidden="true" className="flex" style={{ gap: 4, padding: "0 14px 14px" }}>
+                    {Array.from({ length: Math.min(posto.slots, 12) }).map((_, k) => <span key={k} style={{ flex: 1, height: 8, borderRadius: 4, background: k < posto.livres ? "var(--pj-brand)" : posto.estado === "manutenção" ? "var(--pj-warn)" : "var(--pj-border)" }} />)}
                   </div>
-                  <div className="flex items-center gap-2">
-                    {ultimaStr && (
-                      <span className="text-[11px] text-[color:var(--pj-text-faint)]">atualizado {ultimaStr}</span>
-                    )}
-                    {posto.distancia && (
-                      <span className="text-[10px] text-[color:var(--pj-text-muted)] font-bold flex items-center gap-0.5">
-                        <MapPin size={9} /> <span className="pj-num">{km(posto.distancia)}</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
+                )}
 
-                <div className="p-4">
-                  {/* Nome + operador + velocidade */}
-                  <div className="flex items-start gap-3 mb-3">
-                    <div className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center flex-shrink-0 border gap-0 ${kwCls}`}>
-                      <Zap size={14} />
-                      <span className="text-[10px] font-black leading-none">{kwLabel}</span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-black text-sm text-[color:var(--pj-text)] leading-tight">{posto.nome}</p>
-                      {posto.morada && (
-                        <p className="text-[10px] text-[color:var(--pj-text-faint)] mt-0.5 truncate">
-                          {posto.morada}{posto.cidade ? `, ${posto.cidade}` : ""}
-                        </p>
-                      )}
-                      <p className="text-[10px] text-[color:var(--pj-text-faint)]">{posto.operador}</p>
-                      {custos.get(posto.id) && (
-                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                          <span className="text-[13px] font-black text-[color:var(--pj-brand-ink)] pj-num">
-                            ≈ {eur(custos.get(posto.id).total, 2)} €
-                          </span>
-                          <span className="text-[10px] text-[color:var(--pj-text-faint)]">
-                            {custos.get(posto.id).completo ? "preço do posto" : "estimado"} · {custos.get(posto.id).tipo}{custos.get(posto.id).mins != null ? `, ${formatarTempo(custos.get(posto.id).mins)}` : ""}
-                          </span>
-                          {maisBarato?.id === posto.id && (
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[color:var(--pj-brand)] text-white">Mais barato livre</span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    <div className="text-right flex-shrink-0">
-                      <div className={`px-2 py-1 rounded-lg border text-center ${kwCls}`}>
-                        <p className="text-sm font-black leading-none">{kwNum || "?"}</p>
-                        <p className="text-[10px] font-bold leading-none mt-0.5">kW</p>
-                      </div>
-                    </div>
-                  </div>
-
+                {aberto && <div className="anim-up" style={{ padding: "0 14px 14px" }}>
+                  <p style={{ margin: "0 0 12px", fontSize: 14, lineHeight: 1.45, color: "var(--pj-text-muted)" }}>
+                    {[posto.morada && `${posto.morada}${posto.cidade ? `, ${posto.cidade}` : ""}`, posto.operador, ultimaStr && `visto ${ultimaStr}`].filter(Boolean).join(" · ")}
+                  </p>
                   {/* Conectores por tipo */}
                   {posto.conectores?.length > 0 ? (
                     <div className="mb-3 flex flex-col gap-2">
@@ -1709,44 +1389,44 @@ function SubPostosEV() {
                               </div>
                             )}
                             <div className="flex-1 min-w-0">
-                              <p className="text-[12px] font-black text-[color:var(--pj-text)]">{c.tipo}</p>
-                              <p className="text-[10px] text-[color:var(--pj-text-faint)]">{c.corrente}{c.kw > 0 ? ` · ${c.kw} kW` : ""}</p>
+                              <p className="text-[15px] font-bold text-[color:var(--pj-text)]">{c.tipo}</p>
+                              <p className="text-[14px] text-[color:var(--pj-text-faint)]">{c.corrente}{c.kw > 0 ? ` · ${c.kw} kW` : ""}</p>
                               {c.tarifa ? (
                                 <LinhaTarifa tarifa={c.tarifa} />
                               ) : tarifasInfo ? (
-                                <p className="text-[10px] text-[color:var(--pj-text-faint)]">Tarifa não publicada</p>
+                                <p className="text-[14px] text-[color:var(--pj-text-faint)]">Tarifa não publicada</p>
                               ) : null}
                               {tempo && (
                                 <div className="flex items-center gap-1 mt-0.5">
                                   <Clock size={9} className="text-[color:var(--pj-brand-ink)]" />
-                                  <span className="text-[10px] font-black text-[color:var(--pj-brand-ink)]">{tempo}</span>
+                                  <span className="text-[14px] font-bold text-[color:var(--pj-brand-ink)]">{tempo}</span>
                                   {custoC && (
-                                    <span className="text-[10px] font-black text-[color:var(--pj-brand-ink)] pj-num">· ≈ {eur(custoC.total, 2)} €</span>
+                                    <span className="text-[14px] font-bold text-[color:var(--pj-brand-ink)] pj-num">· ≈ {eur(custoC.total, 2)} €</span>
                                   )}
                                 </div>
                               )}
                               {custoC && custoC.tempo >= 1 && (
-                                <p className="text-[10px] text-[color:var(--pj-text-muted)] pj-num">
+                                <p className="text-[14px] text-[color:var(--pj-text-muted)] pj-num">
                                   {eur(custoC.tempo, 2)} € é tempo ligado ({eur(c.tarifa.min, 2)} €/min)
                                 </p>
                               )}
                               {simPronto && !custoC && c.tarifa && cartaoEV === CARTAO_SEM && !ePrecoCompleto(c.tarifa) && est?.mins != null && (
-                                <p className="text-[10px] text-[color:var(--pj-text-faint)]">Preço só com cartão</p>
+                                <p className="text-[14px] text-[color:var(--pj-text-faint)]">Preço só com cartão</p>
                               )}
                               {simPronto && c.corrente === "DC" && carro.conectorDC !== c.tipo && (
-                                <p className="text-[11px] text-[color:var(--pj-danger)] font-bold mt-0.5">Incompatível</p>
+                                <p className="text-[14px] text-[color:var(--pj-danger)] font-bold mt-0.5">Incompatível</p>
                               )}
                             </div>
                             <div className="text-right flex-shrink-0">
                               {c.total > 0 ? (
                                 <>
-                                  <p className={`text-[13px] font-black ${livre ? "text-[color:var(--pj-brand-ink)]" : "text-[color:var(--pj-danger)]"}`}>
+                                  <p className={`text-[16px] font-bold ${livre ? "text-[color:var(--pj-brand-ink)]" : "text-[color:var(--pj-danger)]"}`}>
                                     {c.livres}/{c.total}
                                   </p>
-                                  <p className="text-[11px] text-[color:var(--pj-text-faint)]">livres</p>
+                                  <p className="text-[14px] text-[color:var(--pj-text-faint)]">livres</p>
                                 </>
                               ) : (
-                                <span className={`text-[10px] font-black ${livre ? "text-[color:var(--pj-brand-ink)]" : "text-[color:var(--pj-text-faint)]"}`}>
+                                <span className={`text-[14px] font-bold ${livre ? "text-[color:var(--pj-brand-ink)]" : "text-[color:var(--pj-text-faint)]"}`}>
                                   {livre ? "Disponível" : "—"}
                                 </span>
                               )}
@@ -1757,7 +1437,7 @@ function SubPostosEV() {
                     </div>
                   ) : posto.tipo ? (
                     <div className="mb-3">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[color:var(--pj-subtle)] text-[color:var(--pj-text-muted)]">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[14px] font-bold bg-[color:var(--pj-subtle)] text-[color:var(--pj-text-muted)]">
                         {posto.tipo}
                       </span>
                       {posto.tarifa && (
@@ -1766,55 +1446,11 @@ function SubPostosEV() {
                     </div>
                   ) : null}
 
-                  {/* Tomadas */}
-                  <div className="mb-3">
-                    <div className="flex justify-between text-[10px] text-[color:var(--pj-text-muted)] mb-1.5">
-                      <span className="font-medium">Tomadas</span>
-                      <span className={`font-black ${posto.livres > 0 ? "text-[color:var(--pj-brand-ink)]" : "text-[color:var(--pj-danger)]"}`}>
-                        {posto.livres} livre{posto.livres !== 1 ? "s" : ""} de {posto.slots}
-                      </span>
-                    </div>
-                    <div className="flex gap-1">
-                      {Array.from({ length: Math.min(posto.slots, 12) }).map((_, si) => (
-                        <div key={si} className={`flex-1 h-2.5 rounded-full ${
-                          si < posto.livres
-                            ? "bg-[color:var(--pj-brand)]"
-                            : posto.estado === "manutenção"
-                              ? "bg-[color:var(--pj-warn)]"
-                              : "bg-[color:var(--pj-danger)]"
-                        }`} />
-                      ))}
-                    </div>
+                  <div className="flex" style={{ gap: 8 }}>
+                    <button type="button" onClick={() => irPara(posto)} className="pj-tap press flex items-center justify-center" style={{ flex: 1, gap: 7, minHeight: 48, border: 0, borderRadius: 14, background: "var(--pj-brand)", color: "#fff", fontSize: 15, fontWeight: 700 }}><Navigation size={17} aria-hidden="true" /> Ir para lá</button>
+                    <button type="button" aria-pressed={alertas.some(a => a.id === posto.id)} onClick={() => toggleAlerta(posto)} className="pj-tap press flex items-center justify-center" style={{ flex: 1, gap: 7, minHeight: 48, border: 0, borderRadius: 14, background: alertas.some(a => a.id === posto.id) ? "var(--pj-brand-wash)" : "var(--pj-subtle)", color: alertas.some(a => a.id === posto.id) ? "var(--pj-brand-ink)" : "var(--pj-text)", fontSize: 15, fontWeight: 700 }}><Bell size={17} aria-hidden="true" /> {alertas.some(a => a.id === posto.id) ? "A vigiar" : "Vigiar"}</button>
                   </div>
-
-                  {/* Ações */}
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${posto.lat},${posto.lon}`, "_blank")}
-                      className={`press flex-1 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1 ${
-                      posto.estado === "disponível"
-                        ? "bg-[color:var(--pj-brand-wash)] text-[color:var(--pj-brand-ink)] border-[color:var(--pj-border)]"
-                        : "bg-[color:var(--pj-subtle)] text-[color:var(--pj-text-faint)] border-[color:var(--pj-border)]"
-                    }`}>
-                      <Navigation size={12} /> Navegar
-                    </button>
-                    {(() => {
-                      const ativo = alertas.some(a => a.id === posto.id);
-                      return (
-                        <button
-                          onClick={() => toggleAlerta(posto)}
-                          className={`press flex-1 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-center gap-1 transition-all ${
-                            ativo
-                              ? "bg-[color:var(--pj-brand)] text-white border-[color:var(--pj-brand)]"
-                              : "bg-[color:var(--pj-subtle)] text-[color:var(--pj-cat-azul)] border-[color:var(--pj-border)]"
-                          }`}
-                        >
-                          <Bell size={12} /> {ativo ? "Ativo ✓" : "Alertar"}
-                        </button>
-                      );
-                    })()}
-                  </div>
-                </div>
+                </div>}
               </div>
             );
           })}
@@ -1829,234 +1465,121 @@ function SubPostosEV() {
 }
 
 /* ═══ Avisos ═══ */
+const TIPOS_AVISO = ["Gasóleo", "Gasolina 95", "GPL Auto"];
 function SubAvisos() {
-  const [avisos, setAvisos]           = useState([]);
-  const [tipo, setTipo]               = useState("combustivel");
-  const [combTipo, setCombTipo]       = useState("Gasolina 95");
-  const [precoAlvo, setPrecoAlvo]     = useState("1.65");
-  const [distAlvo, setDistAlvo]       = useState("5");
-  const [criar, setCriar]             = useState(false);
-  const [disparados, setDisparados]   = useState([]);
+  const [avisos, setAvisos]         = useState([]);
+  const [lido, setLido]             = useState(false);
+  const [tipo, setTipo]             = useState("combustivel");
+  const [combTipo, setCombTipo]     = useState("Gasóleo");
+  const [precoAlvo, setPrecoAlvo]   = useState("");
+  const [distAlvo, setDistAlvo]     = useState("5");
+  const [criar, setCriar]           = useState(false);
+  const [comb, setComb]             = useState(null); // preços de hoje, para o alvo não ser às cegas
+  const [ev, setEv]                 = useState(null); // carregadores perto da pessoa (só com localização dada)
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("poupeja_avisos");
-      if (raw) setAvisos(JSON.parse(raw));
-    } catch (_) {}
+    let vivo = true;
+    let guardados = [];
+    try { guardados = JSON.parse(localStorage.getItem("poupeja_avisos") || "[]") || []; } catch (_) {}
+    setAvisos(guardados);
+    setCriar(!guardados.length);
+    const t = lerTipoCombustivel("Gasóleo");
+    if (TIPOS_AVISO.includes(t)) setCombTipo(t);
+    setLido(true);
+    fetch("/api/combustiveis").then(r => r.json()).then(j => vivo && setComb(j.dados || [])).catch(() => vivo && setComb([]));
+    return () => { vivo = false; };
   }, []);
+
+  // "Perto" é perto da pessoa. Sem localização não há resposta, e di-lo.
+  const temEv = avisos.some(a => a.tipo !== "combustivel");
+  function verCarregadores() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(p =>
+      fetch(`/api/ev?lat=${p.coords.latitude}&lon=${p.coords.longitude}&raio=50`).then(r => r.json()).then(j => setEv(j.success ? j.postos || [] : [])).catch(() => setEv([])), () => {});
+  }
+  useEffect(() => {
+    if (!temEv || ev) return;
+    navigator.permissions?.query?.({ name: "geolocation" }).then(p => { if (p.state === "granted") verCarregadores(); }).catch(() => {});
+  }, [temEv]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const maisBaixo = (t) => (comb || []).filter(c => c.tipo === t).sort((x, y) => x.preco - y.preco)[0] || null;
+  const hoje = maisBaixo(combTipo);
+  const alvo = paraNumero(precoAlvo) || (hoje ? Math.max(0.3, Math.floor(hoje.preco * 100 - 2) / 100) : 0);
 
   function guardar(lista) {
     setAvisos(lista);
     try { localStorage.setItem("poupeja_avisos", JSON.stringify(lista)); } catch (_) {}
   }
-
   function adicionar() {
     const novo = tipo === "combustivel"
-      ? { id: Date.now(), tipo: "combustivel", combTipo, precoAlvo: parseFloat(precoAlvo) }
-      : { id: Date.now(), tipo: "carregamento", distAlvo: parseInt(distAlvo) };
+      ? { id: Date.now(), tipo: "combustivel", combTipo, precoAlvo: Math.round(alvo * 1000) / 1000 }
+      : { id: Date.now(), tipo: "carregamento", distAlvo: Math.min(50, Math.max(1, Math.round(paraNumero(distAlvo) || 5))) };
     guardar([novo, ...avisos]);
     setCriar(false);
+    if (novo.tipo !== "combustivel" && !ev) verCarregadores();
   }
 
-  useEffect(() => {
-    if (!avisos.length) { setDisparados([]); return; }
-    let ativo = true;
-    Promise.all([
-      fetch("/api/combustiveis").then(r => r.json()).catch(() => ({})),
-      fetch("/api/ev?lat=38.7169&lon=-9.1395&raio=50").then(r => r.json()).catch(() => ({})),
-    ]).then(([resComb, resEV]) => {
-      if (!ativo) return;
-      const comb   = resComb.dados  || [];
-      const postos = resEV.postos   || [];
-      const novos  = [];
-      avisos.forEach(a => {
-        if (a.tipo === "combustivel") {
-          const best = comb.filter(c => c.tipo === a.combTipo).sort((x, y) => x.preco - y.preco)[0];
-          if (best && best.preco <= a.precoAlvo)
-            novos.push({ id: a.id, texto: `${a.combTipo} a €${eur(best.preco, 3)} no ${best.posto}` });
-        } else {
-          const livres = postos.filter(p => p.estado === "disponível" && parseFloat(p.distancia || 99) <= a.distAlvo);
-          if (livres.length)
-            novos.push({ id: a.id, texto: `${livres.length} posto(s) livre(s) a menos de ${a.distAlvo} km` });
-        }
-      });
-      setDisparados(novos);
-    });
-    return () => { ativo = false; };
-  }, [avisos]);
+  /* { feito, texto, falta } — quanto falta para o preço que a pessoa pediu. */
+  function estadoDe(a) {
+    if (a.tipo === "combustivel") {
+      const m = maisBaixo(a.combTipo);
+      if (!m || a.precoAlvo == null) return { feito: false, texto: comb ? "Sem preços agora" : "A ver o preço de hoje…" };
+      const falta = m.preco - a.precoAlvo;
+      return falta <= 0.0005 ? { feito: true, texto: `${eur(m.preco, 3)} € no ${m.posto}` } : { feito: false, texto: `Hoje a ${eur(m.preco, 3)} €. Faltam ${eur(falta * 100, 1)} cêntimos` };
+    }
+    if (!ev) return { feito: false, texto: "Falta a tua localização", pedir: true };
+    const n = ev.filter(p => p.estado === "disponível" && parseFloat(p.distancia || 99) <= a.distAlvo).length;
+    return n ? { feito: true, texto: `${n} ${n === 1 ? "posto livre" : "postos livres"} agora` } : { feito: false, texto: "Nenhum livre neste momento" };
+  }
+  const estados = avisos.map(a => ({ a, e: estadoDe(a) }));
 
   return (
-    <div>
-      {/* Cabeçalho — flat editorial */}
-      <div className="mx-4 mb-4">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "var(--pj-subtle)" }}>
-            <Bell size={19} style={{ color: "var(--pj-text-strong)" }} />
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Os teus avisos</p>
-            <p className="font-display text-lg font-semibold" style={{ color: "var(--pj-text)" }}>Avisa-me quando valer a pena</p>
-          </div>
-        </div>
-        <div className="h-px mt-4" style={{ background: "var(--pj-border)" }} />
-      </div>
+    <div className="mx-4">
+      {lido && !avisos.length && <p style={{ margin: "0 0 4px", fontSize: 17, lineHeight: 1.45, color: "var(--pj-text)" }}>Escolhe um preço. Vemos se já lá chegou sempre que abres o PoupeJá.</p>}
+      {/* pages/api/cron-avisos.js: só combustível, e só a quem tem conta e push ligado. */}
+      {lido && <p style={{ margin: avisos.length ? 0 : "8px 0 0", fontSize: 15, lineHeight: 1.45, color: "var(--pj-text-muted)" }}>Com conta e notificações ligadas, o do combustível também te chega ao telemóvel. O dos carregadores vê-se só aqui.</p>}
 
-      {/* Info */}
-      <div className="mx-4 mb-4 rounded-xl p-3 flex gap-2" style={{ background: "var(--pj-subtle)" }}>
-        <Info size={14} className="flex-shrink-0 mt-0.5" style={{ color: "var(--pj-text-faint)" }} />
-        <p className="text-[11px] leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>
-          Os avisos são verificados ao abrir a app. Notificações automáticas chegam com a versão instalável (em breve).
-        </p>
-      </div>
-
-      {/* Disparados */}
-      {disparados.map(d => (
-        <div key={d.id} className="mx-4 mb-3 rounded-2xl p-4 flex items-center gap-3" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-brand-soft)" }}>
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "var(--pj-brand)" }}>
-            <Check size={17} className="text-white" />
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-brand-ink)" }}>Aviso ativado</p>
-            <p className="text-sm font-semibold" style={{ color: "var(--pj-text)" }}>{d.texto}</p>
-          </div>
-        </div>
-      ))}
-
-      {/* CTA criar */}
-      {!criar && (
-        <div className="mx-4 mb-4">
-          <button
-            onClick={() => setCriar(true)}
-            className="pj-tap press w-full py-3.5 rounded-2xl text-white font-semibold flex items-center justify-center gap-2"
-            style={{ background: "var(--pj-brand)" }}
-          >
-            <Plus size={17} /> Criar novo aviso
-          </button>
-        </div>
+      {avisos.length > 0 && (
+        <ul style={{ listStyle: "none", margin: "14px 0 0", padding: 0 }}>
+          {estados.map(({ a, e }) => {
+            const Icone = a.tipo === "combustivel" ? Fuel : Battery;
+            return (
+              <li key={a.id} className="flex items-center" style={{ gap: 12, minHeight: 80, padding: "10px 6px 10px 14px", marginBottom: 10, borderRadius: 20, background: e.feito ? "var(--pj-brand-wash)" : "var(--pj-card)", border: `1px solid ${e.feito ? "transparent" : "var(--pj-border)"}` }}>
+                {e.feito
+                  ? <span className="pj-visto flex items-center justify-center" style={{ width: 40, height: 40, flex: "none", borderRadius: 20, background: "var(--pj-brand)", color: "#fff" }}><Check size={22} strokeWidth={3} aria-hidden="true" /></span>
+                  : <span className="flex items-center justify-center" style={{ width: 40, height: 40, flex: "none", color: "var(--pj-brand-ink)" }}><Icone size={25} strokeWidth={1.8} aria-hidden="true" /></span>}
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 17, fontWeight: 700, lineHeight: 1.25, color: "var(--pj-text)" }}>{a.tipo === "combustivel" ? `${a.combTipo} até ${a.precoAlvo != null ? eur(a.precoAlvo, 3) : "—"} €` : `Carregador livre até ${a.distAlvo} km`}</span>
+                  <span style={{ display: "block", marginTop: 2, fontSize: 14, lineHeight: 1.35, color: e.feito ? "var(--pj-brand-ink)" : "var(--pj-text-muted)", fontWeight: e.feito ? 700 : 400 }}>{e.texto}</span>
+                  {e.pedir && <button type="button" onClick={verCarregadores} className="pj-tap" style={{ minHeight: 44, padding: 0, border: 0, background: "none", fontSize: 15, fontWeight: 700, color: "var(--pj-brand-ink)" }}>Usar a minha localização</button>}
+                </span>
+                <button type="button" aria-label="Apagar aviso" onClick={() => guardar(avisos.filter(x => x.id !== a.id))} className="pj-tap press flex items-center justify-center" style={{ width: 44, height: 44, flex: "none", border: 0, background: "none", color: "var(--pj-text-muted)" }}><Trash2 size={18} /></button>
+              </li>
+            );
+          })}
+        </ul>
       )}
 
-      {/* Form criar */}
+      {lido && !criar && <BotaoPrincipal onClick={() => setCriar(true)} style={{ marginTop: 6 }}><Plus size={19} aria-hidden="true" /> Novo aviso</BotaoPrincipal>}
+
       {criar && (
-        <div className="mx-4 mb-4 rounded-2xl p-4" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-semibold" style={{ color: "var(--pj-text)" }}>Novo aviso</p>
-            <button onClick={() => setCriar(false)} className="pj-tap press w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: "var(--pj-subtle)" }}>
-              <X size={15} style={{ color: "var(--pj-text-muted)" }} />
-            </button>
-          </div>
-
-          <div className="flex gap-2 mb-4">
-            {[
-              { id: "combustivel",  icon: Fuel,    label: "Combustível" },
-              { id: "carregamento", icon: Battery, label: "Carregamento" },
-            ].map(t => (
-              <button
-                key={t.id}
-                onClick={() => setTipo(t.id)}
-                className="pj-tap press flex-1 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
-                style={tipo === t.id ? { background: "var(--pj-brand)", color: "#fff" } : { background: "var(--pj-subtle)", color: "var(--pj-text-muted)" }}
-              >
-                <t.icon size={13} /> {t.label}
-              </button>
-            ))}
-          </div>
-
+        <div className="anim-up flex flex-col" style={{ gap: 22, marginTop: 20 }}>
+          <Opcoes rotulo="O que queres vigiar?" opcoes={[["combustivel", "Preço do combustível"], ["carregamento", "Carregador livre"]]} valor={tipo} onChange={setTipo} />
           {tipo === "combustivel" ? (
             <>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.09em] mb-2" style={{ color: "var(--pj-text-faint)" }}>Tipo</p>
-              <div className="flex gap-2 mb-4 flex-wrap">
-                {["Gasolina 95", "Gasóleo", "GPL Auto"].map(t => (
-                  <button
-                    key={t}
-                    onClick={() => setCombTipo(t)}
-                    className="pj-tap press px-3 py-1.5 rounded-xl text-xs font-semibold"
-                    style={combTipo === t ? { background: "var(--pj-brand)", color: "#fff" } : { background: "var(--pj-subtle)", color: "var(--pj-text-muted)" }}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.09em] mb-1.5" style={{ color: "var(--pj-text-faint)" }}>Avisar abaixo de (€/litro)</p>
-              <input
-                type="number" step="0.001" value={precoAlvo}
-                onChange={e => setPrecoAlvo(e.target.value)}
-                className="font-display w-full px-4 py-3 rounded-xl text-lg font-medium focus:outline-none"
-                style={{ background: "var(--pj-surface)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" }}
-                placeholder="1.650"
-              />
+              <Opcoes rotulo="Qual?" opcoes={TIPOS_AVISO.map(t => [t, t])} valor={combTipo} onChange={(t) => { setCombTipo(t); setPrecoAlvo(""); }} />
+              {comb && !hoje ? <p style={{ margin: 0, fontSize: 15, color: "var(--pj-text-muted)" }}>Sem preços de {combTipo} neste momento. Tenta mais tarde.</p> : (
+                <Deslizar rotulo="Avisa-me quando baixar para" valor={precoAlvo || (alvo ? alvo.toFixed(2).replace(".", ",") : "")} onChange={setPrecoAlvo} min={hoje ? Math.max(0.2, Math.floor(hoje.preco * 100 - 25) / 100) : 1} max={hoje ? Math.ceil(hoje.preco * 100 + 10) / 100 : 2} passo={0.01}
+                  ajuda={hoje ? `Hoje o mais barato do país está a ${eur(hoje.preco, 3)} €, no ${hoje.posto}.` : "A ver o preço de hoje…"} />
+              )}
             </>
-          ) : (
-            <>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.09em] mb-1.5" style={{ color: "var(--pj-text-faint)" }}>Avisar com posto livre até (km)</p>
-              <input
-                type="number" step="1" value={distAlvo}
-                onChange={e => setDistAlvo(e.target.value)}
-                className="font-display w-full px-4 py-3 rounded-xl text-lg font-medium focus:outline-none"
-                style={{ background: "var(--pj-surface)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" }}
-                placeholder="5"
-              />
-            </>
-          )}
-
-          <button
-            onClick={adicionar}
-            className="pj-tap press w-full mt-4 py-3 rounded-xl text-white font-semibold"
-            style={{ background: "var(--pj-brand)" }}
-          >
-            Guardar aviso
-          </button>
+          ) : <Deslizar rotulo="Até que distância de ti?" valor={distAlvo} onChange={setDistAlvo} min={1} max={50} sufixo="km" />}
+          <div className="flex flex-col" style={{ gap: 6 }}>
+            <BotaoPrincipal onClick={adicionar} disabled={tipo === "combustivel" && !(alvo > 0)}>Criar aviso</BotaoPrincipal>
+            {avisos.length > 0 && <button type="button" onClick={() => setCriar(false)} className="pj-tap" style={{ minHeight: 46, border: 0, background: "none", fontSize: 16, fontWeight: 600, color: "var(--pj-text-muted)" }}>Cancelar</button>}
+          </div>
         </div>
       )}
-
-      {/* Lista avisos */}
-      <div className="mx-4 flex flex-col gap-2.5">
-        {avisos.length === 0 && !criar ? (
-          <div className="rounded-2xl p-6 text-center" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-            <Bell size={28} className="mx-auto mb-2" style={{ color: "var(--pj-text-faint)" }} />
-            <p className="text-sm font-semibold" style={{ color: "var(--pj-text-faint)" }}>Ainda não tens avisos</p>
-            <p className="text-xs mt-0.5" style={{ color: "var(--pj-text-muted)" }}>Cria um para saberes quando o preço baixa</p>
-          </div>
-        ) : avisos.map(a => {
-          const ativo = disparados.some(d => d.id === a.id);
-          const Icone = a.tipo === "combustivel" ? Fuel : Battery;
-          return (
-            <div
-              key={a.id}
-              className="rounded-2xl p-4 flex items-center gap-3"
-              style={{ background: "var(--pj-card)", border: ativo ? "1px solid #0b6b4f33" : "1px solid #e4e2d8" }}
-            >
-              <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "var(--pj-subtle)" }}>
-                <Icone size={19} style={{ color: "var(--pj-brand-ink)" }} />
-              </div>
-              <div className="flex-1 min-w-0">
-                {a.tipo === "combustivel" ? (
-                  <>
-                    <p className="font-semibold text-sm" style={{ color: "var(--pj-text)" }}>{a.combTipo}</p>
-                    <p className="text-xs" style={{ color: "var(--pj-text-faint)" }}>Avisar abaixo de {a.precoAlvo != null ? `€${eur(a.precoAlvo, 3)}` : "—"} por litro</p>
-                  </>
-                ) : (
-                  <>
-                    <p className="font-semibold text-sm" style={{ color: "var(--pj-text)" }}>Posto de carregamento</p>
-                    <p className="text-xs" style={{ color: "var(--pj-text-faint)" }}>Posto livre até {a.distAlvo} km</p>
-                  </>
-                )}
-                {ativo && (
-                  <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: "var(--pj-brand-wash)", color: "var(--pj-brand-ink)" }}>
-                    <Check size={8} /> Condição cumprida agora
-                  </span>
-                )}
-              </div>
-              <button
-                onClick={() => guardar(avisos.filter(x => x.id !== a.id))}
-                className="pj-tap press w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-                style={{ background: "var(--pj-subtle)" }}
-              >
-                <Trash2 size={15} style={{ color: "var(--pj-danger)" }} />
-              </button>
-            </div>
-          );
-        })}
-      </div>
     </div>
   );
 }
@@ -2066,12 +1589,13 @@ export default function SecaoMobilidade() {
   const [sub, setSub] = useState("combustiveis");
   return (
     <div className="pb-28 pt-4">
-      <TabBar
-        value={sub}
+      <Separadores
+        valor={sub}
         onChange={setSub}
-        options={[
+        style={{ marginTop: 0 }}
+        opcoes={[
           { id: "combustiveis", icon: Fuel,    label: "Combustíveis" },
-          { id: "ev",           icon: Battery, label: "Postos EV" },
+          { id: "ev",           icon: Battery, label: "Elétrico" },
           { id: "avisos",       icon: Bell,    label: "Avisos" },
         ]}
       />

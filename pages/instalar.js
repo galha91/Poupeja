@@ -87,23 +87,13 @@ export default function Instalar() {
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       </Head>
 
-      <main className="min-h-screen flex flex-col items-center px-5 py-10">
-        <div className="w-full max-w-md flex flex-col items-center">
-
-          {/* Ícone + nome */}
-          <div className="anim-up flex flex-col items-center text-center">
-            <div
-              className="w-20 h-20 rounded-3xl flex items-center justify-center overflow-hidden"
-              style={{ background: "var(--pj-brand)", boxShadow: "0 12px 30px -8px rgba(11,107,79,0.45)" }}
-            >
-              {/* icon.svg existe em /public */}
-              <img src="/icon.svg" alt="PoupeJá" className="w-12 h-12" />
-            </div>
-            <h1 className="font-display mt-4 text-2xl font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>PoupeJá</h1>
-            <p className="mt-1 text-[15px] font-medium" style={{ color: "var(--text-muted)" }}>
-              A tua carteira digital portuguesa
-            </p>
-          </div>
+      <main className="min-h-screen" style={{ background: "var(--pj-surface)" }}>
+        <div className="pj-topo flex flex-col items-center text-center px-5" style={{ padding: "calc(env(safe-area-inset-top) + 32px) 20px 36px", borderRadius: "0 0 32px 32px" }}>
+          <img src="/icon-192.png" alt="" width={76} height={76} style={{ borderRadius: 20, border: "2px solid rgba(255,255,255,0.24)" }} />
+          <h1 className="font-display" style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.025em", lineHeight: 1.1, marginTop: 16 }}>PoupeJá no teu telemóvel</h1>
+          <p style={{ fontSize: 16, color: "var(--pj-text-muted)", marginTop: 8 }}>A tua carteira digital portuguesa</p>
+        </div>
+        <div className="w-full max-w-md mx-auto flex flex-col items-center px-5 pb-10">
 
           {/* Benefícios */}
           <div className="anim-up anim-up-1 w-full mt-8 grid gap-2.5">

@@ -1,5 +1,8 @@
 import Head from "next/head";
 import LayoutPublico, { CtaApp } from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
+import { RankingLojas } from "../PecasTopo";
+import LogoMini from "../LogoMini";
 import { Preco } from "../Preco";
 import { Migalhas, Pilulas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { breadcrumbLd } from "../lib/seoPrecos";
@@ -88,9 +91,12 @@ export default function CeiaDeNatal({ natal = null, atual = false, ano }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(ld) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>{titulo}</h1>
+        {n?.porLoja?.length > 1 && <RankingLojas linhas={n.porLoja} style={{ marginTop: 18 }} />}
+        </TopoPagina>
 
         {!n ? (
           <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
@@ -109,18 +115,6 @@ export default function CeiaDeNatal({ natal = null, atual = false, ano }) {
               </p>
             )}
 
-            <h2 className="font-display" style={estiloH2}>A consoada desta semana, por supermercado</h2>
-            <div className="rounded-2xl overflow-hidden" style={estiloCartao}>
-              {n.porLoja.map((l, i) => (
-                <div key={l.loja} className="flex items-center justify-between px-4 py-3" style={{ gap: 10, ...linha(i) }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)" }}>
-                    {i + 1}. {l.nome}
-                    {i > 0 && <span className="pj-num" style={{ fontSize: 12, fontWeight: 500, color: "var(--pj-text-faint)" }}> +{eur(l.total - barata.total, 2)} €</span>}
-                  </span>
-                  <Preco valor={l.total} tamanho={19} />
-                </div>
-              ))}
-            </div>
             <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 8, lineHeight: 1.5 }}>
               Preços online a {dataExtenso(n.dia)}. O produto mais barato de cada cadeia, na mesma quantidade, só com os artigos que todas tinham nesse dia.
             </p>
@@ -128,11 +122,12 @@ export default function CeiaDeNatal({ natal = null, atual = false, ano }) {
             <h2 className="font-display" style={estiloH2}>Artigo a artigo: onde fica mais barato</h2>
             <div className="rounded-2xl overflow-hidden" style={estiloCartao}>
               {n.detalhe.filter((d) => d.melhor).map((d, i) => (
-                <div key={d.nome} className="flex items-center justify-between px-4 py-3" style={{ gap: 10, ...linha(i) }}>
-                  <span style={{ fontSize: 14, color: "var(--pj-text)", minWidth: 0 }}>
-                    <strong style={{ fontWeight: 600 }}>{d.nome}</strong> <span style={{ color: "var(--pj-text-faint)" }}>· {d.txt}</span>
-                    <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-muted)", marginTop: 2 }}>
-                      Mais barato {naLoja(d.melhor)}{d.cara && d.cara.custo > d.melhor.custo ? ` · até ${eur(d.cara.custo, 2)} € ${naLoja(d.cara)}` : ""}
+                <div key={d.nome} className="flex items-center px-4 py-3" style={{ gap: 12, ...linha(i) }}>
+                  <LogoMini loja={d.melhor.nome} px={34} />
+                  <span style={{ flex: 1, fontSize: 15.5, color: "var(--pj-text)", minWidth: 0 }}>
+                    <strong style={{ fontWeight: 600 }}>{d.nome}</strong><span style={{ color: "var(--pj-text-faint)" }}>, {d.txt}</span>
+                    <span style={{ display: "block", fontSize: 13, color: "var(--pj-text-muted)", marginTop: 2 }}>
+                      {d.melhor.nome}{d.cara && d.cara.custo > d.melhor.custo ? `, até ${eur(d.cara.custo, 2)} € ${naLoja(d.cara)}` : ""}
                     </span>
                   </span>
                   <Preco valor={d.melhor.custo} tamanho={16} />

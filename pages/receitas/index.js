@@ -1,13 +1,11 @@
 import Head from "next/head";
-import { Clock, ChefHat, Leaf } from "lucide-react";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
+import { GrelhaReceitas } from "../../ReceitasFotos";
 import { DestaqueEmentasPublico } from "../../DestaqueEmentas";
 import CartaoImportar from "../../CartaoImportar";
 import { receitas, formatarTempo, rendimento } from "../../lib/receitas/motor";
-import FotoReceita from "../../FotoReceita";
-import { temFoto } from "../../lib/receitas/fotos";
 // Com fotografias na lista, o emoji ocupa o mesmo espaço e os nomes ficam alinhados.
-const COM_FOTOS = receitas().some((r) => temFoto(r.id));
 
 import { jsonLdSeguro } from "../../lib/escapar";
 import { COLECOES, GRUPOS_COLECAO } from "../../lib/receitas/colecoes";
@@ -52,7 +50,8 @@ export default function Receitas({ custos = null }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           Cozinha económica
         </p>
@@ -60,16 +59,15 @@ export default function Receitas({ custos = null }) {
           Receitas baratas
         </h1>
         <p style={{ fontSize: 14.5, color: "var(--pj-text-muted)", lineHeight: 1.6, marginTop: 12 }}>
-          {EMENTAS.length} receitas portuguesas económicas — jantares, sopas, pequenos-almoços e sobremesas — com quantidades certas e passo a passo simples.
-          Na app PoupeJá os ingredientes de cada receita entram na tua{" "}
-          <strong style={{ color: "var(--pj-text)" }}>lista de compras num toque</strong> — e vês os folhetos
-          antes de ir às compras.
+          {EMENTAS.length} jantares, sopas, pequenos-almoços e sobremesas portugueses, com o custo por pessoa aos preços de hoje.
+          Os ingredientes entram na tua <strong style={{ color: "var(--pj-text)" }}>lista de compras num toque</strong>.
         </p>
+        </TopoPagina>
 
         <CartaoImportar onde="receitas" style={{ marginTop: 20 }} />
 
         {/* O planeador logo no topo: é o que distingue estas receitas. */}
-        <DestaqueEmentasPublico />
+        <DestaqueEmentasPublico tiktok={false} />
 
         <a href="/ementa-semanal-economica" className="pj-tap no-underline block rounded-2xl px-4 py-3" style={{ marginTop: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
           <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, color: "var(--pj-brand-ink)" }}>Ementa semanal económica →</span>
@@ -100,31 +98,7 @@ export default function Receitas({ custos = null }) {
               <h2 id={g.ancora} className="font-display" style={{ fontSize: 20, fontWeight: 600, marginTop: 32, marginBottom: 12 }}>
                 {g.titulo} <span style={{ fontSize: 14, fontWeight: 500, color: "var(--pj-text-faint)" }}>· {doGrupo.length}</span>
               </h2>
-              <div className="rounded-2xl overflow-hidden" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-          {doGrupo.map((e, i) => (
-            <a
-              key={e.id}
-              href={`/receitas/${e.id}`}
-              className="flex items-center gap-3.5 px-4 py-3.5 no-underline"
-              style={i > 0 ? { borderTop: "1px solid var(--pj-subtle)" } : {}}
-            >
-              {temFoto(e.id)
-                ? <FotoReceita id={e.id} nome={e.nome} tamanho="mini" px={52} />
-                : <span className="flex items-center justify-center" style={{ fontSize: 28, flexShrink: 0, width: COM_FOTOS ? 52 : "auto" }}>{e.emoji}</span>}
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)" }}>{e.nome}</span>
-                <span className="flex items-center gap-2.5" style={{ fontSize: 12, color: "var(--pj-text-muted)", marginTop: 2 }}>
-                  <span className="inline-flex items-center gap-1"><Clock size={11} /> {formatarTempo(e.tempoMin)}</span>
-                  <span style={{ fontWeight: 600, color: "var(--pj-brand-ink)" }}>{pp(e) || "€".repeat(e.custo)}</span>
-                  {e.airfryer && <span className="inline-flex items-center gap-1"><ChefHat size={11} /> air fryer</span>}
-                  {e.veg && <span className="inline-flex items-center gap-1"><Leaf size={11} /> vegetariano</span>}
-                </span>
-              </span>
-              <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--pj-brand-ink)", flexShrink: 0 }}>Ver →</span>
-            </a>
-          ))}
-        </div>
-
+              <GrelhaReceitas receitas={doGrupo.map((e) => ({ id: e.id, nome: e.nome, emoji: e.emoji, tempoMin: e.tempoMin, custo: e.custo, preco: pp(e), extra: e.airfryer ? "air fryer" : e.veg ? "vegetariano" : null }))} />
             </section>
           );
         })}

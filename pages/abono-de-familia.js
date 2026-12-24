@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import CalculadoraAbono from "../CalculadoraAbono";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { MONTANTES, MAJORACAO, limitesEscalao, VERIFICADO_ABONO, FONTE_MONTANTES, FONTE_GUIA, SIMULADOR_OFICIAL } from "../lib/abono";
@@ -59,12 +60,14 @@ export default function AbonoFamilia() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(faqLd) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Abono de família 2026</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           Vê o teu escalão e quanto recebes por mês, filho a filho. Valores oficiais de 2026.
         </p>
+        </TopoPagina>
 
         <CalculadoraAbono />
 

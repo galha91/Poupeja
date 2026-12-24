@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../../../LayoutPublico";
+import TopoPagina from "../../../TopoPagina";
 import {
   Atualizado, BotaoAbrirPoupeja, NotaCadeias, Pilulas, ListaArtigos, Migalhas, estiloH1, estiloH2, estiloTexto,
 } from "../../../PaginasPrecos";
@@ -40,10 +41,12 @@ export default function PrecosCategoria({ categoria, comPreco, semPreco, vitoria
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>{nome}: preços hoje</h1>
         <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 8, fontWeight: 600 }}><Atualizado dia={atualizado} /></p>
+        </TopoPagina>
         {lider && (
           <p style={estiloTexto}>
             Em {nome.toLowerCase()}, o <strong style={{ color: "var(--pj-text)" }}>{lider.nome}</strong> é hoje o mais barato

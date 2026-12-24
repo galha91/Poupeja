@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Shirt, Smartphone, Dumbbell, Tag, Store, Sparkles, Heart } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Dumbbell, ExternalLink, Heart, Search, Shirt, Smartphone, Store, Tag } from "lucide-react";
+import { Chip } from "./UiSimples";
 import { getUrlLoja } from "./afiliados";
 import { PROMOCOES } from "./lib/lojas-data";
 
@@ -66,103 +67,48 @@ const LOJAS = {
   ],
 };
 
+const CATS = [["moda", "Moda", Shirt], ["eletronica", "Eletrónica", Smartphone], ["desporto", "Desporto", Dumbbell]];
+/* Uma loja, um cartão: a que tem página de saldos traz esse link também. */
+const SALDOS = new Map(PROMOCOES.map((p) => [p.nome, p]));
+const TODAS = (() => {
+  const m = new Map();
+  for (const [cat] of CATS) for (const l of LOJAS[cat]) m.set(l.nome, m.has(l.nome) ? { ...m.get(l.nome), cats: [...m.get(l.nome).cats, cat] } : { ...l, cats: [cat] });
+  for (const p of PROMOCOES) if (!m.has(p.nome)) m.set(p.nome, { ...p, cats: [] });
+  return [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
+})();
+const simples = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-const CAT_CONFIG = {
-  moda:      { label: "Moda",      icon: Shirt,      count: LOJAS.moda.length },
-  eletronica:{ label: "Eletrónica",icon: Smartphone, count: LOJAS.eletronica.length },
-  desporto:  { label: "Desporto",  icon: Dumbbell,   count: LOJAS.desporto.length },
-};
-
-// ── Tokens do sistema editorial ──
-const TXT = "var(--pj-text)";
-const MUTED = "var(--pj-text-muted)";
-const FAINT = "var(--pj-text-faint)";
-const ACCENT      = "var(--pj-brand-ink)";  // verde como texto
-const ACCENT_FILL = "var(--pj-brand)";      // verde como preenchimento
-const CHIP = "var(--pj-subtle)";
-const DIV_ROW = "var(--pj-subtle)";
-const DIV_SEC = "var(--pj-border)";
-const CARD_BG = "var(--pj-card)";
-
-const labelStyle = {
-  textTransform: "uppercase",
-  fontSize: 11,
-  fontWeight: 600,
-  letterSpacing: "0.09em",
-  color: FAINT,
-};
-
-function LogoLoja({ loja, size = 44 }) {
-  const s = size;
-  const cor = loja.cor === "#000000" ? "#334155" : (loja.cor || "#888");
-  const [nivel, setNivel] = useState(0);
-  const iniciais = loja.nome.slice(0, 2).toUpperCase();
-  const fontes = [
-    `https://www.google.com/s2/favicons?domain=${loja.dominio}&sz=128`,
-    `https://logo.clearbit.com/${loja.dominio}`,
-  ];
+/* O ícone do site da própria loja; sem ele, uma montra. Nunca iniciais. */
+function Icone({ dominio }) {
+  const [falhou, setFalhou] = useState(false);
   return (
-    <div
-      className="flex items-center justify-center overflow-hidden flex-shrink-0"
-      style={{ width: s, height: s, padding: s * 0.16, borderRadius: 12, background: CHIP }}
-    >
-      {nivel < fontes.length ? (
-        <img
-          src={fontes[nivel]} alt={loja.nome}
-          onError={() => setNivel(n => n + 1)}
-          style={{ width: "100%", height: "100%", objectFit: "contain" }}
-        />
-      ) : (
-        <span style={{ fontSize: s * 0.28, fontWeight: 900, color: cor }}>{iniciais}</span>
-      )}
-    </div>
+    <span aria-hidden="true" className="flex items-center justify-center" style={{ width: 48, height: 48, flex: "none", overflow: "hidden", borderRadius: 14, background: "#fff", border: "1px solid var(--pj-border)", color: "#0b6b4f" }}>
+      {falhou ? <Store size={24} strokeWidth={1.8} /> : <img ref={(i) => { if (i?.complete && !i.naturalWidth) setFalhou(true); }} src={`https://www.google.com/s2/favicons?domain=${dominio}&sz=128`} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFalhou(true)} style={{ width: 32, height: 32, objectFit: "contain" }} />}
+    </span>
   );
 }
 
-function GrelhaLojas({ lista, promo, favs, onToggleFav }) {
+function Loja({ loja, fav, onFav }) {
+  const saldos = SALDOS.get(loja.nome);
+  const abrir = (l) => window.open(getUrlLoja(l), "_blank", "noopener,noreferrer");
   return (
-    <div className="px-4 grid grid-cols-3 lg:grid-cols-5 gap-x-3 gap-y-5">
-      {lista.map(loja => {
-        const isFav = favs?.has(loja.nome);
-        return (
-          <div key={loja.nome} className="relative">
-            <button
-              onClick={() => window.open(getUrlLoja(loja), "_blank", "noopener,noreferrer")}
-              className="pj-tap flex flex-col items-center gap-2.5 w-full relative"
-            >
-              <LogoLoja loja={loja} size={52} />
-              <div className="text-center w-full">
-                <p className="text-[11px] leading-tight truncate" style={{ color: TXT, fontWeight: 600 }}>{loja.nome}</p>
-                <div className="mt-1 flex items-center justify-center gap-0.5">
-                  {promo ? (
-                    <span className="text-[11px] flex items-center gap-0.5" style={{ color: ACCENT, fontWeight: 600, letterSpacing: "0.04em" }}>
-                      <Tag size={8} /> Saldos
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            </button>
-            {onToggleFav && (
-              <button
-                onClick={e => { e.stopPropagation(); onToggleFav(loja.nome); }}
-                className="pj-tap absolute top-0 right-0 w-6 h-6 rounded-lg flex items-center justify-center"
-                style={{ background: isFav ? "var(--pj-danger-wash)" : CHIP }}
-              >
-                <Heart size={11} className={isFav ? "text-[color:var(--pj-danger)] fill-[color:var(--pj-danger)]" : ""} style={isFav ? {} : { color: FAINT }} />
-              </button>
-            )}
-          </div>
-        );
-      })}
-    </div>
+    <li className="flex items-center" style={{ minHeight: 72, borderTop: "1px solid var(--pj-border)" }}>
+      <button type="button" onClick={() => abrir(loja)} className="pj-tap flex items-center text-left" style={{ flex: 1, minWidth: 0, gap: 13, minHeight: 64, padding: 0, border: 0, background: "none", color: "var(--pj-text)" }}>
+        <Icone dominio={loja.dominio} />
+        <span className="truncate" style={{ fontSize: 17, fontWeight: 600 }}>{loja.nome}</span>
+      </button>
+      {saldos && <button type="button" onClick={() => abrir(saldos)} aria-label={`Promoções da ${loja.nome}`} className="pj-tap press flex items-center" style={{ flex: "none", gap: 6, minHeight: 44, padding: "0 13px", border: 0, borderRadius: 14, background: "var(--pj-brand-wash)", color: "var(--pj-brand-ink)", fontSize: 15, fontWeight: 700 }}><Tag size={15} aria-hidden="true" /> Saldos</button>}
+      <button type="button" aria-pressed={fav} aria-label={fav ? `Tirar ${loja.nome} das favoritas` : `Guardar ${loja.nome} nas favoritas`} onClick={() => onFav(loja.nome)} className="pj-tap press flex items-center justify-center" style={{ width: 48, height: 48, flex: "none", border: 0, background: "none", color: fav ? "var(--pj-danger)" : "var(--pj-text-faint)" }}>
+        <Heart key={fav ? "s" : "n"} className={fav ? "pj-visto" : ""} size={21} fill={fav ? "currentColor" : "none"} aria-hidden="true" />
+      </button>
+    </li>
   );
 }
 
 export default function SecaoLojas() {
-  const [topo, setTopo] = useState("lojas");
-  const [cat, setCat]   = useState("moda");
+  const [filtro, setFiltro] = useState("todas");
+  const [texto, setTexto] = useState("");
   const [favs, setFavs] = useState(() => lerFavs());
-  const cfg = CAT_CONFIG[cat];
 
   function toggleFav(nome) {
     const nova = new Set(favs);
@@ -170,143 +116,27 @@ export default function SecaoLojas() {
     setFavs(nova);
     guardarFavs(nova);
   }
-
-  const favoritasAtuais = LOJAS[cat]?.filter(l => favs.has(l.nome)) || [];
+  const q = simples(texto.trim());
+  const lista = useMemo(() => {
+    const l = q ? TODAS.filter((x) => simples(x.nome).includes(q)) : TODAS.filter((x) => filtro === "todas" || (filtro === "saldos" ? SALDOS.has(x.nome) : x.cats.includes(filtro)));
+    // As favoritas vêm primeiro: é por elas que se volta.
+    return [...l.filter((x) => favs.has(x.nome)), ...l.filter((x) => !favs.has(x.nome))];
+  }, [q, filtro, favs]);
 
   return (
-    <div className="pb-28 pt-4" style={{ background: "var(--pj-surface)", color: TXT }}>
-
-      {/* Tab principal */}
-      <div className="flex gap-1 p-1 rounded-2xl mx-4 mb-5" style={{ background: CHIP }}>
-        {[
-          { id: "lojas",    icon: Store, label: "Lojas" },
-          { id: "promocoes",icon: Tag,   label: "Promoções" },
-        ].map(t => {
-          const ativo = topo === t.id;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setTopo(t.id)}
-              className="pj-tap flex-1 py-2.5 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5"
-              style={{
-                background: ativo ? CARD_BG : "transparent",
-                color: ativo ? TXT : FAINT,
-                fontWeight: 600,
-                boxShadow: ativo ? "0 1px 3px rgba(20,35,28,0.06)" : "none",
-              }}
-            >
-              <t.icon size={13} /> {t.label}
-            </button>
-          );
-        })}
+    <div className="pb-28">
+      <label className="flex items-center" style={{ gap: 10, minHeight: 54, margin: "16px 16px 0", padding: "0 16px", borderRadius: 14, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+        <Search size={19} aria-hidden="true" style={{ flex: "none", color: "var(--pj-text-muted)" }} />
+        <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={`Procurar em ${TODAS.length} lojas`} aria-label="Procurar uma loja" className="pj-limpo" style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", fontSize: 17, color: "var(--pj-text)" }} />
+      </label>
+      <div className="flex overflow-x-auto no-scrollbar" role="group" aria-label="Tipo de loja" style={{ gap: 8, padding: "14px 16px 8px" }}>
+        {[["todas", "Todas"], ["saldos", "Com saldos"], ...CATS.map(([id, nome]) => [id, nome])].map(([id, nome]) => (
+          <span key={id} className="flex-none" style={{ whiteSpace: "nowrap" }}><Chip ativo={!q && filtro === id} onClick={() => { setTexto(""); setFiltro(id); }}>{nome}</Chip></span>
+        ))}
       </div>
-
-      {/* ── ABA LOJAS ── */}
-      {topo === "lojas" && (
-        <div className="anim-up">
-          {/* Tabs categoria */}
-          <div className="flex gap-2 px-4 mb-6 overflow-x-auto no-scrollbar">
-            {Object.entries(CAT_CONFIG).map(([id, c]) => {
-              const ativo = cat === id;
-              return (
-                <button
-                  key={id}
-                  onClick={() => setCat(id)}
-                  className="pj-tap flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs transition-all"
-                  style={ativo
-                    ? { background: ACCENT_FILL, color: "#f6f5f0", fontWeight: 600 }
-                    : { background: CHIP, color: MUTED, fontWeight: 600 }}
-                >
-                  <c.icon size={13} /> {c.label}
-                  <span
-                    className="text-[11px] px-1.5 py-0.5 rounded-full"
-                    style={ativo
-                      ? { background: "rgba(246,245,240,0.22)", color: "#f6f5f0", fontWeight: 600 }
-                      : { background: "rgba(20,35,28,0.06)", color: FAINT, fontWeight: 600 }}
-                  >
-                    {c.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Cabeçalho editorial */}
-          <div className="mx-4 mb-6">
-            <p className="mb-2 flex items-center gap-1.5" style={labelStyle}>
-              <cfg.icon size={12} style={{ color: FAINT }} /> {cfg.count} lojas
-            </p>
-            <h2 className="font-display" style={{ fontSize: 19, fontWeight: 600, color: TXT, letterSpacing: "-0.01em" }}>
-              {cfg.label}
-            </h2>
-            <p className="mt-1 text-[13px]" style={{ color: MUTED }}>Toca numa loja para abrir o site oficial</p>
-          </div>
-
-          <div className="mx-4 mb-6" style={{ borderTop: `1px solid ${DIV_SEC}` }} />
-
-          {favoritasAtuais.length > 0 && (
-            <div className="mb-6">
-              <p className="px-4 mb-4 flex items-center gap-1.5" style={labelStyle}>
-                <Heart size={10} className="text-[color:var(--pj-danger)] fill-[color:var(--pj-danger)]" /> Favoritas
-              </p>
-              <GrelhaLojas lista={favoritasAtuais} promo={false} favs={favs} onToggleFav={toggleFav} />
-              <div className="mx-4 mt-6 mb-1" style={{ borderTop: `1px solid ${DIV_ROW}` }} />
-              <p className="px-4 mt-5 mb-4" style={labelStyle}>Todas</p>
-            </div>
-          )}
-
-          <GrelhaLojas lista={LOJAS[cat]} promo={false} favs={favs} onToggleFav={toggleFav} />
-
-          <p className="text-[11px] text-center mt-8 px-4" style={{ color: FAINT }}>
-            Toca no ❤ para guardar favoritas. As lojas abrem no site oficial.
-          </p>
-        </div>
-      )}
-
-      {/* ── ABA PROMOÇÕES ── */}
-      {topo === "promocoes" && (
-        <div className="anim-up">
-          {/* Cabeçalho editorial */}
-          <div className="mx-4 mb-6">
-            <p className="mb-2 flex items-center gap-1.5" style={labelStyle}>
-              <Sparkles size={12} style={{ color: FAINT }} /> {PROMOCOES.length} marcas
-            </p>
-            <h2 className="font-display" style={{ fontSize: 19, fontWeight: 600, color: TXT, letterSpacing: "-0.01em" }}>
-              Promoções e saldos
-            </h2>
-            <p className="mt-1 text-[13px]" style={{ color: MUTED }}>Link direto para outlet e saldos</p>
-          </div>
-
-          <div className="mx-4 mb-6" style={{ borderTop: `1px solid ${DIV_SEC}` }} />
-
-          {/* Lista horizontal de destaques */}
-          <div className="px-4 mb-6">
-            <p className="mb-4" style={labelStyle}>Destaques</p>
-            <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-              {PROMOCOES.slice(0, 5).map(loja => (
-                <button
-                  key={loja.nome}
-                  onClick={() => window.open(getUrlLoja(loja), "_blank", "noopener,noreferrer")}
-                  className="pj-tap flex-shrink-0 flex flex-col items-center gap-2 w-24"
-                >
-                  <LogoLoja loja={loja} size={44} />
-                  <p className="text-[10px] text-center leading-tight" style={{ color: TXT, fontWeight: 600 }}>{loja.nome}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mx-4 mb-6" style={{ borderTop: `1px solid ${DIV_ROW}` }} />
-
-          <p className="px-4 mb-4" style={labelStyle}>Todas as lojas</p>
-          <GrelhaLojas lista={PROMOCOES} promo={true} favs={favs} onToggleFav={toggleFav} />
-
-          <p className="text-[11px] text-center mt-8 px-4" style={{ color: FAINT }}>
-            Estas lojas abrem diretamente na página de promoções ou outlet.
-          </p>
-        </div>
-      )}
-
+      <ul className="mx-4 lg:grid lg:grid-cols-2 lg:gap-x-8" style={{ listStyle: "none", margin: "4px 16px 0", padding: 0 }}>{lista.map((l) => <Loja key={l.nome} loja={l} fav={favs.has(l.nome)} onFav={toggleFav} />)}</ul>
+      {lista.length === 0 && <p style={{ padding: "20px 24px", fontSize: 16, textAlign: "center", color: "var(--pj-text-muted)" }}>Não temos essa loja.</p>}
+      <p className="flex items-center justify-center" style={{ gap: 6, margin: "20px 16px 0", fontSize: 14, color: "var(--pj-text-muted)" }}><ExternalLink size={15} aria-hidden="true" /> Abrem no site oficial de cada loja</p>
     </div>
   );
 }

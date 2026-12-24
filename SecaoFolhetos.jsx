@@ -1,26 +1,8 @@
 import { useState, useEffect } from "react";
-import { RefreshCw, AlertCircle, Tag, ShoppingCart, Clock } from "lucide-react";
+import { RefreshCw, AlertCircle, ChevronRight, ExternalLink } from "lucide-react";
 import LogoLoja from "./LogoLoja";
 import FolhetoViewer from "./FolhetoViewer";
 import { embutivel } from "./lib/folhetos-embed";
-
-const LOJA_CORES = {
-  Continente: "#e63329", "Pingo Doce": "#009a3e",
-  Lidl: "#0050aa", Aldi: "#1a3b6f", "Intermarché": "#e2001a",
-  Auchan: "#d6180b", "E.Leclerc": "#0066b2",
-  "El Corte Inglés": "#006400", Froiz: "#c8102e",
-};
-const LOJA_TAGLINE = {
-  Continente: "Folheto semanal",
-  "Pingo Doce": "Promoções da semana",
-  Lidl: "Ofertas semanais",
-  Aldi: "Super preços",
-  "Intermarché": "Folheto em vigor",
-  Auchan: "Folheto semanal",
-  "E.Leclerc": "Promoções da semana",
-  "El Corte Inglés": "Ofertas do supermercado",
-  Froiz: "Folheto em vigor",
-};
 
 function CardSkeleton() {
   return (
@@ -58,39 +40,11 @@ export default function SecaoFolhetos() {
   return (
     <div className="pb-6" style={{ background: "var(--pj-surface)" }}>
 
-      {/* Cabeçalho editorial */}
-      <div className="px-4 pt-5 pb-4 anim-up" style={{ borderBottom: "1px solid var(--pj-border)" }}>
-        <div className="flex items-start justify-between">
-          <div className="min-w-0">
-            <p
-              className="flex items-center gap-1.5 mb-2"
-              style={{ textTransform: "uppercase", fontSize: 11, fontWeight: 600, letterSpacing: "0.09em", color: "var(--pj-text-faint)" }}
-            >
-              <Tag size={11} style={{ color: "var(--pj-brand-ink)" }} /> Supermercados
-            </p>
-            <h2
-              className="font-display"
-              style={{ fontSize: 19, fontWeight: 600, color: "var(--pj-text)", letterSpacing: "-0.01em", lineHeight: 1.2 }}
-            >
-              Folhetos da semana
-            </h2>
-            <p style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 4 }}>
-              Toca num supermercado para ver as promoções
-            </p>
-            <div className="mt-3 flex items-center gap-1.5">
-              <Clock size={11} style={{ color: "var(--pj-text-faint)" }} />
-              <span style={{ fontSize: 11, color: "var(--pj-text-faint)" }}>Atualizado automaticamente</span>
-            </div>
-          </div>
-          <button
-            onClick={carregar}
-            className="pj-tap flex items-center justify-center flex-shrink-0"
-            style={{ width: 44, height: 44, borderRadius: 14, background: "var(--pj-subtle)", color: "var(--pj-text-strong)" }}
-            aria-label="Atualizar folhetos"
-          >
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-          </button>
-        </div>
+      <div className="px-4 pt-2 flex items-center justify-between" style={{ gap: 12 }}>
+        <h2 className="font-display" style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.12, color: "var(--pj-text)" }}>Folhetos da semana</h2>
+        <button onClick={carregar} className="pj-tap flex items-center justify-center flex-none" aria-label="Atualizar folhetos" style={{ width: 44, height: 44, border: 0, borderRadius: 14, background: "var(--pj-subtle)", color: "var(--pj-text)" }}>
+          <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
+        </button>
       </div>
 
       {/* Erro */}
@@ -118,48 +72,24 @@ export default function SecaoFolhetos() {
         {loading
           ? [1, 2, 3, 4].map(i => <CardSkeleton key={i} />)
           : folhetos.map(f => {
-              const cor = LOJA_CORES[f.loja] || "#888";
-              const tagline = LOJA_TAGLINE[f.loja] || "Ver folheto";
+              const aqui = embutivel(f.loja);
               return (
-                <button
-                  key={f.id}
-                  onClick={() => (embutivel(f.loja) ? setAberto(f) : window.open(f.url, "_blank"))}
-                  className="pj-tap p-4 flex flex-col items-center gap-3 relative overflow-hidden anim-up text-left"
-                  style={{ background: "var(--pj-card)", borderRadius: 16, border: "1px solid var(--pj-border)", boxShadow: "0 1px 2px rgba(20,35,28,0.04)" }}
-                >
-                  <LogoLoja loja={f.loja} size={56} radius={14} bg="#fbfaf6" />
-
-                  <div className="text-center">
-                    <p
-                      className="font-display"
-                      style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)", letterSpacing: "-0.01em" }}
-                    >
-                      {f.loja}
-                    </p>
-                    <div
-                      className="mt-1.5 inline-flex items-center gap-1"
-                      style={{ padding: "3px 10px", borderRadius: 999, background: "var(--pj-subtle)" }}
-                    >
-                      <span style={{ fontSize: 10, fontWeight: 600, color: cor }}>{tagline}</span>
-                    </div>
-                    {/*
-                      Aqui vinha a "validade" do folheto. Era a semana civil
-                      calculada, igual em todos os cartões e sem relação com o
-                      período real de cada cadeia — ver lib/semana-atual.js.
-                      A /api/folhetos deixou de a devolver.
-                    */}
-                  </div>
+                <button key={f.id} onClick={() => (aqui ? setAberto(f) : window.open(f.url, "_blank"))} className="pj-tap press text-left anim-up"
+                  style={{ padding: 14, minHeight: 138, display: "flex", flexDirection: "column", justifyContent: "space-between", borderRadius: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" }}>
+                  <span className="flex items-start justify-between w-full">
+                    <LogoLoja loja={f.loja} size={58} radius={16} bg="#fbfaf6" />
+                    {aqui ? <ChevronRight size={20} aria-hidden style={{ color: "var(--pj-text-muted)" }} /> : <ExternalLink size={18} aria-hidden style={{ color: "var(--pj-text-muted)" }} />}
+                  </span>
+                  {/* Sem validade: a que havia era a semana civil, não a de cada
+                      cadeia (ver lib/semana-atual.js). */}
+                  <span>
+                    <span className="block" style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.25 }}>{f.loja}</span>
+                    <span className="block" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 2 }}>{aqui ? "Abre aqui" : "No site da loja"}</span>
+                  </span>
                 </button>
               );
             })}
       </div>
-
-      {/* Nota rodapé */}
-      {!loading && !erro && (
-        <p className="text-center mt-5 px-4" style={{ fontSize: 11, color: "var(--pj-text-faint)" }}>
-          Aldi, Pingo Doce e Intermarché abrem aqui na app; as outras, no site oficial da loja. Sempre atualizados.
-        </p>
-      )}
 
       {aberto && <FolhetoViewer folheto={aberto} onFechar={() => setAberto(null)} />}
     </div>

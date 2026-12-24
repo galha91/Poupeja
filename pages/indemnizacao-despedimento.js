@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import CalculadoraIndemnizacao from "../CalculadoraIndemnizacao";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { calcularCompensacao, RMMG_2026, VERIFICADO_INDEMNIZACAO, FONTE_LEI_13_2023, FONTE_DGERT_366, FONTE_GUIA_CESSACAO, SIMULADOR_ACT } from "../lib/indemnizacao";
@@ -72,12 +73,14 @@ export default function IndemnizacaoDespedimento({ exemplos }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(faqLd) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Indemnização por despedimento em 2026</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           Vê quanto recebes se o contrato acabar por decisão da empresa, com as regras que se aplicam à data de início do teu contrato.
         </p>
+        </TopoPagina>
 
         <CalculadoraIndemnizacao />
 

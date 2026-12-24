@@ -1,27 +1,13 @@
 import { useState } from "react";
 import { APARELHOS, PRECO_KWH, aparelhoPorId, custoAparelho } from "./lib/consumoEletrico";
 import { euros } from "./lib/seoFormato";
-import { estiloCartao } from "./PaginasPrecos";
+import { Contas, Deslizar, Opcoes, Resultado, Simulador, paraNumero } from "./PecasSimulador";
 
 /*
  * "Quanto gasta este aparelho?" para a página pública
  * /consumo-eletrodomesticos. Tudo no browser; nada é guardado.
  */
-const estiloCampo = { width: "100%", padding: "12px 14px", borderRadius: 12, fontSize: 16, background: "var(--pj-surface)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" };
-const estiloRotuloCampo = { display: "block", fontSize: 12.5, fontWeight: 600, color: "var(--pj-text-muted)", marginBottom: 6 };
-
-// "0,21" e "0.21" valem o mesmo.
-const numero = (t) => Number(String(t).replace(/\s/g, "").replace(",", "."));
 const texto = (v) => String(v).replace(".", ",");
-
-function Campo({ id, rotulo, valor, mudar }) {
-  return (
-    <label htmlFor={id} style={{ display: "block" }}>
-      <span style={estiloRotuloCampo}>{rotulo}</span>
-      <input id={id} inputMode="decimal" autoComplete="off" value={valor} onChange={(e) => mudar(e.target.value)} style={estiloCampo} />
-    </label>
-  );
-}
 
 export default function CalculadoraConsumo() {
   const inicial = APARELHOS[0];
@@ -40,43 +26,37 @@ export default function CalculadoraConsumo() {
     setDias(texto(a.diasMes));
   }
 
-  const r = custoAparelho({ watts: numero(watts), horasDia: numero(horas), diasMes: numero(dias), precoKwh: numero(preco) });
+  const precoKwh = paraNumero(preco);
+  const r = custoAparelho({ watts: paraNumero(watts), horasDia: paraNumero(horas), diasMes: paraNumero(dias), precoKwh });
   const nota = aparelhoPorId(aparelho)?.nota;
+  // Os outros aparelhos com o uso normal, para se perceber se isto é muito ou pouco.
+  const lista = APARELHOS.map((a) => ({ id: a.id, nome: a.nome, mes: custoAparelho({ watts: a.watts, horasDia: a.horasDia, diasMes: a.diasMes, precoKwh })?.mes || 0 }));
+  const barras = (r ? [...lista.filter((a) => a.id !== aparelho), { id: "teu", nome: aparelhoPorId(aparelho)?.nome || "O teu aparelho", mes: r.mes }] : lista).sort((a, b) => b.mes - a.mes);
+  const topo = Math.max(...barras.map((b) => b.mes), 0.01);
 
   return (
-    <div className="rounded-2xl p-5 mt-6" style={estiloCartao}>
-      <label htmlFor="c-aparelho" style={{ display: "block" }}>
-        <span style={estiloRotuloCampo}>Aparelho</span>
-        <select id="c-aparelho" value={aparelho} onChange={(e) => escolher(e.target.value)} style={estiloCampo}>
-          {APARELHOS.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
-          <option value="outro">Outro</option>
-        </select>
-      </label>
-      {nota && <p style={{ fontSize: 11.5, color: "var(--pj-text-faint)", marginTop: 4 }}>{nota}. Muda os valores se o teu for diferente.</p>}
-
-      <div className="grid gap-4 mt-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))" }}>
-        <Campo id="c-watts" rotulo="Potência (W)" valor={watts} mudar={(v) => { setWatts(v); setAparelho("outro"); }} />
-        <Campo id="c-horas" rotulo="Horas por dia" valor={horas} mudar={(v) => { setHoras(v); setAparelho("outro"); }} />
-        <Campo id="c-dias" rotulo="Dias por mês" valor={dias} mudar={(v) => { setDias(v); setAparelho("outro"); }} />
-        <Campo id="c-preco" rotulo="Preço do kWh (€)" valor={preco} mudar={setPreco} />
+    <Simulador resultado={r
+      ? <Resultado rotulo="Custa por mês" valor={r.mes} detalhe={<>{euros(r.ano)} € por ano · {euros(r.porHora)} € por cada hora ligado</>} />
+      : <Resultado rotulo="Custa por mês" texto="Confirma a potência e as horas" />}>
+      <div>
+        <Opcoes fila rotulo="Aparelho" opcoes={[...APARELHOS.map((a) => [a.id, a.nome]), ["outro", "Outro"]]} valor={aparelho} onChange={escolher} />
+        {nota && <p style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 10, lineHeight: 1.45 }}>{nota}. Muda os valores se o teu for diferente.</p>}
       </div>
-
-      <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid var(--pj-subtle)" }} aria-live="polite">
-        {!r && (
-          <p style={{ fontSize: 13.5, color: "var(--pj-text-muted)", lineHeight: 1.6 }}>
-            Confirma os valores: potência até 10 000 W, até 24 horas por dia e até 31 dias por mês.
-          </p>
-        )}
-        {r && (
-          <>
-            <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>Custa por mês</p>
-            <p className="pj-num font-display" style={{ fontSize: 30, fontWeight: 600, color: "var(--pj-brand-ink)", marginTop: 4 }}>{euros(r.mes)} €</p>
-            <p style={{ fontSize: 13.5, color: "var(--pj-text-muted)", marginTop: 6, lineHeight: 1.6 }}>
-              {euros(r.ano)} € por ano · {texto(r.kwhMes)} kWh por mês · {euros(r.porHora)} € por cada hora ligado.
-            </p>
-          </>
-        )}
-      </div>
-    </div>
+      <Deslizar rotulo="Potência" valor={watts} onChange={(v) => { setWatts(v); setAparelho("outro"); }} min={5} max={3500} passo={5} sufixo="W" />
+      <Deslizar rotulo="Horas por dia" valor={horas} onChange={(v) => { setHoras(v); setAparelho("outro"); }} min={0} max={24} passo={0.5} sufixo="h" />
+      <Deslizar rotulo="Dias por mês" valor={dias} onChange={(v) => { setDias(v); setAparelho("outro"); }} min={1} max={31} sufixo="dias" />
+      <Deslizar rotulo="Preço do kWh" valor={preco} onChange={setPreco} min={0.05} max={0.4} passo={0.005} />
+      <Contas linhas={[]}>
+        <p style={{ fontSize: 16, fontWeight: 600, color: "var(--pj-text)", marginBottom: 12 }}>Comparado com os outros, por mês</p>
+        {barras.map((b) => (
+          <div key={b.id} style={{ marginBottom: 12, color: b.id === "teu" ? "var(--pj-brand-ink)" : "var(--pj-text-muted)", fontWeight: b.id === "teu" ? 700 : 400 }}>
+            <div className="flex justify-between pj-num" style={{ gap: 12, fontSize: 15, lineHeight: 1.35 }}><span>{b.nome}</span><span style={{ whiteSpace: "nowrap" }}>{euros(b.mes)} €</span></div>
+            <div aria-hidden="true" style={{ height: 8, marginTop: 4, borderRadius: 4, background: "var(--pj-subtle)" }}>
+              <div className="pj-barra-cheia" style={{ height: 8, borderRadius: 4, width: `${Math.max(1.5, (b.mes / topo) * 100)}%`, background: b.id === "teu" ? "var(--pj-brand)" : "#a9cbbd" }} />
+            </div>
+          </div>
+        ))}
+      </Contas>
+    </Simulador>
   );
 }

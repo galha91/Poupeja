@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import { BotaoAbrirPoupeja, GraficoHistorico, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao } from "../../PaginasPrecos";
 import { PRAZOS_EURIBOR, prazoPorSlug, resumirEuribor, nomeMes, pct } from "../../lib/seoEuribor";
 import { seriesEuribor, exigirSeries } from "../../lib/euriborDados";
@@ -35,9 +36,11 @@ export default function EuriborPrazo({ prazo, resumo, serie, outros }) {
         <meta property="og:url" content={canonical} key="og:url" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>{prazo.nome} hoje</h1>
+        </TopoPagina>
         {resumo ? (
           <>
             <div className="rounded-2xl p-5 mt-6" style={estiloCartao}>

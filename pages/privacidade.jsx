@@ -1,5 +1,6 @@
-import { ArrowLeft, ShieldCheck } from "lucide-react";
-import { useRouter } from "next/router";
+import { ShieldCheck } from "lucide-react";
+import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import Head from "next/head";
 import { URL_SITE } from "../lib/site";
 
@@ -72,42 +73,21 @@ const RESUMO = [
 ];
 
 export default function Privacidade() {
-  const router = useRouter();
-
   return (
-    <div className="min-h-screen bg-slate-50">
+    <LayoutPublico>
       {/* Sem isto a página herdava o título e a descrição da página inicial. */}
       <Head>
         <title>Política de Privacidade | PoupeJá</title>
         <meta name="description" content="Que dados o PoupeJá recolhe, onde ficam e com quem são partilhados. Listas, talões e preferências ficam no teu dispositivo." />
         <link rel="canonical" href={`${URL_SITE}/privacidade`} />
       </Head>
-      {/* Header */}
-      <div
-        className="px-4 pt-12 pb-6 relative overflow-hidden"
-        style={{ background: "linear-gradient(135deg,var(--pj-brand),var(--pj-brand-ink))" }}
-      >
-        <div className="absolute -right-8 -top-8 w-32 h-32 bg-white/10 rounded-full pointer-events-none" />
-        <button
-          onClick={() => router.back()}
-          className="flex items-center gap-1.5 text-white/70 text-sm font-bold mb-4"
-        >
-          <ArrowLeft size={16} /> Voltar
-        </button>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center">
-            <ShieldCheck size={20} className="text-white" />
-          </div>
-          <div>
-            <p className="text-[10px] font-black text-white/60 uppercase tracking-widest">Legalidade</p>
-            <h1 className="text-2xl font-black text-white">Política de Privacidade</h1>
-          </div>
-        </div>
-        <p className="text-white/60 text-[12px] mt-2">Última atualização: 1 de dezembro de 2026</p>
-      </div>
+      <TopoPagina>
+        <h1 className="font-display" style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.02em" }}>Política de privacidade</h1>
+        <p style={{ fontSize: 14.5, color: "var(--pj-text-muted)", marginTop: 8 }}>Última atualização: 1 de dezembro de 2026</p>
+      </TopoPagina>
 
       {/* Content */}
-      <div className="px-5 py-6 pb-16 max-w-lg mx-auto flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
         {/* Intro */}
         <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 flex gap-3">
           <ShieldCheck size={18} className="text-emerald-600 flex-shrink-0 mt-0.5" />
@@ -135,6 +115,6 @@ export default function Privacidade() {
           </div>
         ))}
       </div>
-    </div>
+    </LayoutPublico>
   );
 }

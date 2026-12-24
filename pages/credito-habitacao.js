@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import SimuladorCredito from "../SimuladorCredito";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto } from "../PaginasPrecos";
 import { PRAZOS_EURIBOR, nomeMes, pct } from "../lib/seoEuribor";
@@ -43,12 +44,14 @@ export default function CreditoHabitacao({ euribores, periodo }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(appLd) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Simulador de crédito habitação</h1>
         <p style={estiloTexto}>
           Muda os valores e vê a prestação.{euribores.length ? <> A Euribor vem já preenchida com a média de {nomeMes(periodo)} publicada pelo BCE.</> : ""} Nada do que escreves sai do teu telemóvel.
         </p>
+        </TopoPagina>
         <SimuladorCredito euribores={euribores} />
 
         <h2 className="font-display" style={estiloH2}>Como se calcula</h2>

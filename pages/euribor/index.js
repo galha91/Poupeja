@@ -1,5 +1,7 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
+import SimuladorCredito from "../../SimuladorCredito";
 import { BotaoAbrirPoupeja, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao } from "../../PaginasPrecos";
 import { PRAZOS_EURIBOR, resumirEuribor, nomeMes, pct, CREDITO_REF } from "../../lib/seoEuribor";
 import { seriesEuribor, exigirSeries } from "../../lib/euriborDados";
@@ -32,7 +34,8 @@ export default function Euribor({ prazos, periodo }) {
         <meta property="og:url" content={`${URL_SITE}/euribor`} key="og:url" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Euribor hoje</h1>
         <p style={estiloTexto}>
@@ -40,11 +43,12 @@ export default function Euribor({ prazos, periodo }) {
             ? <>Valores de <strong style={{ color: "var(--pj-text)" }}>{nomeMes(periodo)}</strong> (média do mês publicada pelo BCE), a que os bancos usam para rever a taxa do crédito à habitação.</>
             : "Os valores do BCE não estão disponíveis neste momento. Tenta daqui a pouco."}
         </p>
-        <div className="grid gap-3 mt-6" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
+        </TopoPagina>
+        <div className="grid mt-6" style={{ gap: 8, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
           {prazos.map((p) => (
-            <a key={p.slug} href={`/euribor/${p.slug}`} className="pj-tap rounded-2xl p-4 no-underline" style={estiloCartao}>
-              <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>{p.curto}</p>
-              <p className="pj-num font-display" style={{ fontSize: 28, fontWeight: 600, color: "var(--pj-brand-ink)", marginTop: 6 }}>{pct(p.valor)}</p>
+            <a key={p.slug} href={`/euribor/${p.slug}`} className="pj-tap rounded-2xl no-underline" style={{ ...estiloCartao, padding: "14px 12px" }}>
+              <p style={{ fontSize: 14, color: "var(--pj-text-muted)", fontWeight: 600 }}>{p.curto}</p>
+              <p className="pj-num font-display" style={{ fontSize: "clamp(19px, 5.9vw, 28px)", fontWeight: 600, color: "var(--pj-brand-ink)", marginTop: 4 }}>{pct(p.valor)}</p>
               {p.variacao != null && (
                 <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 2 }}>
                   {Math.abs(p.variacao) < 0.001 ? "igual ao mês anterior" : `${p.variacao < 0 ? "−" : "+"}${pct(Math.abs(p.variacao))} num mês`}
@@ -55,7 +59,14 @@ export default function Euribor({ prazos, periodo }) {
         </div>
         {p6 && <p style={estiloTexto}>{p6.fraseCredito}</p>}
 
-        <BotaoAbrirPoupeja href="/credito-habitacao" tipo="euribor" texto="Simula a tua prestação com a Euribor de hoje" />
+        {prazos.length > 0 && (
+          <>
+            <h2 className="font-display" style={{ ...estiloH2, marginBottom: 14 }}>Quanto fica a tua prestação</h2>
+            <SimuladorCredito euribores={prazos} />
+          </>
+        )}
+
+        <BotaoAbrirPoupeja href="/?atalho=contas" tipo="euribor" texto="Guarda o teu crédito na app e sabe quando a Euribor muda" />
 
         <h2 className="font-display" style={estiloH2}>O que é a Euribor</h2>
         <p style={{ ...estiloTexto, marginTop: 0 }}>
@@ -78,7 +89,7 @@ export async function getStaticProps() {
     const r = resumirEuribor(series[p.id], p);
     if (!r) return null;
     return {
-      slug: p.slug, curto: p.curto, valor: r.atual.valor, periodo: r.atual.periodo,
+      id: p.id, slug: p.slug, curto: p.curto, valor: r.atual.valor, periodo: r.atual.periodo,
       variacao: r.mesAntes ? Math.round((r.atual.valor - r.mesAntes.valor) * 1000) / 1000 : null,
       fraseCredito: r.frases[r.frases.length - 1],
     };

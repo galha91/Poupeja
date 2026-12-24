@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Bookmark, ShoppingBasket, BookmarkCheck, BookmarkPlus, Check, ChevronDown, ChevronRight, Minus, Plus, Share2, Trash2, X } from "lucide-react";
+import { Bookmark, ShoppingBasket, BookmarkCheck, BookmarkPlus, Check, ChevronDown, ChevronRight, Minus, Plus, Share2, Trash2, X } from "lucide-react";
 import { N_COMPARADAS } from "./lib/cobertura";
 import { eGenerico, opcoesGenerico, perguntaComCatalogo } from "./lib/comparacao";
 import { eur } from "./lib/formato";
@@ -93,8 +93,8 @@ function gerarShareId() {
 const rotulo = { fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.09em", color: "var(--pj-text-faint)" };
 
 /* ── Uma linha da lista ─────────────────────────────────────────── */
-function Linha({ item, primeira, editando, onMarcar, onEditar, onQty, onDefinirQty, onRemover }) {
-  const feito = item.feito;
+function Linha({ item, aSair = false, primeira, editando, onMarcar, onEditar, onQty, onDefinirQty, onRemover }) {
+  const feito = item.feito || aSair;
   const qty = item.qty || 1;
   // Fruta e legumes ao kg: o peso que se quer levar, em vez de unidades.
   const kg = item.kg || null;
@@ -105,15 +105,15 @@ function Linha({ item, primeira, editando, onMarcar, onEditar, onQty, onDefinirQ
     setRascunho(null);
   };
   return (
-    <li className="flex items-center" style={{ listStyle: "none", minHeight: 52, borderTop: primeira ? "none" : "1px solid var(--pj-subtle)" }}>
+    <li className="flex items-center" style={{ listStyle: "none", minHeight: 56, borderTop: primeira ? "none" : "1px solid var(--pj-subtle)" }}>
       <button onClick={editando ? onEditar : onMarcar} className="pj-tap flex items-center flex-1 min-w-0 text-left"
-        style={{ gap: 14, minHeight: 52, padding: "0 4px 0 0", background: "transparent", border: 0 }}
+        style={{ gap: 13, minHeight: 56, padding: "0 4px 0 0", background: "transparent", border: 0 }}
         aria-pressed={feito} aria-label={`${item.nome}${kg ? `, ${textoPeso(kg)}` : qty > 1 ? `, ${qty}` : ""}${feito ? ", comprado" : ""}`}>
         <span aria-hidden className="flex items-center justify-center flex-none"
-          style={{ width: 22, height: 22, borderRadius: 7, border: feito ? 0 : "1.5px solid var(--pj-text-faint)", background: feito ? "var(--pj-brand)" : "transparent", transition: "background-color .15s ease" }}>
-          {feito && <Check size={14} strokeWidth={3} color="#fff" />}
+          style={{ width: 28, height: 28, borderRadius: 9, border: `2px solid ${feito ? "var(--pj-brand)" : "var(--pj-text-faint)"}`, background: feito ? "var(--pj-brand)" : "transparent", transition: "background-color .18s ease, border-color .18s ease" }}>
+          {feito && <Check className="pj-visto" size={18} strokeWidth={3} color="#fff" />}
         </span>
-        <span className="truncate" style={{ fontSize: 16, fontWeight: 500, color: feito ? "var(--pj-text-faint)" : "var(--pj-text)", textDecoration: feito ? "line-through" : "none", transition: "color .15s ease" }}>
+        <span className="truncate" style={{ fontSize: 17, fontWeight: 500, color: feito ? "var(--pj-text-faint)" : "var(--pj-text)", textDecoration: feito ? "line-through" : "none", transition: "color .15s ease" }}>
           {item.nome}
         </span>
       </button>
@@ -173,7 +173,7 @@ function Linha({ item, primeira, editando, onMarcar, onEditar, onQty, onDefinirQ
 }
 
 /* ── O ecrã ─────────────────────────────────────────────────────── */
-export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
+export default function SecaoListaCompras({ onCriarConta = null }) {
   const [itens, setItens]       = useState(lerItens);
   const [texto, setTexto]       = useState("");
   const [perguntou, setPerguntou] = useState(false);   // tentou juntar uma palavra geral: as opções ficam à vista
@@ -417,9 +417,15 @@ export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
     setItens(prev => adicionar(prev, nome, { doCatalogo, categoria }));
   }
 
+  // Ao marcar, vê-se o visto e o risco antes de o artigo passar aos comprados.
+  const [aSair, setASair] = useState(() => new Set());
   function marcar(id) {
     setEditando(null);
-    setItens(prev => prev.map(i => i.id === id ? { ...i, feito: !i.feito } : i));
+    if (aSair.has(id)) return;
+    const trocar = () => setItens(prev => prev.map(i => i.id === id ? { ...i, feito: !i.feito } : i));
+    if (itens.find(i => i.id === id)?.feito) return trocar();
+    setASair(s => new Set(s).add(id));
+    setTimeout(() => { trocar(); setASair(s => { const n = new Set(s); n.delete(id); return n; }); }, 380);
   }
 
   function tirar(ids, frase) {
@@ -536,9 +542,10 @@ export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
     comparar();
   }, [itens]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    let pedido = false;
-    try { pedido = sessionStorage.getItem("poupeja_arranque") === "1"; sessionStorage.removeItem("poupeja_arranque"); } catch {}
-    if (pedido && !itens.length) arrancar("inicio");
+    let pedido = null;
+    try { pedido = sessionStorage.getItem("poupeja_arranque"); sessionStorage.removeItem("poupeja_arranque"); } catch {}
+    if (pedido === "lista" && pendentes.length) comparar(); // artigos escolhidos no Início
+    else if (pedido && !itens.length) arrancar("inicio");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function aoResumo(r) {
@@ -559,11 +566,8 @@ export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
   return (
     <div className="pj-lista" style={{ paddingBottom: temAcao ? 176 : 112 }}>
 
-      {/* Cabeçalho: voltar e partilhar (ação secundária) */}
-      <div className="flex items-center justify-between px-2" style={{ minHeight: 48 }}>
-        <button onClick={onVoltar} className="pj-tap flex items-center" style={{ gap: 6, minHeight: 44, padding: "0 10px", background: "transparent", border: 0, fontSize: 14, fontWeight: 600, color: "var(--pj-text-muted)" }}>
-          <ArrowLeft size={17} /> Voltar
-        </button>
+      {/* Listas guardadas e partilhar (o voltar está no topo da app) */}
+      <div className="flex items-center justify-end px-2" style={{ minHeight: itens.length || guardadas.length ? 48 : 12 }}>
         <div className="flex items-center">
         {(itens.length > 0 || guardadas.length > 0) && (
           <button ref={guardadasRef} onClick={() => abrirGuardadas()} aria-haspopup="dialog"
@@ -672,14 +676,14 @@ export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
       {!itens.length && (
         <div className="px-4">
           {/* Primeiro minuto: ver o resultado antes de escrever o que quer que seja. */}
-          <div style={{ marginTop: 14, padding: "14px 14px 12px", borderRadius: 16, background: "var(--pj-brand-wash)" }}>
-            <p style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>Experimenta com o cabaz básico</p>
-            <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 3, lineHeight: 1.45 }}>
-              {LISTA_ARRANQUE.itens.map(a => a.nome.toLowerCase()).join(", ")} — vê em segundos onde fica mais barato, nos {N_COMPARADAS} supermercados.
+          <div className="pj-claro" style={{ marginTop: 12, padding: 18, borderRadius: 24, background: "#084c39", color: "#fff" }}>
+            <p className="font-display" style={{ fontSize: 25, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.15 }}>Experimenta com 6 básicos</p>
+            <p style={{ fontSize: 15, color: "#e3efe9", marginTop: 6, lineHeight: 1.45 }}>
+              {LISTA_ARRANQUE.itens.map(a => a.nome).join(", ").replace(/, (.)/g, (_, c) => `, ${c.toLowerCase()}`)}. Vês em segundos onde fica mais barato, em {N_COMPARADAS} supermercados.
             </p>
-            <button onClick={() => arrancar("lista")} className="pj-tap press w-full flex items-center justify-center gap-1.5"
-              style={{ marginTop: 10, minHeight: 44, borderRadius: 12, border: 0, background: "var(--pj-brand)", color: "#fff", fontSize: 14.5, fontWeight: 600 }}>
-              Comparar já <ChevronRight size={16} aria-hidden />
+            <button onClick={() => arrancar("lista")} className="pj-tap press w-full flex items-center justify-center"
+              style={{ gap: 6, marginTop: 14, minHeight: 52, borderRadius: 16, border: 0, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontSize: 17, fontWeight: 700 }}>
+              Comparar já <ChevronRight size={19} aria-hidden />
             </button>
           </div>
           <p className="px-1" style={{ marginTop: 14, fontSize: 14.5, color: "var(--pj-text-muted)", lineHeight: 1.5 }}>
@@ -747,9 +751,16 @@ export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
 
       {/* Resumo e "Limpar lista": tira tudo de uma vez (com Anular) */}
       {itens.length > 0 && (
+        <div className="px-4" style={{ marginTop: 4 }}>
+          <div role="progressbar" aria-label="Artigos já comprados" aria-valuemin={0} aria-valuemax={itens.length} aria-valuenow={feitos.length} style={{ height: 8, borderRadius: 4, overflow: "hidden", background: "var(--pj-subtle)" }}>
+            <div className="pj-barra-cheia" style={{ height: 8, borderRadius: 4, width: `${(feitos.length / itens.length) * 100}%`, background: "var(--pj-brand)" }} />
+          </div>
+        </div>
+      )}
+      {itens.length > 0 && (
         <div className="px-4 flex items-center justify-between" style={{ marginTop: 2 }}>
-          <span className="pj-num" style={{ fontSize: 13.5, color: "var(--pj-text-muted)", paddingLeft: 2 }}>
-            {nPend === 1 ? "1 por comprar" : `${nPend} por comprar`}{feitos.length ? ` · ${feitos.length} ${feitos.length === 1 ? "comprado" : "comprados"}` : ""}
+          <span className="pj-num" style={{ fontSize: 15, color: "var(--pj-text-muted)", paddingLeft: 2 }}>
+            {feitos.length ? <><strong style={{ color: "var(--pj-text)" }}>{feitos.length} de {itens.length}</strong> no carrinho</> : nPend === 1 ? "1 por comprar" : `${nPend} por comprar`}
           </span>
           <button onClick={() => tirar(itens.map(i => i.id), itens.length === 1 ? "Lista limpa (1 artigo)" : `Lista limpa (${itens.length} artigos)`)}
             className="pj-tap flex items-center" style={{ gap: 6, minHeight: 44, padding: "0 2px 0 12px", background: "transparent", border: 0, fontSize: 14, fontWeight: 600, color: "var(--pj-text-muted)" }}>
@@ -764,7 +775,7 @@ export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
           {g.categoria && <h3 style={{ ...rotulo, padding: "6px 0 2px" }}>{g.categoria}</h3>}
           <ul>
             {g.itens.map((it, i) => (
-              <Linha key={it.id} item={it} primeira={!i} editando={editando === it.id}
+              <Linha key={it.id} item={it} aSair={aSair.has(it.id)} primeira={!i} editando={editando === it.id}
                 onMarcar={() => marcar(it.id)}
                 onEditar={() => setEditando(e => e === it.id ? null : it.id)}
                 onQty={d => setItens(prev => (it.kg ? alterarKg : alterarQty)(prev, it.id, d))}

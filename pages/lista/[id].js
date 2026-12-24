@@ -140,34 +140,22 @@ export default function ListaPartilhada({ id }) {
 
       <div className="min-h-screen bg-slate-50 pb-32">
 
-        {/* Header */}
-        <div
-          className="px-4 pt-12 pb-5"
-          style={{ background: "var(--pj-brand)" }}
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center">
-              <span className="text-sm">🐷</span>
-            </div>
-            <span className="text-[11px] font-black text-white/70 uppercase tracking-widest">PoupeJá</span>
-          </div>
-          <p className="text-[10px] font-black text-white/60 uppercase tracking-widest flex items-center gap-1.5 mb-2">
-            <ShoppingCart size={11} /> Lista de compras partilhada
+        <div className="pj-topo" style={{ padding: "calc(env(safe-area-inset-top) + 16px) 20px 26px", borderRadius: "0 0 32px 32px" }}>
+          <div className="max-w-lg mx-auto">
+          <a href="/" className="font-display no-underline" style={{ fontSize: 21, fontWeight: 600, letterSpacing: "-0.01em", color: "#fff" }}>PoupeJá</a>
+          <h1 className="font-display" style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.12, marginTop: 14 }}>Lista de compras partilhada</h1>
+          <p style={{ fontSize: 16, color: "var(--pj-text-muted)", margin: "6px 0 14px" }}>
+            {pendentes.length} {pendentes.length === 1 ? "artigo por comprar" : "artigos por comprar"}
           </p>
-          <div className="flex items-end gap-3 mb-3">
-            <span className="text-5xl font-black text-white leading-none">{pendentes.length}</span>
-            <p className="text-white/70 text-sm font-bold pb-1">
-              {pendentes.length === 1 ? "artigo por comprar" : "artigos por comprar"}
-            </p>
-          </div>
           {itens.length > 0 && (
             <>
               <div className="h-2 bg-white/20 rounded-full overflow-hidden">
-                <div className="h-full bg-white rounded-full transition-all duration-500" style={{ width: `${progresso}%` }} />
+                <div className="h-full rounded-full transition-all duration-500" style={{ background: "var(--pj-acao)", width: `${progresso}%` }} />
               </div>
-              <p className="text-[10px] text-white/50 mt-1.5">{feitos.length} de {itens.length} comprados</p>
+              <p style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 6 }}>{feitos.length} de {itens.length} comprados</p>
             </>
           )}
+          </div>
         </div>
 
         <div className="max-w-lg mx-auto px-4 pt-4">

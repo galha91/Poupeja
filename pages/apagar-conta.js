@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import { supabase } from "../lib/supabase";
 import { apagarConta } from "../lib/apagarConta";
 
@@ -50,11 +51,13 @@ export default function PaginaApagarConta() {
         <meta name="robots" content="noindex" />
       </Head>
 
-      <h1 className="font-display" style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.15, marginTop: 12 }}>Apagar a conta</h1>
+      <TopoPagina>
+        <h1 className="font-display" style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.15, marginTop: 12 }}>Apagar a conta</h1>
       <p style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.6, marginTop: 10 }}>
         Quando apagas a conta, apagamos também tudo o que está nela: talões, listas de compras, contas da casa,
         registo de poupança e preferências. Não fica nada guardado e não dá para recuperar depois.
       </p>
+        </TopoPagina>
 
       {estado === "com-sessao" || estado === "a-apagar" ? (
         <div style={caixa}>

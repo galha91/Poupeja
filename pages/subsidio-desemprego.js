@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import CalculadoraDesemprego from "../CalculadoraDesemprego";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { valorSubsidio, IAS, VERIFICADO_DESEMPREGO, FONTE_GUIA_DESEMPREGO } from "../lib/desemprego";
@@ -60,12 +61,14 @@ export default function SubsidioDesemprego({ exemplos }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(faqLd) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Subsídio de desemprego 2026</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           Vê quanto recebes por mês e durante quanto tempo, com as regras e os limites da Segurança Social.
         </p>
+        </TopoPagina>
 
         <CalculadoraDesemprego />
 

@@ -89,9 +89,9 @@ export default function LembreteCompras({ itens = [], resumo = null, compacto = 
     return (
       <div style={caixa} className="flex items-start gap-2.5">
         <Check size={16} style={{ color: "var(--pj-brand-ink)", flexShrink: 0, marginTop: 2 }} />
-        <p style={{ fontSize: 13, color: "var(--pj-text)", lineHeight: 1.5 }}>
+        <p style={{ fontSize: 14, color: "var(--pj-text)", lineHeight: 1.5 }}>
           Lembramos-te à <b>{LONGOS[lembrete.dia - 1]}</b> de manhã, em {lembrete.email}, com esta lista.{" "}
-          <button onClick={cancelar} className="pj-tap" style={{ background: "transparent", border: 0, padding: 0, fontSize: 13, fontWeight: 600, color: "var(--pj-text-muted)", textDecoration: "underline" }}>Cancelar</button>
+          <button onClick={cancelar} className="pj-tap" style={{ background: "transparent", border: 0, padding: 0, fontSize: 14, fontWeight: 600, color: "var(--pj-text-muted)", textDecoration: "underline" }}>Cancelar</button>
         </p>
       </div>
     );
@@ -104,7 +104,7 @@ export default function LembreteCompras({ itens = [], resumo = null, compacto = 
         <CalendarClock size={18} style={{ color: "var(--pj-brand-ink)", flexShrink: 0 }} aria-hidden />
         <span className="flex-1 min-w-0">
           <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>Lembra-me no dia das compras</span>
-          <span style={{ display: "block", fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 1 }}>
+          <span style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)", marginTop: 1 }}>
             {resumo?.nome ? `Email nesse dia com a lista e onde ficou mais barata (${resumo.nome}). Sem conta.` : "Um email por semana com esta lista. Sem conta."}
           </span>
         </span>
@@ -118,13 +118,13 @@ export default function LembreteCompras({ itens = [], resumo = null, compacto = 
       <p className="flex items-center gap-1.5" style={{ fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)" }}>
         <CalendarClock size={16} style={{ color: "var(--pj-brand-ink)" }} /> Lembra-me no dia das compras
       </p>
-      <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 3, lineHeight: 1.45 }}>
+      <p style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 3, lineHeight: 1.45 }}>
         Um email por semana, de manhã, com a tua lista, a loja onde ficou mais barata da última vez e um botão para comparar outra vez. Sem conta.
       </p>
       <div className="flex gap-1 mt-3" role="radiogroup" aria-label="Dia das compras">
         {CURTOS.map((d, i) => (
           <button key={d} type="button" role="radio" aria-checked={dia === i + 1} onClick={() => setDia(i + 1)} className="pj-tap flex-1"
-            style={{ minHeight: 36, borderRadius: 10, border: 0, fontSize: 12.5, fontWeight: 600, background: dia === i + 1 ? "var(--pj-brand)" : "var(--pj-card)", color: dia === i + 1 ? "#fff" : "var(--pj-text-muted)" }}>
+            style={{ minHeight: 36, borderRadius: 10, border: 0, fontSize: 14, fontWeight: 600, background: dia === i + 1 ? "var(--pj-brand)" : "var(--pj-card)", color: dia === i + 1 ? "#fff" : "var(--pj-text-muted)" }}>
             {d}
           </button>
         ))}
@@ -141,7 +141,7 @@ export default function LembreteCompras({ itens = [], resumo = null, compacto = 
         <input type="checkbox" checked={aceito} onChange={(e) => setAceito(e.target.checked)} style={{ marginTop: 2 }} />
         <span>Aceito receber este lembrete por email. Cancelo num toque em cada email. <a href="/privacidade" style={{ color: "var(--pj-brand-ink)", textDecoration: "underline" }}>Privacidade</a></span>
       </label>
-      {estado && estado !== "a-guardar" && <p role="alert" style={{ fontSize: 12, fontWeight: 600, color: "var(--pj-danger)", marginTop: 6 }}>{estado}</p>}
+      {estado && estado !== "a-guardar" && <p role="alert" style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-danger)", marginTop: 6 }}>{estado}</p>}
     </form>
   );
 }

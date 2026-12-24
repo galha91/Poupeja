@@ -278,21 +278,15 @@ export default function SecaoDefinicoes({ user, onLogout, onVoltar, onCriarConta
   const inicial = (user?.nome || user?.email || "?").trim().charAt(0).toUpperCase() || "?";
 
   return (
-    <div className="pb-28 pt-4" style={{ background: "var(--pj-surface)", minHeight: "100vh" }}>
-
-      <button
-        onClick={onVoltar}
-        className="press pj-tap mx-4 mb-6 flex items-center gap-1.5 text-sm font-semibold"
-        style={{ color: "var(--pj-text-faint)" }}
-      >
-        <ArrowLeft size={15} /> Voltar
+    <div className="pb-28" style={{ background: "var(--pj-surface)", minHeight: "100vh" }}>
+      <div className="pj-topo px-5 pb-6 mb-6" style={{ paddingTop: "calc(env(safe-area-inset-top) + 14px)", borderRadius: "0 0 32px 32px" }}>
+      <button onClick={onVoltar} className="press pj-tap mb-3 flex items-center gap-1.5 text-[15px] font-semibold" style={{ minHeight: 44, color: "var(--pj-text)" }}>
+        <ArrowLeft size={17} /> Voltar
       </button>
-
-      {/* Cabeçalho editorial do perfil */}
-      <div className="mx-4 mb-8 flex items-center gap-4">
+      <div className="flex items-center gap-4">
         <div
           className="w-16 h-16 rounded-full flex items-center justify-center flex-shrink-0"
-          style={{ background: "var(--pj-brand)" }}
+          style={{ background: "var(--pj-subtle)" }}
         >
           <span className="font-display text-2xl text-white leading-none">{inicial}</span>
         </div>
@@ -303,6 +297,7 @@ export default function SecaoDefinicoes({ user, onLogout, onVoltar, onCriarConta
           </p>
           <p className="text-sm mt-0.5 truncate" style={{ color: "var(--pj-text-muted)" }}>{user?.convidado ? "Modo convidado" : (user?.email || "")}</p>
         </div>
+      </div>
       </div>
 
       {/* Convidado → convite a criar conta */}

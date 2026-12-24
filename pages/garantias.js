@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import CalculadoraGarantia from "../CalculadoraGarantia";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { PRAZOS_GARANTIA, PERGUNTAS_GARANTIAS, FONTES_GARANTIAS, VERIFICADO_GARANTIAS, perguntasLd } from "../lib/seoGarantias";
@@ -35,13 +36,15 @@ export default function Garantias() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(perguntasLd()) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Garantia de 3 anos: até quando vai a tua</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           Tudo o que compras a uma loja desde 2022 tem 3 anos de garantia legal, a contar da entrega. Quem responde é a loja,
           não só a marca, e a reparação é de graça.
         </p>
+        </TopoPagina>
 
         <CalculadoraGarantia />
 

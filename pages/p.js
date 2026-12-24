@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { ArrowRight } from "lucide-react";
 import { SoForaDaApp } from "../LayoutPublico";
+import Mealheiro from "../Mealheiro";
 
 const SITE_URL = "https://xn--poupej-uta.com";
 
@@ -20,8 +21,8 @@ export default function Partilha({ valor, ref_, variante, mes, taloes, streak })
   const titulo = valor <= 0
     ? "PoupeJá — poupa nas compras, no combustível e nas contas"
     : retrato
-    ? `O meu retrato de ${mes || "mês"}: €${valorFmt} poupados com o PoupeJá`
-    : `Já poupei €${valorFmt} nas compras com o PoupeJá`;
+    ? `O meu retrato de ${mes || "mês"}: ${valorFmt} € poupados com o PoupeJá`
+    : `Já poupei ${valorFmt} € nas compras com o PoupeJá`;
 
   return (
     <>
@@ -38,25 +39,25 @@ export default function Partilha({ valor, ref_, variante, mes, taloes, streak })
         <meta name="twitter:card" content="summary_large_image" key="twitter:card" />
         <meta name="twitter:image" content={ogImg} key="twitter:image" />
       </Head>
-      <main className="min-h-screen flex flex-col items-center justify-center px-6 text-center" style={{ background: "var(--pj-surface)", color: "var(--pj-text)" }}>
-        <img src="/icon-192.png" alt="PoupeJá" width={64} height={64} style={{ borderRadius: 16 }} />
+      <main className="pj-topo min-h-screen flex flex-col items-center justify-center px-6 text-center">
+        <Mealheiro tamanho={132} />
         <p className="mt-6" style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           Poupança real com o PoupeJá
         </p>
-        <h1 className="font-display mt-3" style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
+        <h1 className="font-display mt-3" style={{ fontSize: 38, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
           {/* Sem valor (link cortado, ou partilha a zero) dizia "Alguém já
               poupou €0,00" — o contrário do que a página quer mostrar. */}
           {valor <= 0
             ? <>Poupa nas compras, no combustível e nas contas</>
             : retrato
-            ? <>Alguém poupou <span style={{ color: "var(--pj-brand-ink)" }}>€{valorFmt}</span> em {mes || "um mês"}</>
-            : <>Alguém já poupou <span style={{ color: "var(--pj-brand-ink)" }}>€{valorFmt}</span> nas compras</>}
+            ? <>Alguém poupou <span className="font-display" style={{ color: "var(--pj-acao)" }}>{valorFmt} €</span> em {mes || "um mês"}</>
+            : <>Alguém já poupou <span className="font-display" style={{ color: "var(--pj-acao)" }}>{valorFmt} €</span> nas compras</>}
         </h1>
         <p className="mt-3 max-w-sm" style={{ fontSize: 14.5, color: "var(--pj-text-muted)", lineHeight: 1.6 }}>
           Folhetos dos supermercados, combustível mais barato, talões e apoios do Estado — tudo grátis.
           Podes experimentar sem criar conta.
         </p>
-        <a href={destino} className="pj-tap inline-flex items-center gap-2 no-underline mt-7 rounded-2xl px-7 py-4 text-white font-semibold" style={{ background: "var(--pj-brand)", fontSize: 15 }}>
+        <a href={destino} className="pj-tap inline-flex items-center gap-2 no-underline mt-7 rounded-2xl px-7 py-4 font-bold" style={{ background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontSize: 17 }}>
           Experimentar grátis <ArrowRight size={17} />
         </a>
         <SoForaDaApp>

@@ -18,7 +18,7 @@
 :root {
   /* Superfícies */
   --pj-surface:     #f6f5f0;
-  --pj-card:        #fbfaf6;
+  --pj-card:        #ffffff;
   --pj-subtle:      #eeece4;
   --pj-border:      #e4e2d8;
 
@@ -69,6 +69,15 @@
      afinada. Cada tom deriva do original: mantém o matiz, corta a
      saturação a 45% e ajusta a luminosidade até bater 4.5:1. É isso que
      as tira do registo Tailwind frio e as põe ao lado do verde da marca. */
+  /* Layout verde (dez 2026). O topo de todas as páginas, a cor da ação
+     principal (só dentro do verde) e da poupança, e o destaque suave. */
+  --pj-topo:         #0b6b4f;
+  --pj-topo-fundo:   #084c39;
+  --pj-topo-relevo:  #0a5f46;
+  --pj-acao:         #ffd36b;
+  --pj-acao-texto:   #14231c;
+  --pj-menta:        #dcebe2;
+
   --pj-cat-verde:     #2e7a63;
   --pj-cat-ocre:      #906737;
   --pj-cat-azul:      #456fb5;
@@ -315,6 +324,11 @@ html.dark {
   --pj-accent:        #d9a05c;
   --pj-accent-wash:   #2c2116;
 
+  --pj-topo:         #0a4a38;
+  --pj-topo-fundo:   #07352a;
+  --pj-topo-relevo:  #09412f;
+  --pj-menta:        #1a2b23;
+
   --pj-cat-verde:     #3fa686;
   --pj-cat-ocre:      #a6763f;
   --pj-cat-azul:      #5980c0;
@@ -449,7 +463,10 @@ html.dark body {
  */
 .pj-alvo { position: relative; }
 .pj-alvo::after { content: ""; position: absolute; inset: -12px -8px; }
-.pj-rodape a { padding: 12px 0; }
+.pj-rodape { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 18px; }
+@media (min-width: 640px) { .pj-rodape { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pj-rodape a { display: flex; align-items: center; min-height: 38px; font-size: 15px; line-height: 1.25; color: #fff; text-decoration: none; }
+.pj-rodape a:hover { text-decoration: underline; }
 
 /* Faixa dos cookies no computador: a barra lateral da app é fixa (240 px,
    z-40) e a faixa tapava o logótipo. Fica por baixo dela e com o texto na
@@ -458,3 +475,124 @@ html.dark body {
 @media (min-width: 1024px) {
   body:has(aside.w-60) .pj-cookies { z-index: 30 !important; padding-left: 252px !important; }
 }
+
+/* ── Topo verde ──────────────────────────────────────────────────────
+ * O mesmo topo em todas as páginas: na app (cabeçalho e Início) e nas
+ * públicas (LayoutPublico + TopoPagina). Dentro dele mudam só os valores
+ * dos papéis: o texto que já usa var(--pj-text…) fica claro sozinho, sem
+ * reescrever cada página. O que for branco por cima (caixa de pesquisa,
+ * barras) leva .pj-claro, que repõe os valores do tema claro. */
+.pj-topo {
+  --pj-text:        #ffffff;
+  --pj-text-strong: #ffffff;
+  --pj-text-muted:  #e3efe9;
+  --pj-text-faint:  #cfe3d9;
+  --pj-brand-ink:   #ffffff;
+  --pj-subtle:      rgba(255,255,255,0.14);
+  --pj-border:      rgba(255,255,255,0.24);
+  --pj-brand-wash:  rgba(255,255,255,0.14);
+  background: var(--pj-topo);
+  color: #fff;
+}
+.pj-claro {
+  --pj-surface:     #f6f5f0;
+  --pj-card:        #ffffff;
+  --pj-subtle:      #eeece4;
+  --pj-border:      #e4e2d8;
+  --pj-text:        #14231c;
+  --pj-text-strong: #2c3b33;
+  --pj-text-muted:  #5c6b62;
+  --pj-text-faint:  #636d66;
+  --pj-brand:       #0b6b4f;
+  --pj-brand-ink:   #0b6b4f;
+  --pj-brand-wash:  #eef3ef;
+  color: #14231c;
+}
+.dark .pj-claro input { background-color: transparent !important; color: #14231c !important; }
+.pj-topo :focus-visible { outline: 3px solid var(--pj-acao); outline-offset: 2px; border-radius: 10px; }
+.pj-topo .pj-claro input:focus-visible { outline: none; } /* a caixa à volta marca o foco */
+.pj-topo .pj-claro:focus-within { box-shadow: 0 0 0 3px var(--pj-acao); }
+
+.pj-topo-inicio { position: relative; overflow: hidden; padding: calc(env(safe-area-inset-top) + 14px) 24px 28px; border-radius: 0 0 32px 32px; }
+@media (min-width: 1024px) { .pj-topo-inicio { margin-top: 24px; padding: 24px 36px 36px; border-radius: 32px; } }
+
+/* Páginas públicas: a faixa ocupa a largura toda, o texto fica na coluna. */
+.pj-publica { overflow-x: hidden; }
+@supports (overflow-x: clip) { .pj-publica { overflow-x: clip; } }
+.pj-topo-pagina { position: relative; z-index: 0; background: none; padding: 10px 0 30px; margin-bottom: 26px; }
+.pj-topo-pagina::before {
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%);
+  background: radial-gradient(circle 170px at calc(50% + min(34vw, 330px)) calc(100% + 66px), var(--pj-topo-relevo) 99%, transparent 100%), var(--pj-topo);
+  border-radius: 0 0 32px 32px;
+}
+.pj-topo-pagina h1 { margin-top: 8px !important; text-wrap: balance; }
+.pj-topo-pagina a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Mealheiro do Início: a moeda cai uma vez e a poupança cresce na barra. */
+@keyframes pjMoeda { from { transform: translateY(-120px); } }
+@keyframes pjGanho { from { transform: scaleX(0); } }
+.pj-moeda { animation: pjMoeda 700ms cubic-bezier(.34,1.3,.64,1) 350ms backwards; }
+.pj-ganho { transform-origin: left; animation: pjGanho 500ms ease-out 900ms backwards; }
+/* Corrida dos preços do Início: trocam de lugar, esticam e contam o tempo. */
+@keyframes pjTroca { from { opacity: 0; transform: translateY(12px); } }
+@keyframes pjPasso { from { transform: scaleX(0); } }
+.pj-corre { transition: transform 650ms cubic-bezier(.22,.9,.3,1), width 650ms cubic-bezier(.22,.9,.3,1), opacity 300ms ease, background-color 300ms ease, color 300ms ease; }
+.pj-troca { animation: pjTroca 380ms cubic-bezier(.22,.9,.3,1); }
+.pj-passo { transform-origin: left; animation: pjPasso linear both; }
+@media (prefers-reduced-motion: reduce) { .pj-moeda, .pj-ganho, .pj-troca, .pj-passo { animation: none; } .pj-corre { transition: none; } }
+
+/* Páginas públicas: títulos de secção com presença e perguntas com seta. */
+.pj-publica main h2.font-display { font-size: 24px !important; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.pj-publica main article h2.font-display { font-size: 20px !important; }
+.pj-publica summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.pj-publica summary::-webkit-details-marker { display: none; }
+.pj-publica summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid var(--pj-brand-ink); border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); }
+.pj-publica details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.pj-publica main ol:not([style*="none"]) { list-style: decimal; }
+
+/* Fotografias das receitas em fila, a deslizar para o lado. */
+.pj-fila { display: grid; grid-auto-flow: column; grid-auto-columns: 158px; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 -20px; padding: 2px 20px 6px; scrollbar-width: none; }
+.pj-fila::-webkit-scrollbar { display: none; }
+.pj-fila > * { scroll-snap-align: start; scroll-margin-left: 20px; }
+.pj-grelha-receitas { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 20px 12px; align-items: start; }
+
+/* Simuladores: o resultado fica à vista enquanto se mexe na régua. */
+.pj-preso { position: sticky; top: 8px; z-index: 5; }
+.pj-barra-cheia { transition: width 450ms cubic-bezier(.22,.9,.3,1); }
+.pj-enche { transition: transform 450ms cubic-bezier(.22,.9,.3,1); }
+.pj-parte { transition: flex-grow 450ms cubic-bezier(.22,.9,.3,1); }
+input[type="range"].pj-regua { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 4px 0 0; background: transparent; cursor: pointer; touch-action: pan-y; }
+.pj-regua::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--pj-brand) var(--p), var(--pj-border) var(--p)); }
+.pj-regua::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--pj-brand) var(--p), var(--pj-border) var(--p)); }
+input[type="range"].pj-regua::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; background: #fff; border: 7px solid var(--pj-brand); box-shadow: 0 2px 6px rgba(8,76,57,0.28); transition: transform 150ms ease; }
+input[type="range"].pj-regua::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 7px solid var(--pj-brand); }
+.pj-regua:active::-webkit-slider-thumb { transform: scale(1.18); }
+.pj-regua:focus-visible { outline: 3px solid var(--pj-brand); outline-offset: 2px; border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { .pj-parte, .pj-barra-cheia, .pj-enche, .pj-regua::-webkit-slider-thumb { transition: none; } }
+@keyframes pjLinha { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pjSurge { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .pj-linha { stroke-dasharray: 1; animation: pjLinha 1100ms cubic-bezier(.4,0,.2,1) both; }
+  .pj-area { animation: pjSurge 900ms 500ms ease-out both; }
+}
+/* Listas longas fechadas por omissão, com o conteúdo na mesma no HTML. */
+.pj-lista > summary { min-height: 56px; padding: 0 16px; gap: 12px; border-radius: 16px; background: var(--pj-card); border: 1px solid var(--pj-border); list-style: none; cursor: pointer; }
+.pj-lista > summary::-webkit-details-marker { display: none; }
+.pj-lista[open] > summary { margin-bottom: 8px; }
+.pj-publica main .pj-lista > summary h2.font-display { font-size: 17px !important; margin: 0 !important; text-wrap: nowrap; }
+.pj-publica input.pj-num-campo, input.pj-num-campo, .dark input.pj-num-campo { background: transparent !important; border: 0 !important; color: var(--pj-brand-ink) !important; }
+.dark input[type="range"].pj-regua, input[type="range"].pj-regua { background: transparent !important; }
+.dark .pj-lista > summary { background: var(--pj-card); }
+input.pj-pesquisa, .dark input.pj-pesquisa { background: transparent !important; border: 0 !important; color: #14231c !important; }
+.dark input.pj-limpo, input.pj-limpo { background: transparent !important; border: 0 !important; }
+input.pj-pesquisa::placeholder, .dark input.pj-pesquisa::placeholder { color: #5c6b62 !important; }
+.pj-espera { animation: pjEspera 1100ms ease-in-out infinite alternate; }
+@keyframes pjEspera { from { opacity: 0.35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pj-espera { animation: none; } }
+.pj-visto { animation: pjVisto 260ms cubic-bezier(.3,1.6,.6,1) both; }
+/* Barras que crescem de baixo ao aparecer. */
+@keyframes pjSobe { from { transform: scaleY(0.15); } }
+.pj-sobe { transform-origin: bottom; animation: pjSobe 600ms cubic-bezier(.22,.9,.3,1) both; }
+@media (prefers-reduced-motion: reduce) { .pj-sobe { animation: none; } }
+@keyframes pjVisto { from { transform: scale(0.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pj-visto { animation: none; } }

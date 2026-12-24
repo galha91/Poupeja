@@ -3,6 +3,9 @@ import { eur } from "../../../lib/formato";
 import { descreverFrescura } from "../../../lib/frescura";
 import { Preco } from "../../../Preco";
 import LayoutPublico, { CtaApp } from "../../../LayoutPublico";
+import TopoPagina from "../../../TopoPagina";
+import Atestar from "../../../Atestar";
+import { PrecosTopo } from "../../../PecasTopo";
 import { dadosDistrito } from "../../../lib/municipios";
 import { URL_SITE } from "../../../lib/site";
 import { FONTES } from "../../../lib/fontes";
@@ -29,13 +32,13 @@ export default function CombustiveisDistrito({ dados, serieGasoleo = [] }) {
   const gasolina = destaques.find(d => d.tipoLabel === "Gasolina 95");
   const hoje = idade.deHoje ? " hoje" : "";
   const titulo = [
-    gasoleo && `Gasóleo distrito de ${distrito.nome}${hoje}: €${eur(gasoleo.preco, 3)} | PoupeJá`,
+    gasoleo && `Gasóleo distrito de ${distrito.nome}${hoje}: ${eur(gasoleo.preco, 3)} € | PoupeJá`,
     `Combustível no distrito de ${distrito.nome}${hoje} | PoupeJá`,
   ].filter(Boolean).find(t => t.length <= 60) || `Combustível em ${distrito.nome} | PoupeJá`;
   const descricao =
     `Preços de hoje no distrito de ${distrito.nome} (dados oficiais DGEG)` +
-    `${gasoleo ? `: gasóleo desde €${eur(gasoleo.preco, 3)} em ${gasoleo.municipio}` : ""}` +
-    `${gasolina ? `${gasoleo ? "," : ":"} gasolina 95 desde €${eur(gasolina.preco, 3)}` : ""}` +
+    `${gasoleo ? `: gasóleo desde ${eur(gasoleo.preco, 3)} € em ${gasoleo.municipio}` : ""}` +
+    `${gasolina ? `${gasoleo ? "," : ":"} gasolina 95 desde ${eur(gasolina.preco, 3)} €` : ""}` +
     `. ${concelhos.length} concelhos e ${nPostos} postos comparados, grátis.`;
 
   const jsonLd = {
@@ -63,7 +66,8 @@ export default function CombustiveisDistrito({ dados, serieGasoleo = [] }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={rotulo}>
           <a href="/combustiveis" className="pj-alvo" style={{ color: "inherit" }}>Combustíveis</a>
           {" "}· Dados oficiais{" "}
@@ -77,6 +81,8 @@ export default function CombustiveisDistrito({ dados, serieGasoleo = [] }) {
           <strong style={{ color: "var(--pj-text)" }}>{concelhos.length} concelhos</strong>, com os preços comunicados
           à Direção-Geral de Energia e Geologia. {idade.rotulo}.
         </p>
+        <PrecosTopo itens={destaques.map((d) => ({ rotulo: d.tipoLabel, valor: d.preco, onde: `${d.nome}, ${d.municipio}`, nota: d.vsPais ? `Distrito ${Math.abs(d.vsPais)} cênt. ${d.vsPais < 0 ? "abaixo" : "acima"} do país` : null }))} />
+        </TopoPagina>
 
         {idade.aviso && (
           <div className="rounded-2xl p-4 mt-6" style={{ background: "var(--pj-warn-wash)", border: "1px solid var(--pj-warn-border)" }}>
@@ -84,32 +90,15 @@ export default function CombustiveisDistrito({ dados, serieGasoleo = [] }) {
           </div>
         )}
 
-        {/* Mais barato por tipo no distrito, com a média contra o país */}
-        <div className="grid gap-3 mt-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
-          {destaques.map(d => (
-            <div key={d.tipoLabel} className="rounded-2xl p-4" style={cartao}>
-              <p style={rotulo}>{d.tipoLabel} mais barato</p>
-              <p style={{ marginTop: 8 }}><Preco valor={d.preco} casas={3} tamanho={30} /></p>
-              <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 2 }}>{d.nome} · {d.municipio}</p>
-              <p style={{ fontSize: 12, marginTop: 6, color: "var(--pj-text-faint)" }}>
-                Média no distrito €{eur(d.mediaDistrito, 3)}
-                {d.vsPais != null && d.vsPais !== 0 && (
-                  <span style={{ fontWeight: 600, color: d.vsPais < 0 ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
-                    {` · ${Math.abs(d.vsPais)} cênt. ${d.vsPais < 0 ? "abaixo" : "acima"} do país`}
-                  </span>
-                )}
-              </p>
-            </div>
-          ))}
-        </div>
+        <Atestar sitio grupos={[{ tipo: "Gasóleo", linhas: concelhos.filter((c) => c.gasoleo != null).map((c) => ({ nome: c.nome, contexto: `${c.nPostos} postos`, preco: c.gasoleo })).sort((a, b) => a.preco - b.preco), referencia: amplitude ? { preco: amplitude.max, texto: "no posto mais caro do distrito" } : null }]} titulo="Onde compensa atestar" />
 
         {amplitude && (
-          <div className="rounded-2xl p-5 mt-4" style={{ background: "var(--pj-brand-wash)", border: "1px solid var(--pj-border)" }}>
+          <div className="mt-5">
             <p style={{ fontSize: 14.5, lineHeight: 1.6, color: "var(--pj-text)" }}>
               No distrito de {distrito.nome} o gasóleo vai de{" "}
-              <strong>€{eur(amplitude.min, 3)}</strong> a <strong>€{eur(amplitude.max, 3)}</strong> por litro.
+              <strong>{eur(amplitude.min, 3)} €</strong> a <strong>{eur(amplitude.max, 3)} €</strong> por litro.
               Num depósito de 50 litros, são{" "}
-              <strong style={{ color: "var(--pj-brand-ink)" }}>€{eur(amplitude.porDeposito, 2)} de diferença</strong>{" "}
+              <strong style={{ color: "var(--pj-brand-ink)" }}>{eur(amplitude.porDeposito, 2)} € de diferença</strong>{" "}
               entre o posto mais barato e o mais caro.
             </p>
           </div>

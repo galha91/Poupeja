@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import CalculadoraSalario from "../CalculadoraSalario";
 import { Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { salarioLiquido, VERIFICADO_SALARIO, FONTE_RETENCAO } from "../lib/salario";
@@ -48,12 +49,14 @@ export default function SalarioLiquido({ exemplos }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(appLd) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Salário líquido 2026</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           Do bruto ao que cai na conta: 11% para a Segurança Social e a retenção de IRS das tabelas oficiais de 2026, com IRS Jovem e incapacidade.
         </p>
+        </TopoPagina>
 
         <CalculadoraSalario />
 

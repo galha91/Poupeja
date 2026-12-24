@@ -5,7 +5,8 @@ import {
   CalendarDays, Building2, RefreshCw,
 } from "lucide-react";
 import { eur } from "./lib/formato";
-import { Campo, BotaoPrincipal, BotaoSecundario, Chip, Nota, Erro, Folha, EstadoVazio, Cartao, ROTULO, useDesfazer, reporItem } from "./UiSimples";
+import ValorVivo from "./ValorVivo";
+import { Campo, BotaoPrincipal, BotaoSecundario, Chip, Nota, Erro, Folha, Cartao, Separadores, NUMERO_GRANDE, ROTULO, useDesfazer, reporItem } from "./UiSimples";
 
 // Crédito Habitação / Renda — sub-secção irmã, carregada só quando aberta
 const SecaoCasaConteudo = dynamic(() => import("./SecaoCasa"), {
@@ -16,27 +17,6 @@ const SecaoCasaConteudo = dynamic(() => import("./SecaoCasa"), {
 const ContasRenovacoes = dynamic(() => import("./ContasRenovacoes"), {
   loading: () => <div className="mx-4 mt-4 h-40 rounded-2xl animate-pulse" style={{ background: "var(--pj-subtle)" }} />,
 });
-
-// Sub-navegação (mesmo padrão da secção Mobilidade: Contas / Casa)
-function SubTabBar({ options, value, onChange }) {
-  return (
-    <div className="flex gap-1 p-1 rounded-2xl mx-4 mt-4 mb-2" style={{ background: "var(--pj-subtle)" }}>
-      {options.map(o => (
-        <button
-          key={o.id}
-          onClick={() => onChange(o.id)}
-          aria-pressed={value === o.id}
-          className={`pj-tap press flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
-            value === o.id ? "shadow-sm" : ""
-          }`}
-          style={value === o.id ? { background: "var(--pj-card)", color: "var(--pj-text)" } : { color: "var(--pj-text-faint)" }}
-        >
-          <o.icon size={13} /> {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /*
  * Contas fixas do mês. Mesmo desenho das Renovações (UiSimples): um número
@@ -110,25 +90,33 @@ function novoId() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
 
-/** "Hoje", "Amanhã", "Dia 22 · daqui a 3 dias", "Dia 5 · já passou". */
+/** O estado de cada conta, em palavras. O dia já está à esquerda. */
 function quandoVence(conta, { pago, esMesAtual, hoje }) {
-  const d = conta.diaVencimento;
-  if (pago || !esMesAtual) return { texto: `Dia ${d}`, tom: null };
-  if (d === hoje) return { texto: "Vence hoje", tom: "danger" };
-  if (d === hoje + 1) return { texto: "Vence amanhã", tom: "warn" };
-  if (d > hoje && d <= hoje + 5) return { texto: `Dia ${d} · daqui a ${d - hoje} dias`, tom: "warn" };
-  if (d < hoje) return { texto: `Dia ${d} · já passou`, tom: "warn" };
-  return { texto: `Dia ${d}`, tom: null };
+  const falta = conta.diaVencimento - hoje;
+  if (pago) return { texto: "Paga", tom: "ok" };
+  if (!esMesAtual) return { texto: "Por marcar", tom: null };
+  if (falta === 0) return { texto: "Vence hoje", tom: "danger" };
+  if (falta === 1) return { texto: "Vence amanhã", tom: "warn" };
+  if (falta < 0) return { texto: "Já passou", tom: "warn" };
+  return { texto: `Daqui a ${falta} dias`, tom: falta <= 3 ? "warn" : null };
 }
 
 /* ─── Formulário ─── */
-function FormConta({ inicial, onGuardar }) {
-  const [nome,  setNome]  = useState(inicial?.nome || "");
+function FormConta({ inicial, sugestao = null, onGuardar }) {
+  const [nome,  setNome]  = useState(inicial?.nome || sugestao?.nome || "");
   const [valor, setValor] = useState(inicial?.valor != null ? String(inicial.valor).replace(".", ",") : "");
   const [dia,   setDia]   = useState(inicial?.diaVencimento ? String(inicial.diaVencimento) : "");
-  const [cat,   setCat]   = useState(inicial?.categoria || "");
+  const [cat,   setCat]   = useState(inicial?.categoria || sugestao?.cat || "");
   const [erro,  setErro]  = useState("");
   const formRef = useRef(null);
+
+  // Veio de uma sugestão: só falta o valor e o dia.
+  // A folha põe o foco nela própria ao abrir: espera-se que acabe.
+  useEffect(() => {
+    if (!sugestao) return;
+    const t = setTimeout(() => formRef.current?.querySelector('[data-campo="valor"]')?.focus(), 80);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function usarSugestao(s) {
     setNome(s.nome);
@@ -150,7 +138,7 @@ function FormConta({ inicial, onGuardar }) {
 
   return (
     <form ref={formRef} onSubmit={submeter} className="flex flex-col gap-4 pb-2" noValidate>
-      {!inicial && (
+      {!inicial && !sugestao && (
         <div>
           <p style={{ ...ROTULO, marginBottom: 8 }}>Sugestões</p>
           <div className="flex flex-wrap gap-2">
@@ -171,14 +159,14 @@ function FormConta({ inicial, onGuardar }) {
           value={dia} onChange={e => setDia(e.target.value.replace(/\D/g, ""))} />
       </div>
 
-      <div>
+      {!sugestao && <div>
         <p style={{ ...ROTULO, marginBottom: 8 }}>Categoria</p>
         <div className="flex flex-wrap gap-2">
           {CATS.map(c => (
             <Chip key={c.id} ativo={cat === c.id} onClick={() => setCat(c.id)}>{c.label}</Chip>
           ))}
         </div>
-      </div>
+      </div>}
 
       <Erro>{erro}</Erro>
       <BotaoPrincipal type="submit">{inicial ? "Guardar alterações" : "Guardar"}</BotaoPrincipal>
@@ -234,8 +222,8 @@ function PagarMenos({ contas, onIrRenovacoes }) {
   return (
     <Cartao className="mt-6 overflow-hidden">
       <div className="px-4 pt-4 pb-2">
-        <p style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>Pagar menos</p>
-        <p style={{ fontSize: 13, lineHeight: 1.6, color: "var(--pj-text-muted)", marginTop: 2 }}>
+        <p className="font-display" style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.015em", color: "var(--pj-text)" }}>Pagar menos</p>
+        <p style={{ fontSize: 15, lineHeight: 1.45, color: "var(--pj-text-muted)", marginTop: 2 }}>
           {erse > 0
             ? <>O simulador da ERSE encontrou <strong style={{ color: "var(--pj-brand-ink)" }}>{eurosRedondo(erse)}/ano</strong> de poupança na energia.</>
             : "Compara estas contas pelo menos uma vez por ano."}
@@ -244,18 +232,18 @@ function PagarMenos({ contas, onIrRenovacoes }) {
       {ativas.map(op => (
         <a key={op.label} href={op.url} target="_blank" rel="noopener noreferrer"
           className="press pj-tap flex items-center gap-3 px-4 no-underline"
-          style={{ minHeight: 52, borderTop: "1px solid var(--pj-subtle)" }}>
+          style={{ minHeight: 60, borderTop: "1px solid var(--pj-subtle)" }}>
           <span className="flex-1 min-w-0">
-            <span className="block" style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>{op.label}</span>
-            <span className="block" style={{ fontSize: 12, color: "var(--pj-text-faint)" }}>Comparar no {op.provider}</span>
+            <span className="block" style={{ fontSize: 16, fontWeight: 600, color: "var(--pj-text)" }}>{op.label}</span>
+            <span className="block" style={{ fontSize: 14, color: "var(--pj-text-muted)" }}>Comparar no {op.provider}</span>
           </span>
           <ExternalLink size={14} style={{ color: "var(--pj-text-faint)" }} aria-hidden="true" />
         </a>
       ))}
       {temEnergia && onIrRenovacoes && (
         <button onClick={onIrRenovacoes} className="press pj-tap w-full flex items-center gap-3 px-4 text-left"
-          style={{ minHeight: 52, borderTop: "1px solid var(--pj-subtle)", background: "none" }}>
-          <span className="flex-1" style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
+          style={{ minHeight: 60, borderTop: "1px solid var(--pj-subtle)", background: "none" }}>
+          <span className="flex-1" style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
             Comparar a energia no simulador oficial da ERSE
           </span>
           <ChevronRight size={16} style={{ color: "var(--pj-brand-ink)" }} aria-hidden="true" />
@@ -275,16 +263,16 @@ function PorCategoria({ contas, total }) {
 
   return (
     <Cartao className="mt-6 p-4">
-      <p style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>Para onde vai o dinheiro</p>
-      <div className="flex mt-3 overflow-hidden" style={{ height: 8, borderRadius: 99, gap: 2 }} aria-hidden="true">
-        {linhas.map(c => <div key={c.id} style={{ width: `${(c.valor / total) * 100}%`, background: c.cor }} />)}
+      <p className="font-display" style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.015em", color: "var(--pj-text)" }}>Para onde vai o dinheiro</p>
+      <div className="flex mt-3 overflow-hidden" style={{ height: 14, borderRadius: 99, gap: 2 }} aria-hidden="true">
+        {linhas.map(c => <div key={c.id} className="pj-parte" style={{ flexGrow: c.valor, flexBasis: 0, background: c.cor }} />)}
       </div>
       <ul className="mt-3 flex flex-col">
         {linhas.map(c => (
-          <li key={c.id} className="flex items-center gap-2.5" style={{ minHeight: 34, fontSize: 14 }}>
-            <span style={{ width: 8, height: 8, borderRadius: 99, background: c.cor, flexShrink: 0 }} aria-hidden="true" />
+          <li key={c.id} className="flex items-center gap-2.5" style={{ minHeight: 42, fontSize: 16 }}>
+            <span style={{ width: 11, height: 11, borderRadius: 99, background: c.cor, flexShrink: 0 }} aria-hidden="true" />
             <span className="flex-1" style={{ color: "var(--pj-text)" }}>{c.label}</span>
-            <span style={{ fontSize: 12, color: "var(--pj-text-faint)" }}>{Math.round((c.valor / total) * 100)}%</span>
+            <span style={{ fontSize: 14, color: "var(--pj-text-muted)" }}>{Math.round((c.valor / total) * 100)}%</span>
             <span style={{ fontWeight: 600, color: "var(--pj-text)", minWidth: 76, textAlign: "right" }}>{euros(c.valor)}</span>
           </li>
         ))}
@@ -293,44 +281,86 @@ function PorCategoria({ contas, total }) {
   );
 }
 
-/* ─── Linha da lista ─── */
-function LinhaConta({ conta, pago, podeMarcar, vence, onMarcar, onAbrir }) {
-  const corVence = vence.tom === "danger" ? "var(--pj-danger)" : vence.tom === "warn" ? "var(--pj-warn)" : "var(--pj-text-muted)";
-  const cat = catById[conta.categoria] || catById.outro;
+/*
+ * Uma conta na linha do tempo do mês: o dia à esquerda, ligado ao seguinte,
+ * e o círculo de "paga" à direita, com espaço para o polegar.
+ */
+function LinhaConta({ conta, pago, podeMarcar, vence, primeira, ultima, onMarcar, onAbrir }) {
+  const cor = vence.tom === "danger" ? "var(--pj-danger)" : vence.tom === "warn" ? "var(--pj-warn)" : vence.tom === "ok" ? "var(--pj-brand-ink)" : "var(--pj-text-muted)";
+  const fio = (visivel) => ({ flex: 1, width: 2, background: visivel ? "var(--pj-border)" : "transparent" });
   return (
-    <div className="flex items-center" style={{ minHeight: 64, borderRadius: 16, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-      <button
-        type="button"
-        onClick={onMarcar}
-        disabled={!podeMarcar}
-        aria-pressed={pago}
-        aria-label={pago ? `${conta.nome}: marcar como por pagar` : `${conta.nome}: marcar como paga`}
-        className="pj-tap press flex items-center justify-center flex-shrink-0"
-        style={{ width: 52, alignSelf: "stretch", background: "none", border: 0 }}
-      >
-        <span className="flex items-center justify-center" style={{
-          width: 24, height: 24, borderRadius: 99,
-          border: pago ? "none" : "2px solid var(--pj-text-faint)",
-          background: pago ? "var(--pj-brand)" : "transparent",
-        }}>
-          {pago && <Check size={14} strokeWidth={3} color="#fff" />}
-        </span>
-      </button>
-      <button type="button" onClick={onAbrir} className="press pj-tap flex-1 min-w-0 flex items-center gap-3 text-left"
-        style={{ alignSelf: "stretch", padding: "10px 14px 10px 0", background: "none", border: 0 }}>
+    <li className="flex items-stretch" style={{ minHeight: 76 }}>
+      <span aria-hidden="true" className="flex flex-col items-center" style={{ width: 48, flex: "none" }}>
+        <span style={fio(!primeira)} />
+        <span className="pj-num" style={{ padding: "4px 0", fontSize: 19, fontWeight: 700, color: pago ? "var(--pj-text-faint)" : vence.tom === "danger" || vence.tom === "warn" ? cor : "var(--pj-text)" }}>{conta.diaVencimento}</span>
+        <span style={fio(!ultima)} />
+      </span>
+      <button type="button" onClick={onAbrir} aria-label={`${conta.nome}, dia ${conta.diaVencimento}, ${euros(conta.valor)}, ${vence.texto}`} className="press pj-tap flex-1 min-w-0 flex items-center text-left" style={{ gap: 10, padding: "0 2px 0 12px", background: "none", border: 0 }}>
         <span className="flex-1 min-w-0">
-          <span className="block truncate" style={{ fontSize: 15, fontWeight: 600, color: pago ? "var(--pj-text-muted)" : "var(--pj-text)" }}>
-            {conta.nome}
-          </span>
-          <span className="block truncate" style={{ fontSize: 12, color: corVence, fontWeight: vence.tom ? 600 : 400 }}>
-            {vence.texto}<span style={{ color: "var(--pj-text-faint)", fontWeight: 400 }}> · {cat.label}</span>
-          </span>
+          <span className="block truncate" style={{ fontSize: 17, fontWeight: 600, color: pago ? "var(--pj-text-muted)" : "var(--pj-text)" }}>{conta.nome}</span>
+          <span className="block truncate" style={{ fontSize: 14, color: cor, fontWeight: vence.tom ? 600 : 400 }}>{vence.texto}</span>
         </span>
-        <span style={{ fontSize: 14, fontWeight: 600, color: pago ? "var(--pj-text-muted)" : "var(--pj-text)", whiteSpace: "nowrap" }}>
-          {euros(conta.valor)}
+        <span className="pj-num" style={{ fontSize: 17, fontWeight: 700, color: pago ? "var(--pj-text-muted)" : "var(--pj-text)", whiteSpace: "nowrap" }}>{euros(conta.valor)}</span>
+      </button>
+      <button type="button" onClick={onMarcar} disabled={!podeMarcar} aria-pressed={pago} aria-label={pago ? `${conta.nome}: marcar como por pagar` : `${conta.nome}: marcar como paga`}
+        className="pj-tap press flex items-center justify-center flex-shrink-0" style={{ width: 50, background: "none", border: 0 }}>
+        <span className="flex items-center justify-center" style={{ width: 32, height: 32, borderRadius: 99, border: pago ? "0" : "2px solid var(--pj-text-faint)", background: pago ? "var(--pj-brand)" : "transparent", opacity: podeMarcar || pago ? 1 : 0.4 }}>
+          {pago && <Check className="pj-visto" size={19} strokeWidth={3} color="#fff" aria-hidden="true" />}
         </span>
       </button>
-    </div>
+    </li>
+  );
+}
+
+/*
+ * Sem contas ainda: uma folha para preencher de uma vez, sem abrir um
+ * formulário por conta. Só os nomes vêm postos; o que ficar em branco não conta.
+ */
+const PRIMEIRAS = ["Renda", "Prestação da casa", "Eletricidade", "Água", "Internet", "Telemóvel", "Seguro automóvel", "Ginásio"];
+const COLUNAS = { display: "grid", gridTemplateColumns: "minmax(0,1fr) 52px 104px", columnGap: 8, alignItems: "center" };
+const lerValor = (t) => { const v = parseFloat(String(t || "").replace(/\s|€/g, "").replace(",", ".")); return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0; };
+const lerDia = (t) => { const d = parseInt(t, 10); return d >= 1 && d <= 31 ? d : 0; };
+
+function FolhaInicial({ onGuardar, onOutra }) {
+  const [campos, setCampos] = useState({});
+  const [erro, setErro] = useState(false);
+  const muda = (nome, c, v) => { setErro(false); setCampos((x) => ({ ...x, [nome]: { ...x[nome], [c]: v } })); };
+  const cheias = PRIMEIRAS.filter((n) => lerValor(campos[n]?.valor));
+  const total = cheias.reduce((t, n) => t + lerValor(campos[n].valor), 0);
+  const semDia = cheias.filter((n) => !lerDia(campos[n]?.dia));
+
+  function submeter(e) {
+    e.preventDefault();
+    if (!cheias.length) return;
+    if (semDia.length) { setErro(true); document.getElementById(`dia-${PRIMEIRAS.indexOf(semDia[0])}`)?.focus(); return; }
+    onGuardar(cheias.map((n) => ({ id: novoId(), nome: n, valor: lerValor(campos[n].valor), diaVencimento: lerDia(campos[n].dia), categoria: SUGESTOES.find((x) => x.nome === n).cat, emoji: "" })));
+  }
+  const CX = { width: "100%", minWidth: 0, height: 44, padding: "0 10px", borderRadius: 8, border: "1px solid var(--pj-border)", background: "var(--pj-card)", color: "var(--pj-text)", fontSize: 17, textAlign: "right", outlineColor: "var(--pj-brand)" };
+  return (
+    <form onSubmit={submeter} noValidate>
+      <p style={{ margin: "4px 0 16px", fontSize: 16, lineHeight: 1.45, color: "var(--pj-text)" }}>Preenche as que pagas. O resto fica em branco.</p>
+      <div aria-hidden="true" style={{ ...COLUNAS, paddingBottom: 6, fontSize: 14, color: "var(--pj-text-muted)" }}><span>Conta</span><span style={{ textAlign: "right" }}>Dia</span><span style={{ textAlign: "right" }}>Por mês</span></div>
+      {PRIMEIRAS.map((n, i) => {
+        const falta = erro && semDia.includes(n);
+        return (
+          <div key={n} style={{ ...COLUNAS, minHeight: 56, borderTop: "1px solid var(--pj-border)" }}>
+            <label htmlFor={`valor-${i}`} style={{ fontSize: 17, lineHeight: 1.2, color: "var(--pj-text)" }}>{n}</label>
+            <input id={`dia-${i}`} aria-label={`${n}: dia do mês em que pagas`} aria-invalid={falta} inputMode="numeric" maxLength={2} autoComplete="off" value={campos[n]?.dia || ""} onChange={(e) => muda(n, "dia", e.target.value.replace(/\D/g, ""))} className="pj-num" style={{ ...CX, borderColor: falta ? "var(--pj-danger)" : "var(--pj-border)" }} />
+            <span style={{ position: "relative" }}>
+              <input id={`valor-${i}`} inputMode="decimal" autoComplete="off" value={campos[n]?.valor || ""} onChange={(e) => muda(n, "valor", e.target.value.replace(/[^\d.,]/g, ""))} className="pj-num" style={{ ...CX, paddingRight: 28 }} />
+              <span aria-hidden="true" style={{ position: "absolute", right: 10, top: 11, fontSize: 16, color: "var(--pj-text-muted)" }}>€</span>
+            </span>
+          </div>
+        );
+      })}
+      <div className="flex items-baseline justify-between" style={{ padding: "14px 0", borderTop: "2px solid var(--pj-text)" }}>
+        <span style={{ fontSize: 17, fontWeight: 700, color: "var(--pj-text)" }}>Total</span>
+        <span className="pj-num" aria-live="polite" style={{ fontSize: 22, fontWeight: 700, color: "var(--pj-text)" }}><ValorVivo v={total} ms={250} /> €</span>
+      </div>
+      {erro && semDia.length > 0 && <p role="alert" style={{ margin: "0 0 12px", fontSize: 15, color: "var(--pj-danger)" }}>Falta o dia em: {semDia.join(", ")}.</p>}
+      <BotaoPrincipal type="submit" disabled={!cheias.length} style={{ borderRadius: 10 }}>{cheias.length > 1 ? `Guardar ${cheias.length} contas` : "Guardar"}</BotaoPrincipal>
+      <button type="button" onClick={onOutra} className="pj-tap w-full" style={{ minHeight: 48, marginTop: 4, border: 0, background: "none", fontSize: 16, fontWeight: 600, color: "var(--pj-brand-ink)" }}>Tenho uma que não está aqui</button>
+    </form>
   );
 }
 
@@ -346,10 +376,10 @@ function Detalhe({ conta, pagamentos, pago, podeMarcar, onMarcar, onEditar, onAp
   return (
     <div className="flex flex-col gap-5 pb-2">
       <div>
-        <p className="font-display" style={{ fontSize: 30, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.1 }}>
-          {euros(conta.valor)}<span style={{ fontSize: 15, color: "var(--pj-text-muted)", fontWeight: 500 }}> /mês</span>
+        <p className="font-display" style={{ fontSize: 40, letterSpacing: "-0.03em", fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.1 }}>
+          {euros(conta.valor)}<span style={{ fontSize: 17, letterSpacing: 0, color: "var(--pj-text-muted)", fontWeight: 500 }}> /mês</span>
         </p>
-        <p style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 4 }}>
+        <p style={{ fontSize: 15, color: "var(--pj-text-muted)", marginTop: 4 }}>
           {eurosRedondo(conta.valor * 12)} por ano · paga-se ao dia {conta.diaVencimento} · {cat.label}
         </p>
       </div>
@@ -366,10 +396,10 @@ function Detalhe({ conta, pagamentos, pago, podeMarcar, onMarcar, onEditar, onAp
           {meses.map(m => (
             <div key={m.k} className="flex flex-col items-center gap-1">
               <div className="flex items-center justify-center" title={m.pago ? "Paga" : "Por marcar"}
-                style={{ width: "100%", height: 32, borderRadius: 10, background: m.pago ? "var(--pj-brand)" : "var(--pj-subtle)" }}>
+                style={{ width: "100%", height: 40, borderRadius: 12, background: m.pago ? "var(--pj-brand)" : "var(--pj-subtle)" }}>
                 {m.pago && <Check size={14} strokeWidth={3} color="#fff" />}
               </div>
-              <span style={{ fontSize: 11, color: "var(--pj-text-faint)" }}>{m.label}</span>
+              <span style={{ fontSize: 13, color: "var(--pj-text-muted)" }}>{m.label}</span>
             </div>
           ))}
         </div>
@@ -378,7 +408,7 @@ function Detalhe({ conta, pagamentos, pago, podeMarcar, onMarcar, onEditar, onAp
       {op && (
         <a href={op.url} target="_blank" rel="noopener noreferrer" className="press pj-tap flex items-center gap-3 no-underline"
           style={{ minHeight: 52, padding: "0 16px", borderRadius: 16, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-          <span className="flex-1" style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>Comparar preços no {op.provider}</span>
+          <span className="flex-1" style={{ fontSize: 16, fontWeight: 600, color: "var(--pj-text)" }}>Comparar preços no {op.provider}</span>
           <ExternalLink size={14} style={{ color: "var(--pj-text-faint)" }} aria-hidden="true" />
         </a>
       )}
@@ -395,6 +425,7 @@ function Detalhe({ conta, pagamentos, pago, podeMarcar, onMarcar, onEditar, onAp
 function ContasFixasConteudo({ onIrRenovacoes }) {
   const [contas, setContas]         = useState([]);
   const [pagamentos, setPagamentos] = useState({});
+  const [lido, setLido]             = useState(false);
   const [mesOff, setMesOff]         = useState(0);
   const [folha, setFolha]           = useState(null); // { modo: "nova" | "ver" | "editar", id? }
   const [avisoDesfazer, oferecerDesfazer] = useDesfazer();
@@ -408,6 +439,7 @@ function ContasFixasConteudo({ onIrRenovacoes }) {
   const carregar = useCallback(() => {
     setContas(lerContas());
     setPagamentos(lerPagamentos());
+    setLido(true);
   }, []);
   useEffect(() => { carregar(); }, [carregar]);
 
@@ -417,8 +449,7 @@ function ContasFixasConteudo({ onIrRenovacoes }) {
   const totalPendente = totalMensal - totalPago;
   const pct           = totalMensal > 0 ? (totalPago / totalMensal) * 100 : 0;
   const porDia        = (a, b) => a.diaVencimento - b.diaVencimento;
-  const porPagar      = contas.filter(c => !pagosMes[c.id]).sort(porDia);
-  const pagas         = contas.filter(c => pagosMes[c.id]).sort(porDia);
+  const pagas         = contas.filter(c => pagosMes[c.id]);
   const atual         = folha?.id ? contas.find(c => c.id === folha.id) : null;
 
   function gravarContas(lista) {
@@ -446,10 +477,13 @@ function ContasFixasConteudo({ onIrRenovacoes }) {
     oferecerDesfazer("Conta apagada", () => gravarContas(reporItem(contasRef.current, item, idx)));
   }
 
-  const linha = c => (
+  const porOrdem = [...contas].sort(porDia);
+  const linha = (c, i) => (
     <LinhaConta
       key={c.id}
       conta={c}
+      primeira={i === 0}
+      ultima={i === porOrdem.length - 1}
       pago={!!pagosMes[c.id]}
       podeMarcar={esMesAtual}
       vence={quandoVence(c, { pago: !!pagosMes[c.id], esMesAtual, hoje })}
@@ -457,63 +491,34 @@ function ContasFixasConteudo({ onIrRenovacoes }) {
       onAbrir={() => setFolha({ modo: "ver", id: c.id })}
     />
   );
+  const SETA = { width: 44, height: 44, background: "none", border: 0, color: "var(--pj-text)" };
 
   return (
-    <div className="pb-28 pt-3 px-4">
+    <div className="pb-28 px-4">
       {avisoDesfazer}
-      {contas.length > 0 && (
-        <div className="mb-5 anim-up">
-          <div className="flex items-center justify-between">
-            <p style={{ fontSize: 13, color: "var(--pj-text-muted)" }}>
-              {esMesAtual ? "Por mês pagas" : `Em ${mesNomeCompleto(mesOff)}`}
-            </p>
-            <div className="flex items-center" style={{ marginRight: -8 }}>
-              <button onClick={() => setMesOff(o => o - 1)} aria-label="Mês anterior" className="press pj-tap flex items-center justify-center"
-                style={{ width: 40, height: 40, background: "none", border: 0 }}>
-                <ChevronLeft size={18} style={{ color: "var(--pj-text-muted)" }} />
-              </button>
-              <span className="capitalize text-center" style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-text)", minWidth: 72 }}>
-                {mesNomeCompleto(mesOff)}
+      {contas.length === 0 ? (lido && <FolhaInicial onGuardar={gravarContas} onOutra={() => setFolha({ modo: "nova" })} />) : (
+        <>
+          <div>
+            <div className="flex items-center justify-between">
+              <span style={{ fontSize: 16, color: "var(--pj-text-muted)" }}>{totalPendente > 0.004 ? (esMesAtual ? "Falta sair" : "Ficou por marcar") : "Tudo pago"}</span>
+              <span className="flex items-center">
+                <button type="button" onClick={() => setMesOff(o => o - 1)} aria-label="Mês anterior" className="press pj-tap flex items-center justify-center" style={SETA}><ChevronLeft size={20} /></button>
+                <span className="text-center" style={{ minWidth: 78, fontSize: 15, fontWeight: 600 }}>{mesNomeCompleto(mesOff)}</span>
+                <button type="button" onClick={() => setMesOff(o => Math.min(0, o + 1))} aria-label="Mês seguinte" disabled={esMesAtual} className="press pj-tap flex items-center justify-center" style={{ ...SETA, opacity: esMesAtual ? 0.3 : 1 }}><ChevronRight size={20} /></button>
               </span>
-              <button onClick={() => setMesOff(o => Math.min(0, o + 1))} aria-label="Mês seguinte" disabled={esMesAtual}
-                className="press pj-tap flex items-center justify-center"
-                style={{ width: 40, height: 40, background: "none", border: 0, opacity: esMesAtual ? 0.3 : 1 }}>
-                <ChevronRight size={18} style={{ color: "var(--pj-text-muted)" }} />
-              </button>
+            </div>
+            <div>
+              <p className="font-display pj-num" aria-live="polite" style={{ ...NUMERO_GRANDE, margin: 0, color: "var(--pj-text)" }}><ValorVivo v={totalPendente > 0.004 ? totalPendente : totalMensal} /> €</p>
+              <div className="overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label="Pago este mês" style={{ height: 6, marginTop: 14, borderRadius: 3, background: "var(--pj-border)" }}>
+                <div className="pj-enche" style={{ width: "100%", height: "100%", borderRadius: 3, background: "var(--pj-brand)", transformOrigin: "left", transform: `scaleX(${pct / 100})` }} />
+              </div>
+              <p className="pj-num" style={{ margin: "10px 0 0", fontSize: 15, color: "var(--pj-text-muted)" }}>{pagas.length} de {contas.length} pagas · {euros(totalMensal)} por mês</p>
             </div>
           </div>
-          <p className="font-display" style={{ fontSize: 34, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.1 }}>
-            {euros(totalMensal)}<span style={{ fontSize: 15, color: "var(--pj-text-muted)", fontWeight: 500 }}> /mês</span>
-          </p>
-          <div className="mt-3 overflow-hidden" style={{ height: 6, borderRadius: 99, background: "var(--pj-subtle)" }}
-            role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label="Pago este mês">
-            <div style={{ width: `${pct}%`, height: "100%", borderRadius: 99, background: "var(--pj-brand)", transition: "width .5s ease" }} />
-          </div>
-          <p style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 8 }}>
-            {totalPendente > 0.004
-              ? <>Falta pagar <strong style={{ color: "var(--pj-text)" }}>{euros(totalPendente)}</strong> · {pagas.length} de {contas.length} pagas</>
-              : <strong style={{ color: "var(--pj-brand-ink)" }}>Tudo pago{esMesAtual ? " este mês" : ""}</strong>}
-          </p>
-        </div>
+          <ol className="anim-up anim-up-1" style={{ listStyle: "none", margin: "14px 0 0", padding: 0 }}>{porOrdem.map(linha)}</ol>
+          <BotaoPrincipal className="mt-4" onClick={() => setFolha({ modo: "nova" })}><Plus size={18} /> Adicionar conta</BotaoPrincipal>
+        </>
       )}
-
-      {contas.length === 0 ? (
-        <Cartao className="anim-up">
-          <EstadoVazio Icone={CalendarDays} titulo="As tuas contas do mês"
-            texto="Regista a renda, a luz, a internet e o resto do que pagas todos os meses. Vês o total e o que ainda falta pagar — e marcas cada conta quando a pagares." />
-        </Cartao>
-      ) : (
-        <div className="flex flex-col gap-2 anim-up anim-up-1">
-          {porPagar.length > 0 && pagas.length > 0 && <p style={{ ...ROTULO, margin: "0 0 2px" }}>Por pagar</p>}
-          {porPagar.map(linha)}
-          {pagas.length > 0 && <p style={{ ...ROTULO, margin: porPagar.length ? "12px 0 2px" : "0 0 2px" }}>Pagas</p>}
-          {pagas.map(linha)}
-        </div>
-      )}
-
-      <BotaoPrincipal className="mt-5" onClick={() => setFolha({ modo: "nova" })}>
-        <Plus size={18} /> Adicionar conta
-      </BotaoPrincipal>
 
       <PorCategoria contas={contas} total={totalMensal} />
       <PagarMenos contas={contas} onIrRenovacoes={onIrRenovacoes} />
@@ -526,7 +531,7 @@ function ContasFixasConteudo({ onIrRenovacoes }) {
 
       {folha?.modo === "nova" && (
         <Folha titulo="Nova conta" onFechar={() => setFolha(null)}>
-          <FormConta onGuardar={adicionar} />
+          <FormConta sugestao={folha.sugestao} onGuardar={adicionar} />
         </Folha>
       )}
       {folha?.modo === "ver" && atual && (
@@ -556,10 +561,10 @@ export default function SecaoContas({ inicioAba = "contas" }) {
   const [sub, setSub] = useState(inicioAba);
   return (
     <div>
-      <SubTabBar
-        value={sub}
+      <Separadores
+        valor={sub}
         onChange={setSub}
-        options={[
+        opcoes={[
           { id: "contas",     icon: CalendarDays, label: "Mensais" },
           { id: "renovacoes", icon: RefreshCw,    label: "Renovações" },
           { id: "casa",       icon: Building2,    label: "Crédito" },

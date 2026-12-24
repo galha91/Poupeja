@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, Atualizado, estiloH1, estiloH2, estiloTexto, estiloCartao } from "../PaginasPrecos";
 import { casosPublicos } from "../lib/reduflacaoDados";
 import { LOJAS_SEO, breadcrumbLd } from "../lib/seoPrecos";
@@ -57,9 +58,11 @@ export default function Reduflacao({ casos, atualizado }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(faqLd) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Reduflação: produtos que encolheram</h1>
+        </TopoPagina>
         {atualizado && <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 8, fontWeight: 600 }}><Atualizado dia={atualizado} /></p>}
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           O mesmo produto, na mesma loja, a trazer menos pelo mesmo preço. Medimos o tamanho das embalagens todos os dias desde {MEDIMOS_DESDE}.

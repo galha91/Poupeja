@@ -117,13 +117,13 @@ export function BotaoCombustivel({ d }) {
             <Car size={20} aria-hidden />
           </span>
           <span className="flex-1 min-w-0">
-            <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--pj-text)" }}>Vais de carro?</span>
-            <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-muted)", lineHeight: 1.35, marginTop: 1 }}>
-              {d.estado === "erro" ? d.erro : "Somamos o combustível até cada loja e mostramos onde compensa mesmo."}
+            <span style={{ display: "block", fontSize: 16, fontWeight: 700, color: "var(--pj-text)" }}>Vais de carro?</span>
+            <span style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)", lineHeight: 1.35, marginTop: 1 }}>
+              {d.estado === "erro" ? d.erro : "Somamos o combustível até cada loja."}
             </span>
           </span>
           <button onClick={d.alternar} disabled={aVer} className="pj-tap press flex items-center gap-1.5 flex-none"
-            style={{ padding: "9px 14px", borderRadius: 999, border: 0, fontSize: 13, fontWeight: 700, background: "var(--pj-brand)", color: "#fff", opacity: aVer ? 0.8 : 1 }}>
+            style={{ minHeight: 44, padding: "0 15px", borderRadius: 13, border: 0, fontSize: 14, fontWeight: 700, background: "var(--pj-brand)", color: "#fff", opacity: aVer ? 0.8 : 1 }}>
             {aVer ? <><Loader2 size={14} className="animate-spin" aria-hidden /> A ver</> : d.estado === "erro" ? "Tentar" : "Calcular"}
           </button>
         </div>
@@ -135,33 +135,33 @@ export function BotaoCombustivel({ d }) {
     <div style={{ padding: "6px 16px 4px" }}>
       <div className="flex items-center gap-2 flex-wrap" style={{ padding: "8px 10px", borderRadius: 12, background: "var(--pj-brand-wash)" }}>
         <Car size={16} aria-hidden style={{ color: "var(--pj-brand-ink)" }} />
-        <span style={{ fontSize: 13, fontWeight: 700, color: "var(--pj-brand-ink)" }}>Já com o combustível</span>
+        <span style={{ fontSize: 14, fontWeight: 700, color: "var(--pj-brand-ink)" }}>Já com o combustível</span>
         <button onClick={() => setEditar((e) => !e)} aria-expanded={editar} className="pj-tap flex items-center gap-1"
-          style={{ padding: "2px 4px", border: 0, background: "transparent", fontSize: 12, color: "var(--pj-text-muted)" }}>
+          style={{ padding: "2px 4px", border: 0, background: "transparent", fontSize: 14, color: "var(--pj-text-muted)" }}>
           <SlidersHorizontal size={13} aria-hidden /> {String(d.carro.consumo).replace(".", ",")} L/100 · {d.carro.tipo}
         </button>
-        <button onClick={d.alternar} className="pj-tap" style={{ marginLeft: "auto", padding: "2px 4px", border: 0, background: "transparent", fontSize: 12, fontWeight: 600, color: "var(--pj-text-muted)" }}>
+        <button onClick={d.alternar} className="pj-tap" style={{ marginLeft: "auto", padding: "2px 4px", border: 0, background: "transparent", fontSize: 14, fontWeight: 600, color: "var(--pj-text-muted)" }}>
           Desligar
         </button>
       </div>
       {editar && (
         <div className="flex items-center gap-2 flex-wrap" style={{ marginTop: 8 }}>
-          <label className="flex items-center gap-1.5" style={{ fontSize: 12, color: "var(--pj-text-muted)" }}>
+          <label className="flex items-center gap-1.5" style={{ fontSize: 14, color: "var(--pj-text-muted)" }}>
             <input type="number" inputMode="decimal" min="2" max="20" step="0.1" value={d.carro.consumo} aria-label="Consumo em litros aos 100 km"
               onChange={(e) => { const v = parseFloat(e.target.value); if (v > 0 && v <= 30) d.mudarCarro({ consumo: v }); }}
-              className="pj-num" style={{ width: 58, padding: "5px 6px", borderRadius: 8, border: "1px solid var(--pj-border)", background: "var(--pj-card)", color: "var(--pj-text)", fontSize: 13 }} />
+              className="pj-num" style={{ width: 58, padding: "5px 6px", borderRadius: 8, border: "1px solid var(--pj-border)", background: "var(--pj-card)", color: "var(--pj-text)", fontSize: 14 }} />
             L/100 km
           </label>
           {TIPOS.map((t) => (
             <button key={t} onClick={() => d.mudarCarro({ tipo: t })} aria-pressed={d.carro.tipo === t} className="pj-tap"
-              style={{ padding: "5px 10px", borderRadius: 999, fontSize: 12, fontWeight: 600, border: 0,
+              style={{ padding: "5px 10px", borderRadius: 999, fontSize: 14, fontWeight: 600, border: 0,
                 background: d.carro.tipo === t ? "var(--pj-text)" : "var(--pj-subtle)", color: d.carro.tipo === t ? "var(--pj-card)" : "var(--pj-text)" }}>
               {t}
             </button>
           ))}
         </div>
       )}
-      <p style={{ fontSize: 11, color: "var(--pj-text-faint)", marginTop: 5 }}>
+      <p style={{ fontSize: 14, color: "var(--pj-text-faint)", marginTop: 5 }}>
         Ida e volta à loja mais perto de ti, {d.fonte === "estrada" ? "por estrada" : "estimativa"} · {d.carro.tipo} a {eur(d.precoLitro, 3)} €/L (média de hoje, DGEG)
       </p>
     </div>

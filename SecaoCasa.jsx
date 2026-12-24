@@ -4,6 +4,7 @@ import { eur } from "./lib/formato";
 import { falta } from "./lib/datas";
 import { prestacao as calcPrestacao, taxaAnual, simular } from "./lib/credito";
 import FonteOficial from "./FonteOficial";
+import { Deslizar, JurosPorAno, Resultado, paraNumero } from "./PecasSimulador";
 import { Campo, BotaoPrincipal, BotaoSecundario, Chip, Nota, Erro, Folha, Cartao, ROTULO, useDesfazer } from "./UiSimples";
 
 const EURIBOR_REF = { "3M": -0.568, "6M": -0.543, "12M": -0.477 };
@@ -225,22 +226,6 @@ function prazoTexto(meses) {
   return [pa, pm].filter(Boolean).join(" e ") || "0 meses";
 }
 
-function Deslizador({ label, texto, valor, min, max, step, onChange, extremos, children }) {
-  const id = useId();
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} style={ROTULO}>{label}</label>
-        <span style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>{texto}</span>
-      </div>
-      <input id={id} type="range" min={min} max={max} step={step} value={valor} aria-valuetext={texto}
-        onChange={e => onChange(Number(e.target.value))} style={{ marginTop: 12, accentColor: "var(--pj-brand)" }} />
-      <div className="flex justify-between" style={{ fontSize: 11, color: "var(--pj-text-faint)", marginTop: 4 }}>
-        <span>{extremos[0]}</span>{children}<span>{extremos[1]}</span>
-      </div>
-    </div>
-  );
-}
 
 function Simulador({ credito, euribor }) {
   const idx = credito?.indexante || "6M";
@@ -275,59 +260,44 @@ function Simulador({ credito, euribor }) {
 
   return (
     <Cartao className="p-4">
-      <p style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>{credito ? "E se…?" : "Simular um crédito"}</p>
-      <p style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 2 }}>
-        {credito ? "Mexe nos valores e vê a prestação mudar." : "Para quem vai comprar casa: mexe nos valores e vê a prestação."}
+      <p className="font-display" style={{ fontSize: 22, fontWeight: 600, color: "var(--pj-text)" }}>{credito ? "E se…?" : "Simular um crédito"}</p>
+      <p style={{ fontSize: 15, color: "var(--pj-text-muted)", marginTop: 2, marginBottom: 14 }}>
+        {credito ? "Mexe nos valores e vê a prestação mudar." : "Para quem vai comprar casa: arrasta e vê a prestação."}
       </p>
 
-      {/* Resultado — fica em cima, à vista enquanto se mexe */}
-      <div className="mt-4 p-4" style={{ borderRadius: 14, background: "var(--pj-subtle)" }} aria-live="polite">
+      {/* Resultado — preso em cima, à vista enquanto se mexe */}
+      <div className="pj-preso" style={{ top: "calc(env(safe-area-inset-top, 0px) + 8px)" }}>
         {r ? (
-          <>
-            <p className="font-display" style={{ fontSize: 30, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.1 }}>
-              {euros(r.prestacao)}<span style={{ fontSize: 15, color: "var(--pj-text-muted)", fontWeight: 500 }}> /mês</span>
-            </p>
-            {delta != null && mexido && Math.abs(delta) >= 1 && (
-              <p style={{ fontSize: 14, marginTop: 4 }}>
-                <strong style={{ color: delta > 0 ? "var(--pj-danger)" : "var(--pj-brand-ink)" }}>
-                  {delta > 0 ? "+" : "−"}{euros(Math.abs(delta))}/mês
-                </strong>
-                <span style={{ color: "var(--pj-text-muted)" }}> do que pagas hoje</span>
-              </p>
-            )}
-            <div className="grid grid-cols-2 gap-3 mt-3" style={{ fontSize: 12, color: "var(--pj-text-muted)" }}>
-              <div>Taxa (TAN)<span className="block" style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>{eur(r.taxa, 2)}%</span></div>
-              <div>Juros até ao fim<span className="block" style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>{euros(r.juros)}</span></div>
-            </div>
-            {amortizar && numero(amort) > 0 && (
-              <p style={{ fontSize: 13, color: "var(--pj-text)", marginTop: 10, lineHeight: 1.5 }}>
-                {modo === "prazo"
-                  ? <>Acabas <strong>{prazoTexto(Math.max(Math.round(anos * 12) - r.meses, 0))}</strong> mais cedo</>
-                  : <>Mesmo prazo, prestação mais baixa</>}
-                {" "}e poupas <strong style={{ color: "var(--pj-brand-ink)" }}>{euros(r.poupancaJuros)}</strong> em juros.
-              </p>
-            )}
-          </>
-        ) : (
-          <p style={{ fontSize: 14, color: "var(--pj-text-muted)" }}>Indica o capital para simular.</p>
-        )}
+          <Resultado rotulo="Pagas por mês" valor={Math.round(r.prestacao)} casas={0}
+            partes={[{ rotulo: "Casa", valor: cap }, { rotulo: "Juros", valor: r.juros }]}
+            detalhe={delta != null && mexido && Math.abs(delta) >= 1
+              ? <><strong>{delta > 0 ? "Mais" : "Menos"} {euros(Math.abs(delta))} por mês</strong> do que pagas hoje</>
+              : <>{euros(cap)} de casa e {euros(r.juros)} de juros até ao fim</>} />
+        ) : <Resultado rotulo="Pagas por mês" texto="Indica o valor em dívida" />}
       </div>
+      {r && amortizar && numero(amort) > 0 && (
+        <p aria-live="polite" style={{ fontSize: 15, color: "var(--pj-text)", marginTop: 12, lineHeight: 1.5 }}>
+          {modo === "prazo"
+            ? <>Acabas <strong>{prazoTexto(Math.max(Math.round(anos * 12) - r.meses, 0))}</strong> mais cedo</>
+            : <>Mesmo prazo, prestação mais baixa</>}
+          {" "}e poupas <strong style={{ color: "var(--pj-brand-ink)" }}>{euros(r.poupancaJuros)}</strong> em juros.
+        </p>
+      )}
 
-      <div className="flex flex-col gap-5 mt-5">
-        <Deslizador label={`Euribor ${INDEXANTES[idx]}`} texto={`${eur(eurSim, 2)}%`} valor={eurSim} min={-0.5} max={5} step={0.05}
-          onChange={setEurSim} extremos={["−0,5%", "5%"]}>
+      <div className="flex flex-col gap-6 mt-6">
+        <div>
+          <Deslizar rotulo={`Euribor ${INDEXANTES[idx]}`} valor={paraCampo(eurSim)} onChange={v => setEurSim(paraNumero(v))} min={0} max={5} passo={0.05} sufixo="%" />
           {euriborHoje != null && Math.abs(eurSim - euriborHoje) > 1e-9 && (
             <button type="button" onClick={() => setEurSim(euriborHoje)} className="pj-tap"
-              style={{ fontSize: 12, fontWeight: 600, color: "var(--pj-brand-ink)", background: "none", border: 0, padding: "0 8px", minHeight: 28 }}>
+              style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)", background: "none", border: 0, padding: 0, minHeight: 44 }}>
               Voltar à de hoje ({eur(euriborHoje, 3)}%)
             </button>
           )}
-        </Deslizador>
-        <Deslizador label="Spread" texto={`${eur(spread, 2)}%`} valor={spread} min={0.3} max={3} step={0.05}
-          onChange={setSpread} extremos={["0,3%", "3%"]} />
-        <Deslizador label="Anos que faltam" texto={`${anos} anos`} valor={anos} min={5} max={40} step={1}
-          onChange={setAnos} extremos={["5", "40"]} />
-        <Campo label="Capital em dívida" type="text" inputMode="decimal" value={capital} onChange={e => setCapital(e.target.value)} />
+        </div>
+        <Deslizar rotulo="Spread" valor={paraCampo(spread)} onChange={v => setSpread(paraNumero(v))} min={0.3} max={3} passo={0.05} sufixo="%" />
+        <Deslizar rotulo="Anos que faltam" valor={paraCampo(anos)} onChange={v => setAnos(Math.min(50, Math.max(1, paraNumero(v))))} min={5} max={40} sufixo="anos" />
+        <Deslizar rotulo="Valor em dívida" valor={capital} onChange={setCapital} min={5000} max={Math.max(400000, Math.ceil((cap || 0) / 100000) * 100000)} passo={1000} />
+        {r && !amortizar && <JurosPorAno capital={cap} taxa={r.taxa} anos={anos} prestacao={r.prestacao} />}
 
         <label className="flex items-center gap-3" style={{ minHeight: 44, fontSize: 14, color: "var(--pj-text)" }}>
           <input type="checkbox" checked={amortizar} onChange={e => setAmortizar(e.target.checked)} style={{ width: 22, height: 22, accentColor: "var(--pj-brand)" }} />

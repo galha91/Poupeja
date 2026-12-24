@@ -1,5 +1,7 @@
 import Head from "next/head";
 import LayoutPublico, { CtaApp } from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
+import { RankingLojas } from "../PecasTopo";
 import { Preco } from "../Preco";
 import { Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { breadcrumbLd } from "../lib/seoPrecos";
@@ -51,9 +53,12 @@ export default function Barometro({ semanas = [], atual = false }) {
         <meta property="og:url" content={canonical} key="og:url" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Barómetro PoupeJá: quanto custa o cabaz básico esta semana</h1>
+        {s?.lojas?.length > 1 && <RankingLojas linhas={s.lojas} max={6} style={{ marginTop: 18 }} />}
+        </TopoPagina>
 
         {!s ? (
           <p style={estiloTexto}>
@@ -63,7 +68,7 @@ export default function Barometro({ semanas = [], atual = false }) {
         ) : (
           <>
             <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
-              Preços online recolhidos a {dataExtenso(s.dia)}. {s.artigos.length} artigos básicos, os mesmos em {s.lojas.length} cadeias de âmbito nacional.
+              Preços online recolhidos a {dataExtenso(s.dia)}. {s.artigos.length} artigos básicos, os mesmos em {s.lojas.length} cadeias de âmbito nacional.{s.lojas.length < 3 ? " Esta semana há menos cadeias do que o habitual: as outras não tinham preço para todos os artigos." : ""}
             </p>
 
             <div className="rounded-2xl p-4 mt-6" style={estiloCartao}>
@@ -85,15 +90,6 @@ export default function Barometro({ semanas = [], atual = false }) {
               </p>
             </div>
 
-            <h2 className="font-display" style={estiloH2}>O cabaz em cada cadeia</h2>
-            <div className="rounded-2xl overflow-hidden" style={estiloCartao}>
-              {s.lojas.map((l, i) => (
-                <div key={l.loja} className="flex items-center justify-between px-4 py-3" style={{ gap: 10, ...linha(i) }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)" }}>{l.nome}</span>
-                  <Preco valor={l.total} tamanho={19} />
-                </div>
-              ))}
-            </div>
             <p style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 10, lineHeight: 1.55 }}>
               {s.empate
                 ? <>Entre a mais barata e a mais cara vão {eur(diferenca, 2)} €. A diferença é pequena ou depende de um só artigo, por isso <strong style={forte}>esta semana não há uma cadeia claramente mais barata</strong>.</>

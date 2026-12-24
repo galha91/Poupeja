@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import CalculadoraDesconto from "../CalculadoraDesconto";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { REGRAS_DESCONTO, PERGUNTAS_BLACK_FRIDAY, FONTES_BLACK_FRIDAY, VERIFICADO_BLACK_FRIDAY, perguntasBlackFridayLd, diaBlackFriday } from "../lib/seoBlackFriday";
@@ -38,13 +39,15 @@ export default function BlackFriday() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(perguntasBlackFridayLd()) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Black Friday {ANO}: o desconto é verdadeiro?</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           A Black Friday é a {dataExtenso(DIA)}. O preço riscado tem de ser o preço mais baixo a que a loja vendeu o produto
           nos 30 dias anteriores. Se o subiram em outubro para o «baixar» em novembro, o desconto não é o que anunciam.
         </p>
+        </TopoPagina>
 
         <CalculadoraDesconto />
 

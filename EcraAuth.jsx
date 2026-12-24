@@ -81,21 +81,12 @@ async function entrarComGoogle() {
 function Landing({ onRegister, onLogin, onConvidado, convidadoLoading, convidadoErro, comConvidado = true }) {
   return (
     <div className="min-h-dvh flex flex-col" style={{ background: "var(--pj-surface)" }}>
-      {/* Hero */}
-      <div className="flex flex-col items-center justify-center px-6 pt-16 pb-8">
-        <div
-          className="w-20 h-20 rounded-3xl flex items-center justify-center mb-5"
-          style={{ background: "var(--pj-brand)" }}
-        >
-          <PiggyBank size={38} className="text-white" />
-        </div>
-
-        <p className="text-[11px] font-semibold uppercase tracking-[0.09em] mb-2" style={{ color: "var(--pj-text-faint)" }}>
-          A tua carteira digital portuguesa
-        </p>
-        <h1 className="font-display text-4xl text-center leading-tight" style={{ color: "var(--pj-text)", fontWeight: 600, letterSpacing: "-0.01em" }}>
-          Poupe<span style={{ color: "var(--pj-brand-ink)" }}>Já</span>
-        </h1>
+      <div className="pj-topo flex flex-col items-center text-center px-6 pb-8" style={{ paddingTop: "calc(env(safe-area-inset-top) + 40px)", borderRadius: "0 0 32px 32px" }}>
+        <PiggyBank size={44} strokeWidth={1.8} aria-hidden="true" />
+        <h1 className="font-display mt-3" style={{ fontSize: 38, fontWeight: 600, letterSpacing: "-0.025em", lineHeight: 1.05 }}>PoupeJá</h1>
+        <p style={{ fontSize: 16, color: "var(--pj-text-muted)", marginTop: 8 }}>A tua carteira digital portuguesa</p>
+      </div>
+      <div className="flex flex-col items-center px-6 pb-8">
 
         {/* Features */}
         <div className="mt-6 flex flex-col gap-2.5 w-full max-w-xs">
@@ -213,13 +204,13 @@ function Registo({ onVoltar }) {
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "var(--pj-surface)" }}>
       {/* Header */}
-      <div className="px-4 pt-12 pb-6">
+      <div className="pj-topo px-5 pb-7" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)", borderRadius: "0 0 32px 32px" }}>
         <button onClick={onVoltar} className="press pj-tap flex items-center gap-1.5 text-sm font-semibold mb-4" style={{ color: "var(--pj-text-muted)" }}>
           <ArrowLeft size={16} /> Voltar
         </button>
         <p className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Nova conta</p>
-        <h2 className="font-display text-2xl mt-0.5" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Cria a tua conta</h2>
-        <p className="text-[12px] mt-0.5" style={{ color: "var(--pj-text-muted)" }}>Grátis, sem cartão, sem compromisso.</p>
+        <h2 className="font-display mt-1" style={{ fontSize: 30, letterSpacing: "-0.02em", lineHeight: 1.12, color: "var(--pj-text)", fontWeight: 600 }}>Cria a tua conta</h2>
+        <p className="text-[15px] mt-1.5" style={{ color: "var(--pj-text-muted)" }}>Grátis, sem cartão, sem compromisso.</p>
       </div>
 
       {emailEnviado ? (
@@ -348,13 +339,13 @@ function RecuperarPass({ onVoltar }) {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "var(--pj-surface)" }}>
-      <div className="px-4 pt-12 pb-6">
+      <div className="pj-topo px-5 pb-7" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)", borderRadius: "0 0 32px 32px" }}>
         <button onClick={onVoltar} className="press pj-tap flex items-center gap-1.5 text-sm font-semibold mb-4" style={{ color: "var(--pj-text-muted)" }}>
           <ArrowLeft size={16} /> Voltar
         </button>
         <p className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Recuperar acesso</p>
-        <h2 className="font-display text-2xl mt-0.5" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Esqueceu a password?</h2>
-        <p className="text-[12px] mt-0.5" style={{ color: "var(--pj-text-muted)" }}>
+        <h2 className="font-display mt-1" style={{ fontSize: 30, letterSpacing: "-0.02em", lineHeight: 1.12, color: "var(--pj-text)", fontWeight: 600 }}>Esqueceu a password?</h2>
+        <p className="text-[15px] mt-1.5" style={{ color: "var(--pj-text-muted)" }}>
           Enviamos-te um link por email para definires uma nova.
         </p>
       </div>
@@ -433,10 +424,10 @@ export function DefinirNovaPass({ onConcluido }) {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "var(--pj-surface)" }}>
-      <div className="px-4 pt-12 pb-6">
+      <div className="pj-topo px-5 pb-7" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)", borderRadius: "0 0 32px 32px" }}>
         <p className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Recuperar acesso</p>
-        <h2 className="font-display text-2xl mt-0.5" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Define a nova password</h2>
-        <p className="text-[12px] mt-0.5" style={{ color: "var(--pj-text-muted)" }}>Escolhe uma password segura para a tua conta.</p>
+        <h2 className="font-display mt-1" style={{ fontSize: 30, letterSpacing: "-0.02em", lineHeight: 1.12, color: "var(--pj-text)", fontWeight: 600 }}>Define a nova password</h2>
+        <p className="text-[15px] mt-1.5" style={{ color: "var(--pj-text-muted)" }}>Escolhe uma password segura para a tua conta.</p>
       </div>
 
       <form onSubmit={submeter} className="flex-1 px-5 pt-6 pb-10 flex flex-col gap-4">
@@ -511,13 +502,13 @@ function Login({ onVoltar, onAuth, onEsqueceu }) {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "var(--pj-surface)" }}>
-      <div className="px-4 pt-12 pb-6">
+      <div className="pj-topo px-5 pb-7" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)", borderRadius: "0 0 32px 32px" }}>
         <button onClick={onVoltar} className="press pj-tap flex items-center gap-1.5 text-sm font-semibold mb-4" style={{ color: "var(--pj-text-muted)" }}>
           <ArrowLeft size={16} /> Voltar
         </button>
         <p className="text-[11px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Bem-vindo de volta</p>
-        <h2 className="font-display text-2xl mt-0.5" style={{ color: "var(--pj-text)", fontWeight: 600 }}>Entrar na conta</h2>
-        <p className="text-[12px] mt-0.5" style={{ color: "var(--pj-text-muted)" }}>Usa as credenciais que criaste.</p>
+        <h2 className="font-display mt-1" style={{ fontSize: 30, letterSpacing: "-0.02em", lineHeight: 1.12, color: "var(--pj-text)", fontWeight: 600 }}>Entrar na conta</h2>
+        <p className="text-[15px] mt-1.5" style={{ color: "var(--pj-text-muted)" }}>Usa as credenciais que criaste.</p>
       </div>
 
       <form onSubmit={submeter} className="flex-1 px-5 pt-6 pb-10 flex flex-col gap-4">

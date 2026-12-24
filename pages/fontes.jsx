@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { ExternalLink } from "lucide-react";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import { FONTES, dominioDe } from "../lib/fontes";
 
 const SITE_URL = "https://xn--poupej-uta.com";
@@ -49,7 +50,8 @@ export default function Fontes() {
         <meta property="og:url" content={`${SITE_URL}/fontes`} key="og:url" />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           Transparência
         </p>
@@ -61,6 +63,7 @@ export default function Fontes() {
           está associada a nenhuma entidade pública. Sempre que mostra informação oficial, indica a fonte no
           próprio ecrã e leva-te ao original. Para decisões que contam, confirma sempre no site da entidade.
         </p>
+        </TopoPagina>
 
         <div className="mt-8 flex flex-col gap-3">
           {GRUPOS.map((g) => (

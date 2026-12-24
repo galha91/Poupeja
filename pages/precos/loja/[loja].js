@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../../../LayoutPublico";
+import TopoPagina from "../../../TopoPagina";
 import {
   Atualizado, BotaoAbrirPoupeja, NotaCadeias, Pilulas, ListaArtigos, Migalhas, estiloH1, estiloH2, estiloTexto,
 } from "../../../PaginasPrecos";
@@ -35,10 +36,12 @@ export default function PrecosLoja({ loja, ganha, perde, total, posicao, atualiz
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Onde o {loja.nome} é mais barato hoje</h1>
         <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 8, fontWeight: 600 }}><Atualizado dia={atualizado} /></p>
+        </TopoPagina>
         <p style={estiloTexto}>
           {total
             ? <>Dos <strong style={{ color: "var(--pj-text)" }}>{total} artigos</strong> do {loja.nome} que conseguimos comparar com outra cadeia, é o mais barato em <strong style={{ color: "var(--pj-text)" }}>{ganha.length}</strong>{posicao ? ` — o ${posicao}.º lugar entre as cadeias que comparamos` : ""}.</>

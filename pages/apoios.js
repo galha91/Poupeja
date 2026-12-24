@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico, { CtaApp } from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import dadosApoios from "../public/apoios.json";
 import { slugApoio } from "../lib/seoEstado";
 
@@ -38,7 +39,8 @@ export default function Apoios({ apoios, categorias, atualizado }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           Estado Português · atualizado a {new Date(atualizado).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" })}
         </p>
@@ -49,32 +51,33 @@ export default function Apoios({ apoios, categorias, atualizado }) {
           {apoios.length} apoios e benefícios oficiais, com quem pode pedir, como requerer e
           link direto para o serviço do Estado. Sem intermediários, sem custos.
         </p>
+        </TopoPagina>
 
         <div className="mt-8 flex flex-col gap-3">
           {apoios.map(a => (
-            <article key={a.id} id={a.id} className="rounded-2xl p-5" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+            <article key={a.id} id={a.id} className="p-5" style={{ borderRadius: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
               <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
                 {nomeCat[a.categoria] || a.categoria}
               </p>
               <h2 className="font-display" style={{ fontSize: 18, fontWeight: 600, marginTop: 6 }}><a href={`/apoios/${slugApoio(a)}`} style={{ color: "inherit", textDecoration: "none" }}>{a.titulo}</a></h2>
-              {a.valor && <p style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-brand-ink)", marginTop: 4 }}>{a.valor}</p>}
-              <p style={{ fontSize: 13.5, color: "var(--pj-text-muted)", lineHeight: 1.6, marginTop: 8 }}>{a.descricao}</p>
+              {a.valor && <p style={{ display: "inline-block", fontSize: 15, fontWeight: 700, lineHeight: 1.35, color: "var(--pj-brand-ink)", background: "var(--pj-menta)", borderRadius: 10, padding: "5px 11px", marginTop: 10 }}>{a.valor}</p>}
+              <p style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.55, marginTop: 10 }}>{a.descricao}</p>
               {a.quemPode?.length > 0 && (
-                <>
-                  <p style={{ fontSize: 12, fontWeight: 600, color: "var(--pj-text)", marginTop: 12 }}>Quem pode pedir</p>
-                  <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                <details style={{ marginTop: 10, borderTop: "1px solid var(--pj-subtle)" }}>
+                  <summary className="pj-tap" style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)", cursor: "pointer" }}>Quem pode pedir</summary>
+                  <ul style={{ margin: "0 0 10px", paddingLeft: 18, listStyle: "disc" }}>
                     {a.quemPode.map((q, i) => (
-                      <li key={i} style={{ fontSize: 13, color: "var(--pj-text-muted)", lineHeight: 1.6 }}>{q}</li>
+                      <li key={i} style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.6 }}>{q}</li>
                     ))}
                   </ul>
-                </>
+                </details>
               )}
               {a.link && (
-                <a href={a.link} target="_blank" rel="noopener noreferrer" className="pj-alvo inline-block no-underline mt-3" style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
+                <a href={a.link} target="_blank" rel="noopener noreferrer" className="pj-alvo inline-block no-underline mt-3" style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
                   Ver no site oficial →
                 </a>
               )}
-              <a href={`/apoios/${slugApoio(a)}`} className="pj-alvo inline-block no-underline mt-3" style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-text-muted)", marginLeft: a.link ? 16 : 0 }}>
+              <a href={`/apoios/${slugApoio(a)}`} className="pj-alvo inline-block no-underline mt-3" style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text-muted)", marginLeft: a.link ? 16 : 0 }}>
                 Como pedir →
               </a>
             </article>

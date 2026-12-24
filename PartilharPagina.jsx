@@ -18,10 +18,10 @@ export default function PartilharPagina() {
     setHref(`https://wa.me/?text=${encodeURIComponent(`${document.title}\n${url}`)}`);
   }, []);
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="pj-tap inline-flex items-center gap-2 no-underline mt-6"
+    <a href={href} target="_blank" rel="noopener noreferrer" className="pj-tap flex items-center justify-center gap-2 no-underline mt-3"
       onClick={() => evento("partilhar", { canal: "whatsapp", pagina: typeof window !== "undefined" ? window.location.pathname : "" })}
-      style={{ padding: "10px 16px", borderRadius: 12, border: "1px solid var(--pj-border)", background: "var(--pj-card)", color: "var(--pj-text)", fontSize: 13.5, fontWeight: 600 }}>
-      <Share2 size={15} /> Partilhar no WhatsApp
+      style={{ minHeight: 48, borderRadius: 14, color: "var(--pj-brand-ink)", fontSize: 15, fontWeight: 600 }}>
+      <Share2 size={17} /> Partilhar esta página no WhatsApp
     </a>
   );
 }

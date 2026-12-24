@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import CalculadoraConsumo from "../CalculadoraConsumo";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import {
@@ -43,13 +44,15 @@ export default function ConsumoEletrodomesticos() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(perguntasConsumoLd()) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Quanto gasta um eletrodoméstico?</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           Escolhe o aparelho, ajusta a potência e as horas de uso, e vê quanto custa por mês e por ano. O preço do kWh vem
           preenchido com a tarifa regulada ({precoKwh(PRECO_KWH)} € com IVA); troca pelo da tua fatura se for diferente.
         </p>
+        </TopoPagina>
 
         <CalculadoraConsumo />
 

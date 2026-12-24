@@ -45,7 +45,7 @@ function useFoto(id, existe, versao = 0) {
 function Etiqueta({ estado }) {
   const c = COR_ESTADO[estado];
   return (
-    <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 8px", borderRadius: 8, color: c.fg, background: c.bg, whiteSpace: "nowrap" }}>
+    <span style={{ fontSize: 14, fontWeight: 600, padding: "3px 8px", borderRadius: 8, color: c.fg, background: c.bg, whiteSpace: "nowrap" }}>
       {ROTULO_ESTADO[estado]}
     </span>
   );
@@ -142,12 +142,12 @@ function FormGarantia({ inicial, onGuardar }) {
           </div>
         )}
         {estado === "usado" && (
-          <p style={{ fontSize: 11, color: "var(--pj-text-faint)", marginTop: 6, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 14, color: "var(--pj-text-faint)", marginTop: 6, lineHeight: 1.5 }}>
             Nos usados a garantia também é de 3 anos; só passa a 18 meses se isso ficou acordado na compra (vê a fatura).
           </p>
         )}
         {fim && (
-          <p style={{ fontSize: 14, color: "var(--pj-text)", marginTop: 10 }}>
+          <p style={{ fontSize: 16, color: "var(--pj-text)", marginTop: 10 }}>
             Garantia até <strong>{dataExtenso(fim)}</strong>
           </p>
         )}
@@ -173,7 +173,7 @@ function FormGarantia({ inicial, onGuardar }) {
         )}
       </div>
 
-      <label className="flex items-center gap-3" style={{ minHeight: 44, fontSize: 14, color: "var(--pj-text)" }}>
+      <label className="flex items-center gap-3" style={{ minHeight: 44, fontSize: 16, color: "var(--pj-text)" }}>
         <input type="checkbox" checked={lembrete} onChange={e => setLembrete(e.target.checked)} style={{ width: 22, height: 22, accentColor: "var(--pj-brand)" }} />
         Avisar-me 60 e 30 dias antes do fim
       </label>
@@ -233,7 +233,7 @@ function Detalhe({ g, onAtualizar, onEditar, onApagar }) {
           {estado === "expirada" ? "Acabou" : "Válida até"} {dataExtenso(g.fim)}{" "}
           <span style={{ color: "var(--pj-text-muted)" }}>({falta(dias)})</span>
         </p>
-        <p style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 4 }}>
+        <p style={{ fontSize: 15, color: "var(--pj-text-muted)", marginTop: 4 }}>
           Comprado a {dataCurta(g.dataCompra)}{g.loja && ` · ${g.loja}`}{g.preco != null && ` · ${eur(g.preco, 2)} €`}
           {" · "}{g.estado === "usado" ? "usado" : "novo"} · {g.meses} meses
         </p>
@@ -255,7 +255,7 @@ function Detalhe({ g, onAtualizar, onEditar, onApagar }) {
       </div>
 
       <Cartao className="p-4">
-        <p style={{ fontSize: 13, lineHeight: 1.6, color: "var(--pj-text-muted)" }}>
+        <p style={{ fontSize: 15, lineHeight: 1.6, color: "var(--pj-text-muted)" }}>
           Avariou dentro da garantia? Fala primeiro com a loja e leva a ficha. Se não resolver:{" "}
           <LinkExterno href={LINKS_RECLAMACAO.livro}>Livro de Reclamações Eletrónico <ExternalLink size={11} style={{ display: "inline" }} aria-hidden="true" /></LinkExterno>
           {" "}e{" "}
@@ -352,7 +352,7 @@ export default function GarantiasLista() {
                 <Miniatura g={g} />
                 <span className="flex-1 min-w-0">
                   <span className="block truncate" style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>{g.produto}</span>
-                  <span className="block truncate" style={{ fontSize: 12, color: "var(--pj-text-muted)" }}>
+                  <span className="block truncate" style={{ fontSize: 14, color: "var(--pj-text-muted)" }}>
                     {estado === "expirada" ? `Acabou a ${dataCurta(g.fim)}` : estado === "a_expirar" ? `Acaba ${falta(dias)}` : `Até ${dataCurta(g.fim)}`}
                   </span>
                 </span>
@@ -378,7 +378,7 @@ export default function GarantiasLista() {
         </BotaoSecundario>
         <input ref={importar} type="file" accept="application/json,.json" hidden onChange={lerCopia} />
       </div>
-      {msg && <p role="status" className="text-center mt-2" style={{ fontSize: 13, color: "var(--pj-text-muted)" }}>{msg}</p>}
+      {msg && <p role="status" className="text-center mt-2" style={{ fontSize: 15, color: "var(--pj-text-muted)" }}>{msg}</p>}
 
       <Nota className="mt-5 text-center">
         <ImageIcon size={11} style={{ display: "inline", marginRight: 4, verticalAlign: "-1px" }} aria-hidden="true" />

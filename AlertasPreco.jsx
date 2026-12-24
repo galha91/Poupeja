@@ -139,7 +139,7 @@ export function LinhaHistorico({ historico, valorAtual, unidade }) {
       {destaque
         ? <TrendingDown size={15} style={{ color: "var(--pj-brand-ink)", flexShrink: 0, marginTop: 1 }} />
         : <ChartLine size={15} style={{ color: "var(--pj-text-faint)", flexShrink: 0, marginTop: 1 }} />}
-      <span style={{ fontSize: 12.5, lineHeight: 1.45, color: destaque ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
+      <span style={{ fontSize: 14, lineHeight: 1.45, color: destaque ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
         {historico.maximo ? (
           <>
             <span style={{ display: "block", fontWeight: 600 }}>{VEREDITO[aval](historico.dias)}</span>

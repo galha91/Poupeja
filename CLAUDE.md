@@ -70,6 +70,59 @@ afiliados. Se começar a dar rendimento a sério, o Pro é o plano certo.
    imagem conta para os CDN Requests: nada de imagens grandes em listas
    longas, nem imagens decorativas a mais.
 
+## Layout (topo verde)
+
+Todas as páginas têm o mesmo topo. Nas públicas: `LayoutPublico` e
+`<TopoPagina>` à volta das migalhas, do `<h1>` e da introdução. Com desenho
+próprio: a classe `.pj-topo`. O amarelo (`--pj-acao`) é só para a poupança e
+para a ação principal dentro do verde. `tests/layoutVerde.test.mjs` falha se
+uma página ficar de fora.
+
+A resposta vai dentro do topo, antes do texto: `PecasTopo.jsx`
+(`VencedorTopo` nos preços de um artigo, `RankingLojas` nos cabazes,
+`PrecosTopo` nos combustíveis, `DueloTopo` em X vs Y). Receitas mostram-se
+pela fotografia (`ReceitasFotos.jsx`). O € vem sempre depois do número. O
+TikTok (`CartaoImportar.jsx`) está no Início, nas Receitas e nas páginas de
+receitas.
+
+**Início:** `CorridaPrecos.jsx` passa de artigo em artigo com as cadeias a
+trocarem de lugar (dados de `lib/melhoresArtigos.js`); o cabaz só entra com 3
+ou mais cadeias.
+
+**Quem volta:** o Início de quem já usou a app retoma num toque
+(`InicioVolta.jsx`): a lista por comprar com a loja, o total e a hora do preço;
+o posto mais barato com o caminho; e mosaicos com o número da pessoa, por
+ordem do que pede atenção e do que ela mais abre (`lib/usos.js`, só no
+dispositivo). Um preço guardado diz sempre de quando é. "Voltar" vai ao ecrã de
+onde se veio e ao mesmo sítio da página (`caminho`/`posicoes` em
+`pages/index.js`); um ecrã novo abre no topo; uma recarga até 30 minutos depois
+abre onde se estava.
+
+**Ecrãs da app sem caixa:** Contas, Poupança, Talões, Apoios, Elétrico,
+Avisos e Lojas abrem logo no que se usa, sem bloco escuro por baixo do topo
+nem frase de anúncio. O número principal está na página (`NUMERO_GRANDE`), a
+cor fica para o que informa (barras, estados, vistos). Sem contadores a zero.
+Blocos verdes só no Início, em Compras e nos simuladores. Os separadores são
+`Separadores`.
+
+**Compras:** a pesquisa e o resultado são blocos verdes; as lojas aparecem em
+`CorridaLojas.jsx` (trocam de lugar quando os preços mudam). Antes de
+pesquisar, a montra usa `melhores`, que já vem no `getStaticProps`: não faz
+pedidos. Entre lojas só se comparam artigos que todas têm; o total em grande é
+o que se paga mesmo (`custoForaDaComparacao`).
+
+**Símbolos de lojas e postos:** `LogoMini`, `LogoLoja` e `LogoPosto` usam o
+ícone do site da própria marca, com um ícone neutro quando falha. Nunca
+iniciais nem logótipos desenhados por nós.
+
+**Simuladores:** todos usam `PecasSimulador.jsx`: resultado verde preso no
+topo do ecrã, já com um exemplo preenchido, réguas (`Deslizar`), escolhas à
+vista (`Opcoes`) e a conta por baixo (`Contas`). As contas ficam em `lib/`.
+Nos combustíveis é o `Atestar.jsx` (litros, vezes por mês, lista que se
+reordena). Movimento só como resposta ao toque ou para mostrar uma mudança, e
+sempre desligado com `prefers-reduced-motion`. Um pai com `overflow: hidden`
+parte o `.pj-preso`; usar `clip`.
+
 ## Onde ver o consumo
 
 - **Supabase:** tabela `consumo_supabase` (bytes por tabela e por dia, contados

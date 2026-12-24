@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../LayoutPublico";
+import TopoPagina from "../TopoPagina";
 import { Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao, estiloLink } from "../PaginasPrecos";
 import { breadcrumbLd } from "../lib/seoPrecos";
 import { jsonLdSeguro } from "../lib/escapar";
@@ -103,13 +104,15 @@ export default function Imprensa() {
           contactPoint: { "@type": "ContactPoint", contactType: "press", email: CONTACTO, availableLanguage: "pt-PT" },
         }) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>Imprensa</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>
           O PoupeJá ({DOMINIO_VISIVEL}) é um site português, grátis e sem registo, para ver onde ficam mais baratas as compras
           antes de sair de casa: preços de supermercado, folhetos, combustíveis, receitas, talões e garantias, e apoios do Estado.
         </p>
+        </TopoPagina>
 
         <h2 className="font-display" style={estiloH2}>Em poucas linhas</h2>
         <div className="rounded-2xl overflow-hidden" style={estiloCartao}>

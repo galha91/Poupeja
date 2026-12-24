@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import { BotaoAbrirPoupeja, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao } from "../../PaginasPrecos";
 import { PERFIS, SLUGS_PERFIS, perfilPorSlug, perguntasPerfilLd } from "../../lib/seoPerfis";
 import { breadcrumbLd } from "../../lib/seoPrecos";
@@ -27,10 +28,12 @@ export default function PouparPerfil({ slug }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(perguntasPerfilLd(perfil)) }} />
       </Head>
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>{perfil.h1}</h1>
         <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>{perfil.intro}</p>
+        </TopoPagina>
 
         {perfil.seccoes.map((s) => (
           <section key={s.titulo}>

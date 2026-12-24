@@ -1,5 +1,7 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
+import { DueloTopo } from "../../PecasTopo";
 import {
   Atualizado, BotaoAbrirPoupeja, NotaCadeias, Pilulas, Migalhas, estiloH1, estiloH2, estiloTexto, estiloCartao,
 } from "../../PaginasPrecos";
@@ -9,6 +11,42 @@ import { URL_SITE } from "../../lib/site";
 import { cortar } from "../../lib/seoFormato";
 
 import { jsonLdSeguro } from "../../lib/escapar";
+const A_VISTA = 25;
+
+/* Três colunas que cabem em 320 px: a unidade vai para baixo do nome (com
+   ela em cada preço, a segunda cadeia ficava fora do ecrã). */
+function TabelaPar({ a, b, linhas }) {
+  const cabeca = { padding: "12px 6px", fontSize: 13, fontWeight: 700, color: "var(--pj-text)", textAlign: "right" };
+  const celula = (ganha) => ({ padding: "0 6px", textAlign: "right", whiteSpace: "nowrap", fontSize: 16, fontWeight: ganha ? 700 : 400, color: ganha ? "var(--pj-brand-ink)" : "var(--pj-text-muted)", background: ganha ? "var(--pj-brand-wash)" : "transparent" });
+  return (
+    <div className="overflow-hidden" style={{ ...estiloCartao, borderRadius: 20 }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
+        <colgroup><col /><col style={{ width: 88 }} /><col style={{ width: 88 }} /></colgroup>
+        <thead>
+          <tr>
+            <th scope="col" style={{ ...cabeca, textAlign: "left", paddingLeft: 16 }}>Artigo</th>
+            <th scope="col" style={cabeca}>{a.nome}</th>
+            <th scope="col" style={{ ...cabeca, paddingRight: 12 }}>{b.nome}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {linhas.map((l) => (
+            <tr key={l.slug} style={{ borderTop: "1px solid var(--pj-subtle)" }}>
+              <td style={{ paddingLeft: 16 }}>
+                <a href={`/precos/${l.slug}`} style={{ display: "block", padding: "9px 0", fontSize: 15, fontWeight: 600, lineHeight: 1.25, color: "var(--pj-text)", textDecoration: "none" }}>
+                  {l.nome}{porUnidade(l.unidade) && <span style={{ display: "block", fontSize: 13, fontWeight: 400, color: "var(--pj-text-muted)" }}>por {l.unidade}</span>}
+                </a>
+              </td>
+              <td className="pj-num" style={celula(l.ganha === a.id)}>{euros(l.a)} €</td>
+              <td className="pj-num" style={{ ...celula(l.ganha === b.id), paddingRight: 12 }}>{euros(l.b)} €</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /*
  * Página pública SEO — duas cadeias frente a frente, nos artigos que as
  * duas têm. Alvo: "continente ou pingo doce mais barato", "lidl vs aldi".
@@ -37,51 +75,24 @@ export default function CompararPar({ par, r, frase, atualizado, outros }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(breadcrumbLd(URL_SITE, passos)) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>{a.nome} ou {b.nome}: qual é mais barato?</h1>
         <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 8, fontWeight: 600 }}><Atualizado dia={atualizado} /></p>
-        <p style={{ ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 }}>{frase}</p>
+        {r.linhas.length > 0 ? <DueloTopo lados={[{ nome: a.nome, n: r.ganhaA }, { nome: b.nome, n: r.ganhaB }]} legenda={frase} /> : <p style={estiloTexto}>{frase}</p>}
+        </TopoPagina>
 
         {r.linhas.length > 0 && (
           <>
-            <div className="grid gap-3 mt-6" style={{ gridTemplateColumns: "1fr 1fr" }}>
-              {[[a, r.ganhaA], [b, r.ganhaB]].map(([l, n]) => (
-                <div key={l.id} className="rounded-2xl p-4" style={{ ...estiloCartao, ...(n > (l === a ? r.ganhaB : r.ganhaA) ? { background: "var(--pj-brand-wash)" } : {}) }}>
-                  <p style={{ fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)" }}>{l.nome}</p>
-                  <p className="pj-num font-display" style={{ fontSize: 28, fontWeight: 600, color: "var(--pj-brand-ink)", marginTop: 4 }}>{n}</p>
-                  <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)" }}>artigos mais baratos</p>
-                </div>
-              ))}
-            </div>
-
             <h2 className="font-display" style={estiloH2}>Artigo a artigo</h2>
-            <div className="rounded-2xl overflow-hidden" style={estiloCartao}>
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr>
-                    <th scope="col" style={{ ...cab, textAlign: "left" }}>Artigo</th>
-                    <th scope="col" style={cab}>{a.nome}</th>
-                    <th scope="col" style={cab}>{b.nome}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {r.linhas.map((l) => {
-                    const u = porUnidade(l.unidade);
-                    const celula = (v, ganha) => ({ padding: "11px 12px", textAlign: "right", whiteSpace: "nowrap", fontSize: 14, fontWeight: ganha ? 700 : 500, color: ganha ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" });
-                    return (
-                      <tr key={l.slug} style={{ borderTop: "1px solid var(--pj-subtle)" }}>
-                        <td style={{ padding: "5px 12px" }}>
-                          <a href={`/precos/${l.slug}`} style={{ display: "block", padding: "6px 0", fontSize: 14, fontWeight: 600, color: "var(--pj-text)", textDecoration: "none" }}>{l.nome}</a>
-                        </td>
-                        <td className="pj-num" style={celula(l.a, l.ganha === a.id)}>{euros(l.a)} €{u}</td>
-                        <td className="pj-num" style={celula(l.b, l.ganha === b.id)}>{euros(l.b)} €{u}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <TabelaPar a={a} b={b} linhas={r.linhas.slice(0, A_VISTA)} />
+            {r.linhas.length > A_VISTA && (
+              <details style={{ marginTop: 10 }}>
+                <summary className="pj-tap" style={{ fontSize: 16, fontWeight: 600, color: "var(--pj-brand-ink)", cursor: "pointer" }}>Ver os outros {r.linhas.length - A_VISTA} artigos</summary>
+                <TabelaPar a={a} b={b} linhas={r.linhas.slice(A_VISTA)} />
+              </details>
+            )}
           </>
         )}
         <NotaCadeias lojas={[a.nome, b.nome]} />

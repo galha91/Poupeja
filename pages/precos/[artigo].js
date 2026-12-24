@@ -1,5 +1,8 @@
 import Head from "next/head";
 import LayoutPublico from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
+import { VencedorTopo } from "../../PecasTopo";
+import { FilaReceitas } from "../../ReceitasFotos";
 import AlertaPrecoPublico from "../../AlertaPrecoPublico";
 import {
   Atualizado, BotaoAbrirPoupeja, BotaoAlertaPreco, GraficoHistorico, TabelaPrecos, NotaCadeias, Pilulas, ListaArtigos, Migalhas,
@@ -7,7 +10,7 @@ import {
 } from "../../PaginasPrecos";
 import {
   ARTIGOS_SEO, LOJAS_SEO, PARES, artigoPorSlug, montarArtigo, frasesArtigo, metaArtigo, produtoLd, breadcrumbLd,
-  receitasComArtigo, linkApp, linkAlerta, hojeLisboa,
+  receitasComArtigo, linkApp, linkAlerta, hojeLisboa, euros, porUnidade, noNa,
 } from "../../lib/seoPrecos";
 import { historicoArtigo, resumosRecentes, paraProps } from "../../lib/seoPrecosDados";
 import { gruposMarca } from "../../lib/seoMarcasDados";
@@ -33,6 +36,8 @@ export default function PrecoArtigo({ artigo, dados, frases, meta, relacionados,
     { nome: artigo.categoriaNome, path: `/precos/categoria/${artigo.categoria}` },
     { nome: artigo.nomeCurto, path: `/precos/${artigo.slug}` },
   ];
+  const [melhor, segundo] = dados.ofertas;
+  const longe = !!segundo && melhor.valor < segundo.valor * 0.6;
   const produto = dados.indexavel ? produtoLd(URL_SITE, artigo, dados) : null;
 
   return (
@@ -49,7 +54,8 @@ export default function PrecoArtigo({ artigo, dados, frases, meta, relacionados,
         {produto && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(produto) }} />}
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <Migalhas passos={passos.slice(1)} />
         <h1 className="font-display" style={estiloH1}>
           Preço de {artigo.nomeCurto.toLowerCase()} hoje
@@ -57,10 +63,16 @@ export default function PrecoArtigo({ artigo, dados, frases, meta, relacionados,
         <p style={{ fontSize: 12.5, color: "var(--pj-text-faint)", marginTop: 8, fontWeight: 600 }}>
           <Atualizado dia={dados.atualizado} />
         </p>
+        {/* A resposta logo no topo: onde, quanto e quanto se poupa. */}
+        {melhor && (
+          <VencedorTopo loja={melhor.lojaNome} produto={melhor.produto} valor={melhor.valor} unidade={porUnidade(dados.unidade)}
+            // Muito abaixo do segundo costuma ser outro produto (caras de bacalhau): avisa-se em vez de festejar.
+            aviso={longe ? "Muito abaixo dos outros. Confirma se é o produto que queres." : null}
+            nota={!longe && segundo && segundo.valor - melhor.valor >= 0.01 ? `Menos ${euros(segundo.valor - melhor.valor)} €${porUnidade(dados.unidade)} do que ${noNa(segundo.lojaNome)}` : null} />
+        )}
+        </TopoPagina>
 
-        {frases.length > 0
-          ? frases.map((f, i) => <p key={i} style={i === 0 ? { ...estiloTexto, color: "var(--pj-text)", fontWeight: 500 } : estiloTexto}>{f}</p>)
-          : (
+        {frases.length === 0 && (
             <p style={estiloTexto}>
               Ainda não temos preços recentes de {artigo.nomeCurto.toLowerCase()} em duas cadeias. Na app, a pesquisa vai
               às lojas no momento e mostra o preço de hoje.
@@ -69,6 +81,16 @@ export default function PrecoArtigo({ artigo, dados, frases, meta, relacionados,
 
         {dados.ofertas.length > 0 && <TabelaPrecos ofertas={dados.ofertas} unidade={dados.unidade} />}
         <NotaCadeias lojas={dados.ofertas.length >= 2 ? dados.ofertas.map((o) => o.lojaNome) : LOJAS_SEO.map((l) => l.nome)} />
+
+        {/* O que os números dizem: se é boa altura para comprar. */}
+        {frases.length > 0 && (
+          <div style={{ marginTop: 24, padding: "16px 18px", borderRadius: 20, background: "var(--pj-menta)" }}>
+            <h2 className="font-display" style={{ fontWeight: 600 }}>Compensa comprar hoje?</h2>
+            <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0" }}>
+              {frases.map((f, i) => <li key={i} style={{ fontSize: 15.5, lineHeight: 1.5, color: "var(--pj-text)", marginTop: i ? 8 : 0 }}>{f}</li>)}
+            </ul>
+          </div>
+        )}
 
         {/*
           Aviso por email e botão da app logo a seguir à tabela, antes do
@@ -101,7 +123,7 @@ export default function PrecoArtigo({ artigo, dados, frases, meta, relacionados,
         {receitasLigadas.length > 0 && (
           <>
             <h2 className="font-display" style={estiloH2}>Receitas baratas com {artigo.nomeCurto.toLowerCase()}</h2>
-            <Pilulas itens={receitasLigadas.map((r) => ({ href: `/receitas/${r.id}`, texto: r.nome }))} />
+            <FilaReceitas receitas={receitasLigadas} />
           </>
         )}
 

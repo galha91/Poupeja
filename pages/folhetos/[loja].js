@@ -1,5 +1,6 @@
 import Head from "next/head";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import dadosFolhetos from "../../public/folhetos.json";
 import { slugify, LOGO, LOJAS_SLUGS } from "../../lib/seo-slugs";
 import { semanaAtual } from "../../lib/semana-atual";
@@ -39,7 +40,8 @@ export default function FolhetoLoja({ folheto, outras, semana, atualizadoEm, pre
         }) }} />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         {/* Semana como contexto, uma vez — não como validade desta loja. */}
         <p style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
           {semana ? `Semana de ${semana}` : "Folhetos"}
@@ -54,6 +56,7 @@ export default function FolhetoLoja({ folheto, outras, semana, atualizadoEm, pre
           Link direto para o folheto oficial do {folheto.loja}. Na app PoupeJá recebes um{" "}
           <strong style={{ color: "var(--pj-text)" }}>aviso todas as semanas</strong> quando sai o folheto novo.
         </p>
+        </TopoPagina>
 
         {/* Cartão do folheto */}
         <div className="mt-8 rounded-2xl p-5" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>

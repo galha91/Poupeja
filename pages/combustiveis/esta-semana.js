@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { TrendingDown, TrendingUp, Minus } from "lucide-react";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
+import TopoPagina from "../../TopoPagina";
 import { Preco } from "../../Preco";
 import { eur } from "../../lib/formato";
 import { URL_SITE } from "../../lib/site";
@@ -63,7 +64,8 @@ export default function CombustiveisSemana({ v }) {
         <meta property="og:url" content={canonical} key="og:url" />
       </Head>
 
-      <div style={{ paddingTop: 24 }}>
+      <div>
+        <TopoPagina>
         <p style={rotulo}>
           <a href="/combustiveis" className="pj-alvo" style={{ color: "inherit" }}>Combustíveis</a> · Dados oficiais{" "}
           <a href={FONTES.dgeg.href} target="_blank" rel="noopener noreferrer" className="pj-alvo" style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>DGEG</a>
@@ -71,6 +73,7 @@ export default function CombustiveisSemana({ v }) {
         <h1 className="font-display" style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.02em", marginTop: 10 }}>
           Combustíveis esta semana: o que subiu e o que desceu
         </h1>
+        </TopoPagina>
 
         {!temDados ? (
           <p style={{ fontSize: 14.5, color: "var(--pj-text-muted)", lineHeight: 1.6, marginTop: 12 }}>
@@ -96,7 +99,7 @@ export default function CombustiveisSemana({ v }) {
                       <Variacao diff={pais.diffCent} />
                     </div>
                     <p style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 6 }}>
-                      {pais.n} postos · o mais barato do país a €{eur(pais.minimo, 3)}
+                      {pais.n} postos · o mais barato do país a {eur(pais.minimo, 3)} €
                     </p>
                   </div>
                   {marcas.length > 0 && (
@@ -107,7 +110,7 @@ export default function CombustiveisSemana({ v }) {
                           <div key={m.marca} className="flex items-center justify-between px-4 py-3" style={{ gap: 10, ...(i ? { borderTop: "1px solid var(--pj-subtle)" } : {}) }}>
                             <div style={{ minWidth: 0 }}>
                               <p className="truncate" style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>{m.marca}</p>
-                              <p className="pj-num" style={{ fontSize: 12, color: "var(--pj-text-faint)" }}>média €{eur(m.media, 3)} · {m.n} postos</p>
+                              <p className="pj-num" style={{ fontSize: 12, color: "var(--pj-text-faint)" }}>média {eur(m.media, 3)} € · {m.n} postos</p>
                             </div>
                             <Variacao diff={m.diffCent} />
                           </div>
