@@ -1,8 +1,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { Scale } from "lucide-react";
+import LogoMini from "./LogoMini";
 import { termoDePesquisa, custoPorLoja, eGenerico } from "./lib/comparacao";
-import { N_COMPARADAS } from "./lib/cobertura";
 import { pesquisarComRecurso } from "./lib/precosLocais";
 import { eFrescoAoKg, QUANTIDADE_PADRAO } from "./lib/quantidadeFresca";
 import { evento } from "./lib/analytics";
@@ -24,6 +23,7 @@ const ResultadoLista = dynamic(() => import("./ResultadoLista"), { ssr: false, l
 import { MAX_ARTIGOS } from "./lib/listaCompras";
 export { MAX_ARTIGOS };
 const EM_PARALELO = 3;
+const LOJAS_VISTA = ["Continente", "Pingo Doce", "Auchan", "Lidl"];
 
 /*
  * Pesquisa os artigos e devolve as linhas que o ResultadoLista soma.
@@ -92,28 +92,28 @@ export default function CompararLista({ itens, nota = true, onResumo }) {
 
   if (estado === "inicio") {
     return (
-      <button onClick={comparar} className="pj-tap press w-full text-left flex items-center gap-3"
-        style={{ padding: "14px 16px", borderRadius: 16, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-        <span className="flex items-center justify-center flex-none" style={{ width: 38, height: 38, borderRadius: 11, background: "var(--pj-brand-wash)" }}>
-          <Scale size={18} style={{ color: "var(--pj-brand-ink)" }} />
-        </span>
-        <span className="flex-1 min-w-0">
-          <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, color: "var(--pj-text)" }}>Onde fica mais barata esta lista?</span>
-          <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-muted)", marginTop: 1 }}>
-            Comparamos os {artigos.length} artigos em {N_COMPARADAS} supermercados
+      <button onClick={comparar} className="pj-tap press w-full text-left" style={{ display: "block", padding: 16, borderRadius: 22, background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" }}>
+        <span className="flex items-center" style={{ gap: 12 }}>
+          <span className="flex-1 min-w-0">
+            <span className="block font-display" style={{ fontSize: 21, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.2 }}>Onde fica mais barata a tua lista?</span>
+            <span className="block truncate" style={{ fontSize: 15, color: "var(--pj-text-muted)", marginTop: 4 }}>{artigos.map((a) => a.nome).join(", ")}</span>
           </span>
+        </span>
+        <span className="flex items-center justify-between" style={{ gap: 10, marginTop: 14, minHeight: 50, padding: "0 16px", borderRadius: 15, background: "var(--pj-brand)", color: "#fff", fontSize: 16, fontWeight: 600 }}>
+          Comparar {artigos.length} artigos
+          <span aria-hidden className="flex">{LOJAS_VISTA.map((l, i) => <span key={l} style={{ marginLeft: i ? -8 : 0 }}><LogoMini loja={l} px={28} /></span>)}</span>
         </span>
       </button>
     );
   }
 
   if (estado === "a-carregar") {
-    const pct = Math.round((feitos / artigos.length) * 100);
     return (
-      <div role="status" style={{ padding: 16, borderRadius: 16, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-        <p style={{ fontSize: 13.5, fontWeight: 600, color: "var(--pj-text)" }}>A ver os preços… {feitos} de {artigos.length}</p>
-        <div className="mt-2" style={{ height: 5, borderRadius: 999, background: "var(--pj-subtle)", overflow: "hidden" }}>
-          <div style={{ width: `${pct}%`, height: "100%", background: "var(--pj-brand)", transition: "width .3s" }} />
+      <div role="status" style={{ padding: 18, borderRadius: 22, background: "#084c39", color: "#fff" }}>
+        <p style={{ fontSize: 17, fontWeight: 600 }}>A ver os preços… {feitos} de {artigos.length}</p>
+        <p className="truncate" style={{ fontSize: 15, color: "#cfe3d9", marginTop: 2 }}>{artigos[Math.min(feitos, artigos.length - 1)]?.nome}</p>
+        <div className="flex" aria-hidden style={{ gap: 4, marginTop: 12 }}>
+          {artigos.map((a, i) => <span key={a.id ?? i} style={{ flex: 1, height: 8, borderRadius: 4, background: i < feitos ? "#fff" : "rgba(255,255,255,0.22)", transition: "background-color 250ms ease" }} />)}
         </div>
       </div>
     );

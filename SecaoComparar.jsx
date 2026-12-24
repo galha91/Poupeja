@@ -1,16 +1,19 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Search, ExternalLink, Plus, Check, RefreshCw, ChevronDown, Info, ScanBarcode, Share2, ShoppingCart, ChevronRight } from "lucide-react";
+import { Search, ExternalLink, Plus, Check, RefreshCw, ChevronDown, Info, ScanBarcode, Share2, ShoppingCart, ChevronRight, Bell, BellRing } from "lucide-react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { lerResumo } from "./lib/resumoLista";
 import { corrigir, alternativas } from "./lib/corrigirPesquisa";
 import LogoLoja from "./LogoLoja";
-import { Preco } from "./Preco";
+import ValorVivo from "./ValorVivo";
+import LogoMini from "./LogoMini";
+import CorridaLojas from "./CorridaLojas";
+import { Opcoes } from "./PecasSimulador";
 import { eur } from "./lib/formato";
 import { evento } from "./lib/analytics";
 import { valorComparacao, melhoresPorLoja, termoDePesquisa, eGenerico, opcoesGenerico } from "./lib/comparacao";
 import CompararLista from "./CompararLista";
-import { LinhaHistorico, CriarAlerta, ListaAlertas, BotaoAlerta, alertaDe, AvisarQuandoHouver } from "./AlertasPreco";
+import { LinhaHistorico, CriarAlerta, ListaAlertas, alertaDe, AvisarQuandoHouver } from "./AlertasPreco";
 import { partilharComparacao } from "./lib/partilhar";
 import { ITENS, CATEGORIAS as CATS_CATALOGO, itemPorNome } from "./data/catalogo-lista";
 import { QUANTIDADES, QUANTIDADE_PADRAO, custoParaQuantidade, comparaPorQuantidade, detalheQuantidade, textoPeso } from "./lib/quantidadeFresca";
@@ -155,7 +158,7 @@ function Etiqueta({ children, tom = "brand" }) {
     loja: { bg: "var(--pj-warn-wash)", fg: "var(--pj-warn)" },
   }[tom];
   return (
-    <span style={{ display: "inline-block", fontSize: 10.5, fontWeight: 700, padding: "2px 7px", borderRadius: 999, background: cores.bg, color: cores.fg, whiteSpace: "nowrap" }}>
+    <span style={{ display: "inline-block", fontSize: 12.5, fontWeight: 700, padding: "2px 8px", borderRadius: 999, background: cores.bg, color: cores.fg, whiteSpace: "nowrap" }}>
       {children}
     </span>
   );
@@ -185,7 +188,7 @@ function AvisoEmbalagem({ p, grande = false }) {
   const a = textoAvisoEmbalagem(p.aviso, p.nomeUnidade || p.unidade);
   if (!a) return null;
   return (
-    <span role="note" style={{ display: "block", marginTop: grande ? 10 : 5, padding: grande ? "8px 10px" : "5px 8px", borderRadius: 10, background: "var(--pj-warn-wash)", color: "var(--pj-warn)", fontSize: grande ? 12.5 : 11.5, lineHeight: 1.35 }}>
+    <span role="note" style={{ display: "block", marginTop: grande ? 10 : 5, padding: grande ? "8px 10px" : "5px 8px", borderRadius: 10, background: "var(--pj-warn-wash)", color: "var(--pj-warn)", fontSize: grande ? 15 : 14, lineHeight: 1.35 }}>
       <strong style={{ fontWeight: 700 }}>{a.rotulo}.</strong> {a.texto}
     </span>
   );
@@ -211,67 +214,60 @@ function Vencedor({ p, segundo, empatados = [], modo, kg = null, valorDe, onList
     const r = await partilharComparacao({ q, loja: lojas, preco: m.valor, sufixo: kg ? ` por ${textoPeso(kg)}` : m.sufixo });
     if (r === "copiado") { setAvisoPartilha("Link copiado. Cola-o numa conversa."); setTimeout(() => setAvisoPartilha(""), 4000); }
   }
+  const claro = { background: "rgba(255,255,255,0.13)", color: "#fff", border: 0, borderRadius: 14, minHeight: 50 };
+  const extra = p.aviso || historico?.minimo || alertaAberto || avisoAlerta || avisoPartilha;
   return (
-    <div className="anim-up" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)", borderRadius: 20, overflow: "hidden" }}>
-      <div style={{ background: "var(--pj-brand)", color: "#fff", padding: "8px 16px", fontSize: 12, fontWeight: 700, letterSpacing: "0.02em" }}>
-        {/* Mesmo preço em várias lojas: dizer isso, não coroar a primeira. */}
-        {empatados.length > 1
-          ? `Mesmo preço no ${empatados.map((e) => e.lojaNome).join(", ").replace(/, ([^,]*)$/, " e no $1")}`
-          : `${p.lojaNome} · o mais barato entre os supermercados comparados`}
-      </div>
-      <div style={{ padding: 16 }}>
-        <div className="flex items-start gap-3">
-          <Foto p={p} size={72} radius={12} />
-          <div className="min-w-0 flex-1">
-            <p style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.3 }}>{p.nome}</p>
-            <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", marginTop: 3 }}>
-              {p.marca}
-            </p>
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              {desc ? <Etiqueta tom="promo">−{desc}%</Etiqueta> : null}
-              {p.promo ? <Etiqueta tom="promo">{p.promo}</Etiqueta> : null}
-              {p.onde === "loja" ? <Etiqueta tom="loja">Na loja{p.periodo ? ` · ${p.periodo}` : ""}</Etiqueta> : null}
-            </div>
-          </div>
+    <div className="anim-up">
+      <div className="pj-claro" style={{ borderRadius: 24, background: "#084c39", color: "#fff", padding: 18 }}>
+        <div className="flex items-center" style={{ gap: 10 }}>
+          <LogoMini loja={p.lojaNome} px={36} />
+          <p style={{ fontSize: 16, lineHeight: 1.3, color: "#e3efe9" }}>
+            {/* Mesmo preço em várias lojas: dizer isso, não coroar a primeira. */}
+            {empatados.length > 1
+              ? <>Mesmo preço no <strong style={{ color: "#fff" }}>{empatados.map((e) => e.lojaNome).join(", ").replace(/, ([^,]*)$/, " e no $1")}</strong></>
+              : <>Mais barato no <strong style={{ color: "#fff" }}>{p.lojaNome}</strong></>}
+          </p>
         </div>
-
-        <div className="flex items-end justify-between mt-4 gap-3">
-          <div>
-            <Preco valor={m.valor} casas={2} tamanho={34} />
-            {m.sufixo && <span style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-text-muted)", marginLeft: 4 }}>{m.sufixo}</span>}
-            {kg && <span style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-text-muted)", marginLeft: 4 }}>por {textoPeso(kg)}</span>}
-            {m.detalhe && <p style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 4 }}>{m.detalhe}</p>}
+        <div className="flex items-center" style={{ gap: 14, marginTop: 14 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p className="font-display pj-num" style={{ fontSize: "clamp(38px, 12vw, 50px)", fontWeight: 600, lineHeight: 1.05, letterSpacing: "-0.03em", whiteSpace: "nowrap" }}>
+              <span aria-hidden="true"><ValorVivo v={m.valor} /> €</span><span className="sr-only">{eur(m.valor, 2)} €</span>
+              <span style={{ fontSize: 17, fontWeight: 500, letterSpacing: 0 }}>{m.sufixo}{kg ? ` por ${textoPeso(kg)}` : ""}</span>
+            </p>
+            {m.detalhe && <p style={{ fontSize: 14, color: "#cfe3d9", marginTop: 3 }}>{m.detalhe}</p>}
           </div>
+          <span className="flex items-center justify-center" style={{ width: 92, height: 92, flex: "none", borderRadius: 18, background: "#fff" }}><Foto p={p} size={78} radius={10} /></span>
+        </div>
+        <p style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.35, marginTop: 12 }}>{p.nome}{p.marca && !semAcentos(p.nome).includes(semAcentos(p.marca)) ? <span style={{ fontWeight: 400, color: "#cfe3d9" }}> · {p.marca}</span> : null}</p>
+        <div className="flex flex-wrap items-center" style={{ gap: 8, marginTop: 10 }}>
           {poupanca >= 3 && empatados.length <= 1 && (
-            <p className="text-right" style={{ fontSize: 12.5, color: "var(--pj-brand-ink)", fontWeight: 600, lineHeight: 1.35 }}>
-              {poupanca}% mais barato<br />que no {segundo.lojaNome}
-            </p>
+            <span style={{ padding: "4px 11px", borderRadius: 10, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontSize: 15, fontWeight: 700 }}>Menos {poupanca}% que no {segundo.lojaNome}</span>
           )}
+          {[desc ? `−${desc}%` : null, p.promo, p.onde === "loja" ? `Na loja${p.periodo ? ` · ${p.periodo}` : ""}` : null].filter(Boolean).map((t) => (
+            <span key={t} style={{ padding: "4px 11px", borderRadius: 10, background: "rgba(255,255,255,0.13)", fontSize: 14, fontWeight: 600 }}>{t}</span>
+          ))}
         </div>
+        <div className="flex" style={{ gap: 8, marginTop: 16 }}>
+          <button onClick={onLista} disabled={naLista} className="pj-tap press flex items-center justify-center" style={{ ...claro, flex: 1, gap: 7, fontSize: 16, fontWeight: 700, ...(naLista ? { background: "#fff", color: "#0b6b4f" } : { background: "var(--pj-acao)", color: "var(--pj-acao-texto)" }) }}>
+            {naLista ? <><Check size={18} strokeWidth={2.6} aria-hidden /> Na lista</> : <><Plus size={18} strokeWidth={2.6} aria-hidden /> Juntar à lista</>}
+          </button>
+          <button onClick={() => { setAlertaAberto((x) => !x); setAvisoAlerta(""); }} aria-expanded={alertaAberto} aria-label={alerta ? "Alerta de preço ativo" : "Criar alerta de preço"} className="pj-tap press flex items-center justify-center" style={{ ...claro, width: 50, ...(alerta || alertaAberto ? { background: "#fff", color: "#0b6b4f" } : {}) }}>
+            {alerta ? <BellRing size={19} /> : <Bell size={19} />}
+          </button>
+          <button onClick={partilhar} aria-label="Partilhar esta comparação" className="pj-tap press flex items-center justify-center" style={{ ...claro, width: 50 }}><Share2 size={19} /></button>
+        </div>
+        {p.url && (
+          <a href={p.url} target="_blank" rel="noopener noreferrer" onClick={() => evento("comparar_abrir_loja", { loja: p.loja })}
+            className="pj-tap no-underline flex items-center justify-center" style={{ gap: 7, minHeight: 46, marginTop: 4, marginBottom: -8, color: "#fff", fontSize: 15, fontWeight: 600 }}>
+            Ver no {p.lojaNome} <ExternalLink size={16} aria-hidden />
+          </a>
+        )}
+      </div>
 
+      {extra && <div style={{ marginTop: 10, padding: "4px 16px 16px", borderRadius: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
         <AvisoEmbalagem p={p} grande />
-
         <LinhaHistorico historico={historico} valorAtual={v} unidade={modo === "embalagem" ? "embalagem" : p.nomeUnidade || p.unidade} />
-
-        <div className="flex gap-2 mt-4">
-          {p.url && (
-            <a href={p.url} target="_blank" rel="noopener noreferrer" onClick={() => evento("comparar_abrir_loja", { loja: p.loja })}
-              className="pj-tap press flex-1 no-underline flex items-center justify-center gap-1.5"
-              style={{ background: "var(--pj-brand)", color: "#fff", fontSize: 13.5, fontWeight: 600, padding: "11px 0", borderRadius: 12 }}>
-              Ver no {p.lojaNome} <ExternalLink size={14} />
-            </a>
-          )}
-          <button onClick={onLista} disabled={naLista} className="pj-tap press flex items-center justify-center gap-1.5"
-            style={{ background: "var(--pj-subtle)", color: "var(--pj-text)", fontSize: 13.5, fontWeight: 600, padding: "11px 14px", borderRadius: 12, border: 0 }}>
-            {naLista ? <><Check size={14} /> Na lista</> : <><Plus size={14} /> Lista</>}
-          </button>
-          <BotaoAlerta ativo={!!alerta} aberto={alertaAberto} onClick={() => { setAlertaAberto((a) => !a); setAvisoAlerta(""); }} />
-          <button onClick={partilhar} aria-label="Partilhar esta comparação" className="pj-tap press flex items-center justify-center"
-            style={{ background: "var(--pj-subtle)", color: "var(--pj-text)", width: 44, borderRadius: 12, border: 0 }}>
-            <Share2 size={16} />
-          </button>
-        </div>
-        {avisoPartilha && <p role="status" style={{ fontSize: 12.5, color: "var(--pj-brand-ink)", fontWeight: 600, marginTop: 8 }}>{avisoPartilha}</p>}
+        {avisoPartilha && <p role="status" style={{ fontSize: 15, color: "var(--pj-brand-ink)", fontWeight: 600, marginTop: 12 }}>{avisoPartilha}</p>}
 
         {alertaAberto && (
           <CriarAlerta
@@ -291,51 +287,27 @@ function Vencedor({ p, segundo, empatados = [], modo, kg = null, valorDe, onList
           />
         )}
         {avisoAlerta && !alertaAberto && (
-          <p role="status" style={{ fontSize: 12.5, fontWeight: 600, color: "var(--pj-brand-ink)", marginTop: 10 }}>{avisoAlerta}</p>
+          <p role="status" style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)", marginTop: 12 }}>{avisoAlerta}</p>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
 
 /* Uma linha por supermercado: o melhor que cada um tem. É a resposta
    directa a "em que loja compro isto?". */
-function PorLoja({ lojas, melhores, modo, min, empate = false, kg = null, valorDe }) {
+function PorLoja({ lojas, melhores, modo, empate = false, kg = null, valorDe }) {
+  const de = (p) => (valorDe ? valorDe(p) : valorComparacao(p, modo));
+  const linhas = lojas.map((l) => {
+    const p = melhores[l.id];
+    return {
+      id: l.id, nome: l.nome, href: p?.url || null, valor: p ? de(p) : null, sufixo: p ? comoMostrar(p, modo, kg).sufixo : "",
+      sub: !l.ok ? "Não respondeu agora" : !p ? "Não tem este artigo" : [NOTA_LOJA[l.id], p.nome, kg ? detalheQuantidade(p, kg) : p.aoPeso ? "ao peso" : p.quantidade].filter(Boolean).join(" · "),
+    };
+  }).sort((a, b) => (a.valor ?? Infinity) - (b.valor ?? Infinity));
   return (
-    <div style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)", borderRadius: 18, overflow: "hidden" }}>
-      {lojas.map((l, i) => {
-        const p = melhores[l.id];
-        const diff = p && min != null ? Math.round(((valorDe ? valorDe(p) : valorComparacao(p, modo)) - min) * 100) : 0;
-        const m = p ? comoMostrar(p, modo, kg) : null;
-        return (
-          <a key={l.id} href={p?.url || undefined} target="_blank" rel="noopener noreferrer"
-            className="pj-tap no-underline flex items-center gap-3"
-            style={{ padding: "11px 14px", borderTop: i ? "1px solid var(--pj-subtle)" : "none", pointerEvents: p?.url ? "auto" : "none",
-              background: p && diff === 0 ? "var(--pj-brand-wash)" : "transparent",
-              borderLeft: `3px solid ${p && diff === 0 ? "var(--pj-brand)" : "transparent"}` }}>
-            <LogoLoja loja={l.nome} size={34} radius={9} />
-            <span className="min-w-0 flex-1">
-              <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>
-                {l.nome}{NOTA_LOJA[l.id] && <span style={{ fontSize: 11, fontWeight: 500, color: "var(--pj-text-faint)" }}> · {NOTA_LOJA[l.id]}</span>}
-              </span>
-              <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-faint)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {!l.ok ? "Não respondeu agora" : p ? [p.nome, kg ? detalheQuantidade(p, kg) : p.aoPeso ? "ao peso" : p.quantidade].filter(Boolean).join(" · ") : "Não tem este artigo"}
-              </span>
-            </span>
-            {p ? (
-              <span className="text-right flex-none">
-                <Preco valor={m.valor} casas={2} tamanho={18} cor={diff === 0 ? "var(--pj-brand-ink)" : "var(--pj-text)"} />
-                <span style={{ fontSize: 11, fontWeight: 600, color: "var(--pj-text-faint)", marginLeft: 2 }}>{m.sufixo}</span>
-                <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: diff === 0 ? "var(--pj-brand)" : "var(--pj-text-faint)", marginTop: 2 }}>
-                  {diff === 0 ? (empate ? "mesmo preço" : "o mais barato") : `+${eur(diff / 100, 2)} €${m.sufixo}`}
-                </span>
-              </span>
-            ) : (
-              <span style={{ fontSize: 13, color: "var(--pj-text-faint)" }}>—</span>
-            )}
-          </a>
-        );
-      })}
+    <div style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)", borderRadius: 22, padding: "8px 6px 4px" }}>
+      <CorridaLojas linhas={linhas} empate={empate} />
     </div>
   );
 }
@@ -350,14 +322,13 @@ function LinhaProduto({ p, primeira, modo, kg = null, onLista, naLista }) {
     <a href={p.url || undefined} target="_blank" rel="noopener noreferrer"
       className="pj-tap no-underline flex items-center gap-3 flex-1 min-w-0"
       style={{ padding: "10px 4px 10px 14px" }}>
-      <Foto p={p} size={44} radius={8} />
+      <Foto p={p} size={52} radius={10} />
       <span className="min-w-0 flex-1">
-        <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.3, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+        <span style={{ fontSize: 15.5, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.3, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
           {p.nome}
         </span>
-        <span className="flex flex-wrap items-center gap-1.5" style={{ fontSize: 11.5, color: "var(--pj-text-faint)", marginTop: 3 }}>
-          <strong style={{ color: "var(--pj-text-muted)", fontWeight: 600 }}>{p.lojaNome}</strong>
-          {[p.marca, p.aoPeso ? "ao peso" : p.quantidade].filter(Boolean).map((t) => <span key={t}>· {t}</span>)}
+        <span className="flex flex-wrap items-center gap-1.5" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 3 }}>
+          <span><strong style={{ fontWeight: 600 }}>{p.lojaNome}</strong>{[p.marca !== p.lojaNome && p.marca, p.aoPeso ? "ao peso" : p.quantidade].filter(Boolean).map((t) => ` · ${t}`).join("")}</span>
           {desc ? <Etiqueta tom="promo">−{desc}%</Etiqueta> : null}
           {p.onde === "loja" ? <Etiqueta tom="loja">Na loja</Etiqueta> : null}
           {/* Não entra em "mais barato": diz-se porquê (ver valeHoje). */}
@@ -367,8 +338,8 @@ function LinhaProduto({ p, primeira, modo, kg = null, onLista, naLista }) {
         <AvisoEmbalagem p={p} />
       </span>
       <span className="text-right flex-none">
-        <span className="pj-num" style={{ display: "block", fontSize: 14.5, fontWeight: 700, color: "var(--pj-text)" }}>{textoPreco(p, modo, kg)}</span>
-        <span className="pj-num" style={{ display: "block", fontSize: 11.5, color: "var(--pj-text-faint)", marginTop: 2 }}>
+        <span className="pj-num" style={{ display: "block", fontSize: 16.5, fontWeight: 700, color: "var(--pj-text)" }}>{textoPreco(p, modo, kg)}</span>
+        <span className="pj-num" style={{ display: "block", fontSize: 13.5, color: "var(--pj-text-muted)", marginTop: 2 }}>
           {kg && modo !== "embalagem" && p.unidade === "kg" ? `${eur(p.precoUnidade, 2)} €/kg`
             : modo === "embalagem"
             ? `${eur(p.precoUnidade, 2)} €/${p.nomeUnidade || p.unidade}`
@@ -380,8 +351,8 @@ function LinhaProduto({ p, primeira, modo, kg = null, onLista, naLista }) {
     {onLista && p.id && (
       <button onClick={() => onLista(p)} disabled={naLista} aria-label={naLista ? `${p.nome} está na lista` : `Pôr ${p.nome} na lista`}
         className="pj-tap flex items-center justify-center flex-none"
-        style={{ width: 36, height: 36, margin: "0 10px 0 4px", borderRadius: 10, border: 0, background: naLista ? "var(--pj-brand-wash)" : "var(--pj-subtle)", color: naLista ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
-        {naLista ? <Check size={15} /> : <Plus size={15} />}
+        style={{ width: 44, height: 44, margin: "0 10px 0 6px", borderRadius: 13, border: 0, background: naLista ? "var(--pj-brand-wash)" : "var(--pj-subtle)", color: naLista ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
+        {naLista ? <Check size={19} /> : <Plus size={19} />}
       </button>
     )}
     </div>
@@ -396,37 +367,55 @@ const eFrutaLegume = (q) => FRESCOS.has(semAcentos(String(q || "").trim()));
 /* «Quanto queres levar?» — 250 g a 2 kg. */
 function EscolherQuantidade({ kg, onEscolher }) {
   return (
-    <div style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)", borderRadius: 16, padding: "12px 14px" }}>
-      <p id="qtd-fresca" style={{ fontSize: 13.5, fontWeight: 600, color: "var(--pj-text)" }}>Quanto queres levar?</p>
-      <div className="flex gap-1.5 mt-2 flex-wrap" role="radiogroup" aria-labelledby="qtd-fresca">
-        {QUANTIDADES.map((v) => (
-          <button key={v} role="radio" aria-checked={kg === v} onClick={() => onEscolher(v)} className="pj-tap press"
-            style={{ padding: "7px 13px", borderRadius: 999, fontSize: 13, fontWeight: 600,
-              border: `1px solid ${kg === v ? "var(--pj-brand)" : "var(--pj-border)"}`,
-              background: kg === v ? "var(--pj-brand)" : "var(--pj-surface)", color: kg === v ? "#fff" : "var(--pj-text)" }}>
-            {textoPeso(v)}
-          </button>
-        ))}
-      </div>
-      <p style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 8, lineHeight: 1.4 }}>
-        Contamos o que pagas mesmo: ao peso, o €/kg; em saco ou caixa, as embalagens inteiras que tens de levar.
-      </p>
+    <div>
+      <Opcoes fila rotulo="Quanto queres levar?" opcoes={QUANTIDADES.map((v) => [v, textoPeso(v)])} valor={kg} onChange={onEscolher} />
+      <p style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 8, lineHeight: 1.4 }}>Em saco ou caixa, contamos as embalagens inteiras que tens de levar.</p>
     </div>
   );
 }
 
+/* O que se vê antes de pesquisar: o que hoje está mais barato, e onde.
+   Já vem com a página (lib/melhoresArtigos): não faz pedidos. */
+function Montra({ artigos, onVer }) {
+  return (
+    <section>
+      <h2 className="font-display" style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", color: "var(--pj-text)", marginBottom: 12 }}>Hoje compensa aqui</h2>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 132px), 1fr))", gap: 10 }}>
+        {artigos.map((a) => (
+          <button key={a.nome} type="button" onClick={() => onVer(a)} className="pj-tap press text-left" style={{ padding: 14, borderRadius: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" }}>
+            <span className="flex items-center justify-between" style={{ gap: 8 }}>
+              <LogoMini loja={a.ofertas[0].loja} px={34} />
+              <span style={{ padding: "3px 9px", borderRadius: 9, background: "var(--pj-acao)", color: "var(--pj-acao-texto, #14231c)", fontSize: 14, fontWeight: 700 }}>−{a.menos}%</span>
+            </span>
+            <span className="block" style={{ fontSize: 16, fontWeight: 600, marginTop: 12, lineHeight: 1.25 }}>{a.nome}</span>
+            <span className="block font-display pj-num" style={{ fontSize: 25, fontWeight: 600, letterSpacing: "-0.02em", color: "var(--pj-brand-ink)", marginTop: 3, whiteSpace: "nowrap" }}>
+              {eur(a.ofertas[0].valor, 2)} €{a.unidade && a.unidade !== "un" ? <span style={{ fontSize: 14, letterSpacing: 0 }}>/{a.unidade}</span> : null}
+            </span>
+            <span className="block" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 4, lineHeight: 1.35 }}>{a.ofertas[0].loja}, que no {a.ofertas[a.ofertas.length - 1].loja} são {eur(a.ofertas[a.ofertas.length - 1].valor, 2)} €</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* As lojas a responder, uma a uma: percebe-se do que se está à espera. */
 function Esqueleto() {
   return (
-    <div className="px-4 mt-4 flex flex-col gap-3 animate-pulse">
-      <div style={{ height: 230, borderRadius: 20, background: "var(--pj-subtle)" }} />
-      <div style={{ height: 180, borderRadius: 18, background: "var(--pj-subtle)" }} />
+    <div aria-hidden="true" style={{ marginTop: 14, padding: "8px 16px", borderRadius: 22, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+      {["Continente", "Pingo Doce", "Auchan", "Lidl", "Aldi"].map((l, i) => (
+        <div key={l} className="flex items-center pj-espera" style={{ gap: 12, height: 60, animationDelay: `${i * 160}ms` }}>
+          <LogoMini loja={l} px={38} />
+          <span style={{ height: 12, width: `${62 - i * 7}%`, borderRadius: 6, background: "var(--pj-subtle)" }} />
+        </div>
+      ))}
     </div>
   );
 }
 
 /* ── Ecrã ── */
 
-export default function SecaoComparar() {
+export default function SecaoComparar({ melhores = null }) {
   const [texto, setTexto] = useState("");
   const [verMesmoAssim, setVerMesmoAssim] = useState(false);
   const [pesquisa, setPesquisa] = useState("");
@@ -500,7 +489,8 @@ export default function SecaoComparar() {
     setListaCompras(lista);
     let vemDeAlerta = false;
     try { vemDeAlerta = new URLSearchParams(window.location.search).has("q"); } catch {}
-    if (!rec.length && lista.length < 2 && !vemDeAlerta) {
+    // Com a montra (preços que já vieram na página) não é preciso o exemplo.
+    if (!melhores?.artigos?.length && !rec.length && lista.length < 2 && !vemDeAlerta) {
       const dia = Math.floor(Date.now() / 86400000);
       procurar(EXEMPLOS[dia % EXEMPLOS.length], { exemplo: true });
     }
@@ -632,7 +622,7 @@ export default function SecaoComparar() {
                 <span className="truncate" style={{ display: "block", fontSize: 15, fontWeight: 600 }}>
                   {barraLista.resumo ? `Mais barata no ${barraLista.resumo.nome} · ${eur(barraLista.resumo.total, 2)} €` : `Lista: ${barraLista.n} ${barraLista.n === 1 ? "artigo" : "artigos"}`}
                 </span>
-                <span style={{ display: "block", fontSize: 12.5, opacity: 0.85, marginTop: 1 }}>
+                <span style={{ display: "block", fontSize: 14, opacity: 0.9, marginTop: 1 }}>
                   {barraLista.n >= 2 ? "Ver a lista e onde fica mais barata" : "Pesquisa mais um artigo ou abre a lista"}
                 </span>
               </span>
@@ -642,43 +632,40 @@ export default function SecaoComparar() {
         </div>,
         document.body,
       )}
-      {/* Cabeçalho + pesquisa */}
-      <div className="px-4 pt-5 pb-4" style={{ borderBottom: "1px solid var(--pj-border)" }}>
-        <h2 className="font-display" style={{ fontSize: 19, fontWeight: 600, color: "var(--pj-text)", letterSpacing: "-0.01em", lineHeight: 1.2 }}>
-          Onde está mais barato?
-        </h2>
-        <p style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 4 }}>
-          Escreve um produto e comparamos o preço da forma como ele se compra: ao kg, ao litro, à unidade ou ao molho.
-        </p>
+      {/* Pesquisa */}
+      <div className="mx-4 pj-claro" style={{ padding: "18px 18px 16px", borderRadius: 24, background: "#084c39", color: "#fff" }}>
+        <h2 className="font-display" style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.12 }}>Onde está mais barato?</h2>
 
-        <form onSubmit={(e) => { e.preventDefault(); procurar(texto); }} className="mt-4 flex gap-2">
-          <label className="flex-1 flex items-center gap-2" style={{ minWidth: 0, background: "var(--pj-card)", border: "1px solid var(--pj-border)", borderRadius: 14, padding: "0 12px" }}>
-            <Search size={17} style={{ color: "var(--pj-text-faint)", flexShrink: 0 }} />
+        <form onSubmit={(e) => { e.preventDefault(); procurar(texto); }} style={{ marginTop: 14 }}>
+          <label className="flex items-center gap-2" style={{ minWidth: 0, background: "#fff", borderRadius: 16, padding: "0 8px 0 14px", minHeight: 54 }}>
+            <Search size={19} style={{ color: "#5c6b62", flexShrink: 0 }} />
             <input
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               onFocus={() => setFocado(true)}
               // Atraso: deixa o toque numa sugestão chegar antes de a lista fechar.
               onBlur={() => setTimeout(() => setFocado(false), 150)}
-              placeholder="Ex.: laranjas, leite, azeite…"
+              placeholder="Laranjas, leite, azeite…"
               enterKeyHint="search"
               autoComplete="off"
               aria-label="Produto a comparar"
-              style={{ flex: 1, minWidth: 0, background: "transparent", border: 0, outline: "none", fontSize: 16, padding: "12px 0", color: "var(--pj-text)" }}
+              style={{ flex: 1, minWidth: 0, background: "transparent", border: 0, outline: "none", fontSize: 17, padding: "13px 0" }}
+              className="pj-pesquisa"
             />
             {/* Na loja: ler o código de barras em vez de escrever */}
             {temCamara && (
               <button type="button" onClick={() => { setLerCodigo(true); evento("codigo_barras", { acao: "abrir" }); }}
                 aria-label="Ler código de barras" className="pj-tap flex items-center justify-center flex-none rounded-lg"
-                style={{ width: 36, height: 36, marginRight: -6, color: "var(--pj-text-muted)", background: "transparent", border: 0 }}>
-                <ScanBarcode size={19} />
+                style={{ width: 44, height: 44, color: "#0b6b4f", background: "transparent", border: 0 }}>
+                <ScanBarcode size={23} />
               </button>
             )}
           </label>
-          <button type="submit" disabled={normalizar(texto).length < 2 || estado === "a-carregar"} className="pj-tap press"
-            style={{ flexShrink: 0, background: "var(--pj-brand)", color: "#fff", border: 0, borderRadius: 14, padding: "0 16px", fontSize: 14, fontWeight: 600, opacity: normalizar(texto).length < 2 ? 0.5 : 1 }}>
-            Comparar
-          </button>
+{normalizar(texto).length >= 2 && normalizar(texto) !== pesquisa && (
+            <button type="submit" disabled={estado === "a-carregar"} className="pj-tap press w-full" style={{ marginTop: 8, minHeight: 50, border: 0, borderRadius: 16, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontSize: 17, fontWeight: 700 }}>
+              Comparar
+            </button>
+          )}
         </form>
 
         {lerCodigo && (
@@ -688,28 +675,27 @@ export default function SecaoComparar() {
           />
         )}
         {lido && lido.nome === pesquisa && (
-          <p className="mt-2" style={{ fontSize: 12, color: "var(--pj-text-faint)" }}>
+          <p className="mt-2" style={{ fontSize: 14, color: "#cfe3d9" }}>
             Código {lido.codigo} · a comparar «{lido.nome}». Se não for bem isto, escreve o nome.
           </p>
         )}
 
         {sugestoes.length > 0 && (
-          <div className="mt-2" role="listbox" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)", borderRadius: 14, overflow: "hidden" }}>
+          <div className="mt-2" role="listbox" style={{ background: "#fff", borderRadius: 16, overflow: "hidden" }}>
             {sugestoes.map((s, i) => (
               <button key={s} role="option" onMouseDown={(e) => e.preventDefault()} onClick={() => { setFocado(false); procurar(s); }}
                 className="pj-tap w-full text-left flex items-center gap-2"
-                style={{ padding: "10px 14px", fontSize: 14, color: "var(--pj-text)", background: "transparent", border: 0, borderTop: i ? "1px solid var(--pj-subtle)" : "none" }}>
-                <Search size={14} style={{ color: "var(--pj-text-faint)" }} /> {s}
+                style={{ minHeight: 48, padding: "0 16px", fontSize: 16, color: "#14231c", background: "transparent", border: 0, borderTop: i ? "1px solid #eeece4" : "none" }}>
+                <Search size={16} style={{ color: "#5c6b62" }} /> {s}
               </button>
             ))}
           </div>
         )}
 
-        <div className="flex gap-1.5 mt-3 overflow-x-auto no-scrollbar" style={{ marginRight: -16, paddingRight: 16 }}>
+        <div className="flex overflow-x-auto no-scrollbar" style={{ gap: 8, margin: "12px -18px 0", padding: "0 18px" }}>
           {(recentes.length ? recentes : SUGESTOES).map((s) => (
-            <button key={s} onClick={() => procurar(s)} className="pj-tap press flex-none"
-              style={{ fontSize: 12.5, fontWeight: 600, padding: "6px 12px", borderRadius: 999, border: "1px solid var(--pj-border)",
-                background: s === pesquisa ? "var(--pj-brand-wash)" : "var(--pj-card)", color: s === pesquisa ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
+            <button key={s} onClick={() => procurar(s)} aria-pressed={s === pesquisa} className="pj-tap press flex-none"
+              style={{ minHeight: 44, padding: "0 15px", borderRadius: 13, border: 0, fontSize: 15, fontWeight: 600, background: s === pesquisa ? "#fff" : "rgba(255,255,255,0.13)", color: s === pesquisa ? "#084c39" : "#fff", transition: "background-color 180ms ease, color 180ms ease" }}>
               {s}
             </button>
           ))}
@@ -717,37 +703,38 @@ export default function SecaoComparar() {
       </div>
 
       {estado === "inicio" && (
-        <div className="px-4 mt-5 empty:hidden">
-          <ListaAlertas onAbrir={(q) => procurar(q)} />
-        </div>
-      )}
-
-      {estado === "inicio" && listaCompras.length >= 2 && (
-        <div className="px-4 mt-5">
-          <CompararLista itens={listaCompras} nota={false} />
-        </div>
-      )}
-
-      {estado === "inicio" && (
-        <div className="px-4 mt-3">
+        <div className="px-4 flex flex-col" style={{ gap: 28, marginTop: 16 }}>
+          {listaCompras.length >= 2 ? <CompararLista itens={listaCompras} nota={false} />
+            : (
+              <button type="button" onClick={abrirLista} className="pj-tap press w-full text-left flex items-center" style={{ gap: 14, minHeight: 72, padding: "12px 16px", borderRadius: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" }}>
+                <span aria-hidden className="flex items-center justify-center flex-none" style={{ width: 44, height: 44, borderRadius: 14, background: "var(--pj-brand-wash)", color: "var(--pj-brand-ink)" }}><ShoppingCart size={21} /></span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span className="block" style={{ fontSize: 17, fontWeight: 600 }}>{listaCompras.length ? "A tua lista: 1 artigo" : "Faz a tua lista"}</span>
+                  <span className="block" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 1 }}>{listaCompras.length ? "Junta mais um e comparamos o total" : "Dizemos-te em que loja fica mais barata"}</span>
+                </span>
+                <ChevronRight size={20} aria-hidden style={{ flex: "none", color: "var(--pj-text-muted)" }} />
+              </button>
+            )}
+          {melhores?.artigos?.length > 0 && <Montra artigos={melhores.artigos} onVer={(a) => { evento("comparar_montra", { q: a.q }); procurar(a.q); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}
+          <div className="empty:hidden"><ListaAlertas onAbrir={(q) => procurar(q)} /></div>
           {/* Discreto: uma linha; o pormenor abre ao tocar (lib/cobertura). */}
           <NotaCobertura />
         </div>
       )}
 
       {estado === "a-carregar" && (
-        <>
-          <p className="px-4 mt-4" style={{ fontSize: 12.5, color: "var(--pj-text-faint)" }}>A ver os preços de «{pesquisa}» em {N_COMPARADAS} supermercados…</p>
+        <div className="px-4" style={{ marginTop: 18 }}>
+          <p role="status" style={{ fontSize: 16, fontWeight: 600, color: "var(--pj-text)" }}>A ver o preço de «{pesquisa}» em {N_COMPARADAS} supermercados…</p>
           <Esqueleto />
-        </>
+        </div>
       )}
 
       {estado === "erro" && (
         <div className="px-4 mt-5">
           <div style={{ background: "var(--pj-danger-wash)", border: "1px solid var(--pj-danger-border)", borderRadius: 16, padding: 16 }}>
-            <p style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-danger-strong)" }}>{erro}</p>
+            <p style={{ fontSize: 17, fontWeight: 600, color: "var(--pj-danger-strong)" }}>{erro}</p>
             <button onClick={() => procurar(pesquisa)} className="pj-tap press mt-3 flex items-center gap-1.5"
-              style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-danger-strong)", background: "transparent", border: 0, padding: 0 }}>
+              style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-danger-strong)", background: "transparent", border: 0, padding: 0 }}>
               <RefreshCw size={14} /> Tentar outra vez
             </button>
           </div>
@@ -755,19 +742,19 @@ export default function SecaoComparar() {
       )}
 
       {exemplo && estado === "pronto" && (
-        <p className="px-4 mt-4" style={{ fontSize: 12.5, color: "var(--pj-text-faint)" }}>
+        <p className="px-4 mt-4" style={{ fontSize: 15, color: "var(--pj-text-muted)" }}>
           Exemplo de hoje: <strong style={{ color: "var(--pj-text-muted)", fontWeight: 600 }}>{pesquisa}</strong>. Escreve outro produto acima.
         </p>
       )}
 
       {/* O que se pesquisou de facto, quando não foi o que se escreveu. */}
       {estado === "pronto" && troca && !exemplo && (
-        <p className="px-4 mt-3" role="status" style={{ fontSize: 13, color: "var(--pj-text-muted)", lineHeight: 1.45 }}>
+        <p className="px-4 mt-3" role="status" style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.45 }}>
           {troca.vazia
             ? <>Não havia «{troca.de}». Mostramos <b style={{ color: "var(--pj-text)" }}>«{troca.para}»</b>.</>
             : <>A mostrar <b style={{ color: "var(--pj-text)" }}>«{troca.para}»</b>.</>}{" "}
           <button type="button" onClick={() => { setTroca(null); setTexto(troca.de); }} className="pj-tap"
-            style={{ background: "none", border: 0, padding: 0, fontSize: 13, fontWeight: 600, color: "var(--pj-brand-ink)", textDecoration: "underline" }}>
+            style={{ background: "none", border: 0, padding: 0, fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)", textDecoration: "underline" }}>
             Editar
           </button>
         </p>
@@ -778,8 +765,8 @@ export default function SecaoComparar() {
           <div className="flex gap-1 p-1 rounded-xl" role="radiogroup" aria-label="Marca" style={{ background: "var(--pj-subtle)" }}>
             {[["todas", "Todas"], ["propria", "Marca própria"], ["outras", "Outras marcas"]].map(([id, rotulo]) => (
               <button key={id} role="radio" aria-checked={marca === id} onClick={() => { setMarca(id); evento("comparar_marca", { marca: id }); }}
-                className="pj-tap press flex-1" style={{ padding: "8px 0", borderRadius: 9, border: 0, fontSize: 12.5, fontWeight: 600,
-                  background: marca === id ? "var(--pj-card)" : "transparent", color: marca === id ? "var(--pj-text)" : "var(--pj-text-faint)",
+                className="pj-tap press flex-1" style={{ minHeight: 44, borderRadius: 11, border: 0, fontSize: 14.5, fontWeight: 600,
+                  background: marca === id ? "var(--pj-card)" : "transparent", color: marca === id ? "var(--pj-text)" : "var(--pj-text-muted)",
                   boxShadow: marca === id ? "0 1px 3px rgba(20,35,28,0.08)" : "none" }}>
                 {rotulo}
               </button>
@@ -792,19 +779,19 @@ export default function SecaoComparar() {
         // Palavra geral («pão», «leite»): coroar um produto qualquer enganava. Primeiro pergunta-se qual.
         <div className="px-4 mt-5">
           <div style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)", borderRadius: 18, padding: 16 }}>
-            <p style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>«{pesquisa}» é muito geral. Qual?</p>
-            <p style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 6, lineHeight: 1.5 }}>
+            <p style={{ fontSize: 17, fontWeight: 600, color: "var(--pj-text)" }}>«{pesquisa}» é muito geral. Qual?</p>
+            <p style={{ fontSize: 15, color: "var(--pj-text-muted)", marginTop: 6, lineHeight: 1.5 }}>
               Escolhe uma opção para compararmos o mesmo produto em todas as lojas.
             </p>
             <div className="flex gap-2 flex-wrap" style={{ marginTop: 12 }}>
               {opcoesGenerico(pesquisa).map((o) => (
                 <button key={o} onClick={() => procurar(o)} className="pj-tap press"
-                  style={{ padding: "8px 14px", borderRadius: 999, border: "1px solid var(--pj-border)", background: "var(--pj-surface)", fontSize: 13.5, fontWeight: 600, color: "var(--pj-text)" }}>
+                  style={{ minHeight: 46, padding: "0 16px", borderRadius: 14, border: 0, background: "var(--pj-subtle)", fontSize: 16, fontWeight: 600, color: "var(--pj-text)" }}>
                   {o}
                 </button>
               ))}
             </div>
-            <button onClick={() => setVerMesmoAssim(true)} className="pj-tap" style={{ marginTop: 12, background: "transparent", border: 0, padding: 0, fontSize: 13, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
+            <button onClick={() => setVerMesmoAssim(true)} className="pj-tap" style={{ marginTop: 12, background: "transparent", border: 0, padding: 0, fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
               Ver mesmo assim os resultados
             </button>
           </div>
@@ -831,21 +818,21 @@ export default function SecaoComparar() {
             />
 
             <section>
-              <h3 style={{ fontSize: 13, fontWeight: 700, color: "var(--pj-text-muted)", margin: "0 2px 8px" }}>
-                O melhor preço em cada supermercado
+              <h3 className="font-display" style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.02em", color: "var(--pj-text)", margin: "10px 0 12px" }}>
+                Em cada supermercado
               </h3>
-              <PorLoja lojas={dados.lojas.filter((l) => !SO_TALAO.has(l.id) || vista.melhores[l.id])} melhores={vista.melhores} modo={vista.modo} min={vista.min} empate={vista.empatados.length > 1} kg={vista.kg} valorDe={vista.valorDe} />
+              <PorLoja lojas={dados.lojas.filter((l) => !SO_TALAO.has(l.id) || vista.melhores[l.id])} melhores={vista.melhores} modo={vista.modo} empate={vista.empatados.length > 1} kg={vista.kg} valorDe={vista.valorDe} />
             </section>
 
             <section>
               <div className="flex items-center justify-between" style={{ margin: "0 2px 8px" }}>
-                <h3 style={{ fontSize: 13, fontWeight: 700, color: "var(--pj-text-muted)" }}>Todos os resultados</h3>
+                <h3 className="font-display" style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.02em", color: "var(--pj-text)", margin: "10px 0 4px" }}>Todos os produtos</h3>
               </div>
               <div className="flex gap-1.5 mb-2 overflow-x-auto no-scrollbar">
                 {[{ id: null, nome: "Todos" }, ...dados.lojas.filter((l) => l.ok && l.total)].map((l) => (
                   <button key={l.id ?? "todos"} onClick={() => setFiltro(l.id)} className="pj-tap press flex-none"
-                    style={{ fontSize: 12, fontWeight: 600, padding: "5px 11px", borderRadius: 999, border: "1px solid var(--pj-border)",
-                      background: filtro === l.id ? "var(--pj-text)" : "var(--pj-card)", color: filtro === l.id ? "var(--pj-card)" : "var(--pj-text-muted)" }}>
+                    aria-pressed={filtro === l.id} style={{ minHeight: 44, fontSize: 15, fontWeight: 600, padding: "0 15px", borderRadius: 13, border: 0,
+                      background: filtro === l.id ? "var(--pj-brand)" : "var(--pj-subtle)", color: filtro === l.id ? "#fff" : "var(--pj-text)" }}>
                     {l.nome}{l.id ? ` · ${l.total}` : ""}
                   </button>
                 ))}
@@ -853,14 +840,14 @@ export default function SecaoComparar() {
               <div style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)", borderRadius: 18, overflow: "hidden" }}>
                 {vista.principais.map((p, i) => <LinhaProduto key={`${p.loja}-${p.id}-${i}`} p={p} primeira={i === 0} modo={vista.modo} kg={vista.kg} onLista={produtoParaLista} naLista={produtosNaLista.has(`${p.loja}|${p.id}`)} />)}
                 {!vista.principais.length && (
-                  <p style={{ padding: 14, fontSize: 13, color: "var(--pj-text-faint)" }}>Sem resultados diretos nesta loja.</p>
+                  <p style={{ padding: 14, fontSize: 15, color: "var(--pj-text-faint)" }}>Sem resultados diretos nesta loja.</p>
                 )}
               </div>
 
               {vista.outros.length > 0 && (
                 <>
                   <button onClick={() => setVerOutros((v) => !v)} className="pj-tap press w-full flex items-center justify-center gap-1 mt-3"
-                    style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-text-muted)", background: "transparent", border: 0, padding: "6px 0" }}>
+                    style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text-muted)", background: "transparent", border: 0, padding: "6px 0" }}>
                     {verOutros ? "Esconder" : "Ver"} produtos relacionados ({vista.outros.length})
                     <ChevronDown size={15} style={{ transform: verOutros ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
                   </button>
@@ -873,7 +860,7 @@ export default function SecaoComparar() {
               )}
             </section>
 
-            <p className="flex gap-1.5" style={{ fontSize: 11.5, color: "var(--pj-text-faint)", lineHeight: 1.5, margin: "0 2px" }}>
+            <p className="flex gap-1.5" style={{ fontSize: 14, color: "var(--pj-text-muted)", lineHeight: 1.5, margin: "0 2px" }}>
               <Info size={13} style={{ flexShrink: 0, marginTop: 1 }} />
               <span>
                 Preços verificados {tempoDesde(dados.obtidoEm)}. Continente, Pingo Doce e Auchan: preços da loja online
@@ -887,18 +874,18 @@ export default function SecaoComparar() {
             <div style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)", borderRadius: 18, padding: 16 }}>
               {marca !== "todas" ? (
                 <>
-                  <p style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>
+                  <p style={{ fontSize: 17, fontWeight: 600, color: "var(--pj-text)" }}>
                     Sem resultados de {marca === "propria" ? "marca própria" : "outras marcas"} para «{pesquisa}».
                   </p>
-                  <button onClick={() => setMarca("todas")} className="pj-tap mt-2" style={{ background: "transparent", border: 0, padding: 0, fontSize: 13, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
+                  <button onClick={() => setMarca("todas")} className="pj-tap mt-2" style={{ background: "transparent", border: 0, padding: 0, fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
                     Ver todas as marcas
                   </button>
                 </>
               ) : <>
-              <p style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>
+              <p style={{ fontSize: 17, fontWeight: 600, color: "var(--pj-text)" }}>
                 {vista.parecidos.length ? `Nenhum produto é mesmo «${pesquisa}».` : `Não encontrámos «${pesquisa}».`}
               </p>
-              <p style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 6, lineHeight: 1.5 }}>
+              <p style={{ fontSize: 15, color: "var(--pj-text-muted)", marginTop: 6, lineHeight: 1.5 }}>
                 {vista.parecidos.length
                   ? "Não comparamos preços de produtos diferentes. Estes são parecidos; experimenta um nome mais simples."
                   : "Experimenta uma palavra mais simples, como «arroz» em vez de «arroz agulha extra longo»."}

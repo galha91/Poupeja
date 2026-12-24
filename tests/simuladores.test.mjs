@@ -29,3 +29,17 @@ test("símbolos de lojas e postos: ícone do site da marca, nunca iniciais", () 
     assert.doesNotMatch(s, /slice\(0, ?[12]\)\.toUpperCase|clearbit/i, f);
   }
 });
+
+test("o total mostrado numa loja leva também os artigos que nem todas têm", async () => {
+  const { otimizarCabaz, custoForaDaComparacao } = await import("../lib/cabaz.js");
+  const linhas = [
+    { item: { id: 1 }, custos: { a: { custo: 1.1 }, b: { custo: 1.5 } } }, { item: { id: 2 }, custos: { a: { custo: 2.2 }, b: { custo: 2 } } },
+    { item: { id: 3 }, custos: { a: { custo: 3 }, b: { custo: 3 } } }, { item: { id: 4 }, custos: { a: { custo: 1 }, b: { custo: 1 } } },
+    { item: { id: 5 }, custos: { a: { custo: 0.99 } } },
+  ];
+  const r = otimizarCabaz(linhas.map((l) => ({ id: String(l.item.id), custos: Object.fromEntries(Object.entries(l.custos).map(([s, c]) => [s, c.custo])) })), ["a", "b"]);
+  assert.equal(r.unica.loja, "a");
+  assert.equal(r.unica.total, 7.3);
+  assert.equal(custoForaDaComparacao(linhas, r.comparaveis, "a"), 0.99);
+  assert.equal(custoForaDaComparacao(linhas, r.comparaveis, "b"), 0);
+});

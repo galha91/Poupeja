@@ -126,7 +126,7 @@ function BotaoVoltar({ onClick }) {
 }
 
 /* ─── Wrapper Mercados ─── */
-function SecaoMercados({ inicioAba = "comparar" }) {
+function SecaoMercados({ inicioAba = "comparar", melhores = null }) {
   const [sub, setSub] = useState(inicioAba === "folhetos" ? "folhetos" : "comparar");
   return (
     <div className="pb-28 pt-4">
@@ -138,14 +138,15 @@ function SecaoMercados({ inicioAba = "comparar" }) {
           <button
             key={o.id}
             onClick={() => setSub(o.id)}
-            className={`pj-tap press flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${sub === o.id ? "shadow-sm" : ""}`}
-            style={sub === o.id ? { background: "var(--pj-card)", color: "var(--pj-text)" } : { color: "var(--pj-text-faint)" }}
+            aria-pressed={sub === o.id}
+            className={`pj-tap press flex-1 rounded-xl font-semibold transition-all flex items-center justify-center ${sub === o.id ? "shadow-sm" : ""}`}
+            style={{ gap: 7, minHeight: 44, fontSize: 15, border: 0, ...(sub === o.id ? { background: "var(--pj-card)", color: "var(--pj-text)" } : { background: "none", color: "var(--pj-text-muted)" }) }}
           >
-            <o.icon size={13} /> {o.label}
+            <o.icon size={16} aria-hidden /> {o.label}
           </button>
         ))}
       </div>
-      {sub === "comparar" && <SecaoComparar />}
+      {sub === "comparar" && <SecaoComparar melhores={melhores} />}
       {sub === "folhetos" && <SecaoFolhetos />}
     </div>
   );
@@ -761,7 +762,7 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
                     Talões). Nos 5 da barra era um botão a mais por cima de cada
                     ecrã; a lista tem o seu, ao lado do "Partilhar". */}
                 {!NAV.some(n => n.id === tab) && tab !== "lista" && <BotaoVoltar onClick={() => go("inicio")} />}
-                {tab === "mercados"   && <SecaoMercados inicioAba={subTabMercados} />}
+                {tab === "mercados"   && <SecaoMercados inicioAba={subTabMercados} melhores={melhores} />}
                 {tab === "receitas"   && <div className="pb-28 pt-4"><SecaoEmentas setTab={go} custos={custosReceitas} /></div>}
                 {tab === "lojas"      && <SecaoLojas />}
                 {tab === "mobilidade" && <SecaoMobilidade />}

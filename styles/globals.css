@@ -583,3 +583,11 @@ input[type="range"].pj-regua::-moz-range-thumb { width: 16px; height: 16px; bord
 .pj-publica input.pj-num-campo, input.pj-num-campo, .dark input.pj-num-campo { background: transparent !important; border: 0 !important; color: var(--pj-brand-ink) !important; }
 .dark input[type="range"].pj-regua, input[type="range"].pj-regua { background: transparent !important; }
 .dark .pj-lista > summary { background: var(--pj-card); }
+input.pj-pesquisa, .dark input.pj-pesquisa { background: transparent !important; border: 0 !important; color: #14231c !important; }
+input.pj-pesquisa::placeholder, .dark input.pj-pesquisa::placeholder { color: #5c6b62 !important; }
+.pj-espera { animation: pjEspera 1100ms ease-in-out infinite alternate; }
+@keyframes pjEspera { from { opacity: 0.35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pj-espera { animation: none; } }
+.pj-visto { animation: pjVisto 260ms cubic-bezier(.3,1.6,.6,1) both; }
+@keyframes pjVisto { from { transform: scale(0.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pj-visto { animation: none; } }

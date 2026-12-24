@@ -3,14 +3,16 @@ import { RefreshCw, Bell, BellRing, Check, Share2 } from "lucide-react";
 import LogoLoja from "./LogoLoja";
 import ConviteInstalar from "./ConviteInstalar";
 import { useDeslocacao, BotaoCombustivel } from "./DeslocacaoLista";
-import { Preco } from "./Preco";
+import LogoMini from "./LogoMini";
+import ValorVivo from "./ValorVivo";
+import CorridaLojas from "./CorridaLojas";
 import { NotaCobertura } from "./Cobertura";
 import { eur } from "./lib/formato";
 import { detalheQuantidade } from "./lib/quantidadeFresca";
 import { evento } from "./lib/analytics";
 import { registarMarcoConvidado } from "./lib/convidado";
 import { melhoresPorLoja, custoPorLoja, alternativas, exemplosGenerico, textoReferencia, emPromocao } from "./lib/comparacao";
-import { otimizarCabaz, poupancaDaEscolha } from "./lib/cabaz";
+import { otimizarCabaz, poupancaDaEscolha, custoForaDaComparacao } from "./lib/cabaz";
 import { NA_CONTA, nomeCadeia, juntarNomes, TEXTO_COBERTURA } from "./lib/cobertura";
 import { resumoAtual, avaliarVigia } from "./lib/alertas";
 import { registarEscolha, chaveLista, lerRegistos, somarPeriodos } from "./lib/poupancaListas";
@@ -94,7 +96,7 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
   // O resumo vai para o bloco de baixo da lista e para o cartão do Início.
   useEffect(() => {
     onResumo?.(unica ? {
-      loja: unica.loja, nome: nomeCadeia(unica.loja), total: unica.total,
+      loja: unica.loja, nome: nomeCadeia(unica.loja), total: Math.round((unica.total + custoForaDaComparacao(linhas, comparaveis, unica.loja)) * 100) / 100,
       poupanca: grupo.length > 1 ? r.poupancaUnica : 0, artigos: comparaveis.length,
     } : null);
   }, [r]);
@@ -275,6 +277,10 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
     if (!t) return null;
     return d.ligado && d.porCadeia[loja] ? d.porCadeia[loja].total : t.total;
   };
+  // Os totais por loja só somam os artigos que todas têm (regra de lib/cabaz).
+  // O que se paga mesmo numa loja leva também os outros que ela tem.
+  const aMaisDe = (loja) => custoForaDaComparacao(linhas, comparaveis, loja);
+  const parcial = lojasVistas.some((t) => t.emFalta?.length) || linhas.some((l) => Object.keys(l.custos).length && !comparaveis.includes(String(l.item.id)));
   const maisBarata = lojasVistas[0]?.loja;
   const maisCaraVista = lojasVistas[lojasVistas.length - 1]?.loja;
 
@@ -287,13 +293,13 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
   const carroDivisao = d.divisaoCarro && !d.divisaoCarro.faltam ? d.divisaoCarro : null;
   const totalAtual = eDivisao
     ? dv.total + (d.ligado ? (carroDivisao ? carroDivisao.combustivelExtra + (d.porCadeia[unica.loja]?.combustivel || 0) : (d.porCadeia[dv.lojas[0]]?.combustivel || 0)) : 0)
-    : totalDe(atual);
+    : atual ? totalDe(atual) + aMaisDe(atual) : null;
   const totalMaisBarata = maisBarata ? totalDe(maisBarata) : null;
   // Na divisão, a poupança conta-se face a tudo na loja mais barata (com carro, se ligado).
   const poupanca = eDivisao
     ? (carroDivisao ? carroDivisao.saldo : dv.poupanca)
-    : maisCaraVista && totalAtual != null ? Math.max(0, totalDe(maisCaraVista) - totalAtual) : 0;
-  const aMais = !eDivisao && totalAtual != null && totalMaisBarata != null ? totalAtual - totalMaisBarata : 0;
+    : maisCaraVista && atual ? Math.max(0, totalDe(maisCaraVista) - totalDe(atual)) : 0;
+  const aMais = !eDivisao && atual && totalMaisBarata != null ? totalDe(atual) - totalMaisBarata : 0;
 
   // A lista de compras do plano: em cada loja, o produto e o preço a pegar.
   const daDivisao = (l) => dv?.atrib[String(l.item.id)];
@@ -313,12 +319,6 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
     caladas.length > 0 && `${juntarNomes(caladas)} não ${caladas.length > 1 ? "responderam" : "respondeu"}`,
   ].filter(Boolean);
 
-  const chip = (ativo) => ({
-    flex: "none", display: "flex", alignItems: "center", gap: 8, padding: "8px 12px 8px 8px", borderRadius: 14,
-    border: ativo ? "2px solid var(--pj-brand)" : "1px solid var(--pj-border)", margin: ativo ? 0 : 1,
-    background: ativo ? "var(--pj-brand-wash)" : "var(--pj-card)", textAlign: "left",
-  });
-
   function LinhaArtigo({ l, loja }) {
     const c = l.custos[loja];
     const alerta = alertas.find((a) => a.q === l.q);
@@ -330,34 +330,34 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
       <div style={{ padding: "10px 0", borderTop: "1px solid var(--pj-subtle)" }}>
         <div className="flex items-center gap-2">
           <span className="flex-1 min-w-0">
-            <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>
+            <span style={{ display: "block", fontSize: 16, fontWeight: 600, color: "var(--pj-text)" }}>
               {l.item.nome}{l.porPeso ? null : l.item.qty > 1 ? <span style={{ color: "var(--pj-text-faint)", fontWeight: 500 }}> ×{l.item.qty}</span> : null}
               {c?.escolhido && <span style={etiqueta}>a tua escolha</span>}
               {desceu ? <span style={etiqueta}>{aviso.motivo === "desceu" ? "desceu" : "promoção"}</span>
                 : emPromocao(c.produto) && <span style={etiqueta}>promoção</span>}
             </span>
-            <span style={{ display: "block", fontSize: 12, color: "var(--pj-text-muted)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <span style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {c.produto.nome}{l.porPeso ? ` · ${detalheQuantidade(c.produto, l.referencia.qtd)}` : c.produto.quantidade && !c.produto.aoPeso ? ` · ${c.produto.quantidade}` : c.produto.aoPeso ? " · ao peso" : ""}
             </span>
           </span>
           <span style={{ textAlign: "right" }}>
-            <span className="pj-num" style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--pj-text)" }}>{eur(c.custo, 2)} €</span>
+            <span className="pj-num" style={{ display: "block", fontSize: 16, fontWeight: 700, color: "var(--pj-text)" }}>{eur(c.custo, 2)} €</span>
             {l.referencia && textoReferencia(l.referencia, l.porPeso ? 1 : l.item.qty || 1) && (
-              <span style={{ display: "block", fontSize: 11, color: "var(--pj-text-faint)" }}>por {textoReferencia(l.referencia, l.porPeso ? 1 : l.item.qty || 1)}</span>
+              <span style={{ display: "block", fontSize: 15, color: "var(--pj-text-muted)" }}>por {textoReferencia(l.referencia, l.porPeso ? 1 : l.item.qty || 1)}</span>
             )}
           </span>
           {l.dados && (
             <button onClick={() => setAEscolher(aberto ? null : `${l.item.id}|${loja}`)} aria-expanded={aberto} aria-label={`Trocar ${l.item.nome} por outro produto do ${nomeCadeia(loja)}`}
               className="pj-tap flex items-center justify-center flex-none"
-              style={{ height: 30, padding: "0 10px", borderRadius: 999, border: 0, fontSize: 12, fontWeight: 600, background: aberto ? "var(--pj-text)" : "var(--pj-subtle)", color: aberto ? "var(--pj-card)" : "var(--pj-text)" }}>
+              style={{ height: 44, padding: "0 12px", borderRadius: 13, border: 0, fontSize: 14, fontWeight: 600, background: aberto ? "var(--pj-text)" : "var(--pj-subtle)", color: aberto ? "var(--pj-card)" : "var(--pj-text)" }}>
               Trocar
             </button>
           )}
           {l.dados && !eDivisao && (
             <button onClick={() => alternarVigia(l)} aria-pressed={!!alerta} aria-label={alerta ? `Deixar de vigiar ${l.item.nome}` : `Avisar quando ${l.item.nome} descer de preço`}
               className="pj-tap flex items-center justify-center flex-none"
-              style={{ width: 30, height: 30, borderRadius: 999, border: 0, background: alerta ? "var(--pj-brand-wash)" : "transparent", color: alerta ? "var(--pj-brand-ink)" : "var(--pj-text-faint)" }}>
-              {alerta ? <BellRing size={15} /> : <Bell size={15} />}
+              style={{ width: 40, height: 44, borderRadius: 13, border: 0, background: alerta ? "var(--pj-brand-wash)" : "transparent", color: alerta ? "var(--pj-brand-ink)" : "var(--pj-text-faint)" }}>
+              {alerta ? <BellRing size={19} /> : <Bell size={19} />}
             </button>
           )}
         </div>
@@ -369,10 +369,10 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
               return (
                 <button key={s} role="radio" aria-checked={sel} onClick={() => setAtribManual((m) => ({ ...m, [String(l.item.id)]: s }))}
                   className="pj-tap flex items-center gap-1.5"
-                  style={{ padding: "4px 9px 4px 4px", borderRadius: 999, fontSize: 11.5, fontWeight: sel ? 700 : 500,
+                  style={{ minHeight: 44, padding: "0 12px 0 6px", borderRadius: 13, fontSize: 14, fontWeight: sel ? 700 : 500,
                     border: sel ? "1.5px solid var(--pj-brand)" : "1px solid var(--pj-border)", background: sel ? "var(--pj-brand-wash)" : "var(--pj-card)",
                     color: sel ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
-                  <LogoLoja loja={nomeCadeia(s)} size={18} radius={5} />
+                  <LogoLoja loja={nomeCadeia(s)} size={28} radius={8} />
                   <span className="pj-num">{eur(l.custos[s].custo, 2)} €</span>
                 </button>
               );
@@ -388,35 +388,76 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
     <div style={moldura ? { borderRadius: 18, background: "var(--pj-card)", border: "1px solid var(--pj-border)", overflow: "hidden" } : { background: "var(--pj-card)" }}>
       {unica && maisBarata ? (
         <>
-          {/* 1. As lojas, lado a lado. Toca numa para ver a lista lá. */}
-          <div className="flex gap-2" style={{ overflowX: "auto", padding: "14px 16px 4px", scrollbarWidth: "none" }} role="tablist" aria-label="Onde comprar">
-            {lojasVistas.map((t) => {
-              const ativo = atual === t.loja;
-              const tot = totalDe(t.loja);
-              return (
-                <button key={t.loja} role="tab" aria-selected={ativo} onClick={() => setPlano(t.loja)} className="pj-tap press" style={chip(ativo)}>
-                  <LogoLoja loja={nomeCadeia(t.loja)} size={28} radius={8} />
-                  <span>
-                    <span style={{ display: "block", fontSize: 12.5, fontWeight: 600, color: "var(--pj-text)", whiteSpace: "nowrap" }}>{nomeCadeia(t.loja)}</span>
-                    <span className="pj-num" style={{ display: "block", fontSize: 12, fontWeight: 700, color: t.loja === maisBarata ? "var(--pj-brand-ink)" : "var(--pj-text-muted)", whiteSpace: "nowrap" }}>
-                      {t.loja === maisBarata ? `${eur(tot, 2)} €` : `+${eur(tot - totalMaisBarata, 2)} €`}
-                    </span>
-                  </span>
+          {/* 1. A resposta: onde, quanto, quanto se poupa, e a ação. */}
+          <div className="pj-claro" style={{ margin: 14, padding: 18, borderRadius: 24, background: "#084c39", color: "#fff" }}>
+            <div className="flex items-center" style={{ gap: 10 }}>
+              {(eDivisao && dividido ? dv.lojas.slice(0, 3) : [eDivisao ? unica.loja : atual]).map((s) => <LogoMini key={s} loja={nomeCadeia(s)} px={36} />)}
+              <p style={{ fontSize: 16, lineHeight: 1.3, color: "#e3efe9" }}>
+                {eDivisao ? (dividido ? "A dividir por " : "Divide à tua medida") : aMais > 0.005 ? "Tudo no " : "Mais barato no "}
+                {(!eDivisao || dividido) && <strong style={{ color: "#fff" }}>{eDivisao ? juntarNomes(dv.lojas) : nomeCadeia(atual)}</strong>}
+              </p>
+            </div>
+            <p className="font-display pj-num" style={{ fontSize: "clamp(42px, 13vw, 54px)", fontWeight: 600, lineHeight: 1.05, letterSpacing: "-0.03em", marginTop: 8, whiteSpace: "nowrap" }}>
+              <span aria-hidden="true"><ValorVivo v={totalAtual} /> €</span><span className="sr-only" aria-live="polite">{eur(totalAtual, 2)} €</span>
+            </p>
+            <p style={{ fontSize: 15, lineHeight: 1.4, marginTop: 8, color: "#e3efe9" }}>
+              {eDivisao
+                ? (!dividido ? (dv.maximo >= 0.01
+                    ? `Dividir só poupava ${eur(dv.maximo, 2)} €, por isso fica tudo no ${nomeCadeia(unica.loja)}. Toca noutra loja para mudar um artigo.`
+                    : `Fica tudo mais barato no ${nomeCadeia(unica.loja)}. Toca noutra loja para mudar um artigo.`)
+                  : poupanca >= 0.01 ? <><Poupa v={poupanca} /> face a tudo no {nomeCadeia(unica.loja)}{carroDivisao ? ", já com o carro" : ""}</>
+                  : `Fica ${eur(-poupanca, 2)} € mais caro que tudo no ${nomeCadeia(unica.loja)}`)
+                : aMais > 0.005 ? `+${eur(aMais, 2)} € que no ${nomeCadeia(maisBarata)}`
+                : poupanca >= 0.01 ? <><Poupa v={poupanca} /> face ao {nomeCadeia(maisCaraVista)}{d.ligado ? ", já com o carro" : ""}</> : "O mais barato"}
+            </p>
+            {!escolha ? (
+              <button onClick={() => (eDivisao && dividido ? escolher("divisao", null, dv) : escolher("unica", eDivisao ? unica.loja : atual))} className="pj-tap press w-full"
+                style={{ minHeight: 52, marginTop: 16, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", border: 0, borderRadius: 16, padding: "8px 14px", fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>
+                {eDivisao ? (dividido ? `Vou dividir por ${juntarNomes(dv.lojas)}` : `Vou comprar tudo no ${nomeCadeia(unica.loja)}`) : `Vou comprar no ${nomeCadeia(atual)}`}
+              </button>
+            ) : (
+              <p role="status" className="flex items-start gap-2" style={{ fontSize: 15, marginTop: 14, lineHeight: 1.5 }}>
+                <Check size={19} strokeWidth={2.6} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>Poupança de <strong className="pj-num">{eur(escolha.valor, 2)} €</strong> registada. Esta semana: <strong className="pj-num">{eur(escolha.semana, 2)} €</strong>.</span>
+              </p>
+            )}
+          </div>
+
+          {escolha && <div style={{ padding: "0 14px 14px" }}>
+            {escolha && onCriarConta && (
+              // O momento certo: acabou de poupar. Guardar isto é o que a conta dá.
+              <div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 14, background: "var(--pj-brand-wash)" }}>
+                <p style={{ fontSize: 15, fontWeight: 700, color: "var(--pj-text)", lineHeight: 1.35 }}>
+                  Não percas esta poupança
+                </p>
+                <p style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.4, marginTop: 2 }}>
+                  Com conta guardamos a tua lista, o histórico do que poupas e avisamos-te no telemóvel quando algo baixar de preço. Grátis, sem cartão.
+                </p>
+                <button onClick={() => { evento("pedir_conta", { onde: "poupanca", valor: escolha.valor }); registarMarcoConvidado("pediu_conta"); onCriarConta(); }} className="pj-tap press"
+                  style={{ marginTop: 10, padding: "10px 16px", borderRadius: 12, border: 0, background: "var(--pj-brand)", color: "#fff", fontSize: 15, fontWeight: 700 }}>
+                  Criar conta grátis
                 </button>
-              );
-            })}
+              </div>
+            )}
+            {/* Também no momento certo, mas no máximo 1x por semana e nunca por cima do pedido de conta (lib/conviteInstalar). */}
+            {escolha && <ConviteInstalar valor={escolha.valor} convidado={!!onCriarConta} />}
+          </div>}
+
+          {/* 2. As lojas por ordem. Tocar numa mostra a lista lá. */}
+          <div style={{ padding: "0 8px" }}>
+            <CorridaLojas visiveis={4} soDiferenca={parcial} rotulo="Onde comprar" linhas={lojasVistas.map((t) => ({
+              id: t.loja, nome: nomeCadeia(t.loja), valor: totalDe(t.loja), sufixo: "", ativo: atual === t.loja, onClick: () => setPlano(t.loja),
+              sub: t.emFalta?.length ? `Sem ${t.emFalta.length} ${t.emFalta.length === 1 ? "artigo" : "artigos"}` : "Tem a lista toda",
+            }))} />
+            {parcial && <p style={{ fontSize: 14, lineHeight: 1.45, color: "var(--pj-text-muted)", padding: "4px 10px 8px" }}>Diferença nos {comparaveis.length} artigos que todas têm.</p>}
             {dv && (
-              <button role="tab" aria-selected={eDivisao} onClick={() => setPlano("divisao")} className="pj-tap press" style={chip(eDivisao)}>
-                <span className="flex" style={{ marginLeft: 2 }}>
-                  {(dividido ? dv.lojas : porLoja.slice(0, 2).map((t) => t.loja)).slice(0, 3).map((s, i) => <span key={s} style={{ marginLeft: i ? -10 : 0 }}><LogoLoja loja={nomeCadeia(s)} size={24} radius={7} /></span>)}
-                </span>
-                <span>
-                  <span style={{ display: "block", fontSize: 12.5, fontWeight: 600, color: "var(--pj-text)", whiteSpace: "nowrap" }}>Dividir</span>
-                  <span className="pj-num" style={{ display: "block", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", color: dividido && (carroDivisao ? carroDivisao.compensa : dv.poupanca >= 0.01) ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
-                    {!dividido ? "à tua medida"
-                      : carroDivisao ? (carroDivisao.compensa ? `−${eur(carroDivisao.saldo, 2)} €` : "não compensa")
-                      : dv.poupanca >= 0.01 ? `−${eur(dv.poupanca, 2)} €` : "à tua medida"}
-                  </span>
+              <button type="button" aria-pressed={eDivisao} onClick={() => setPlano("divisao")} className="pj-tap press flex items-center w-full text-left" style={{ gap: 12, minHeight: 60, marginTop: 4, padding: "0 10px", border: 0, borderRadius: 16, background: eDivisao ? "var(--pj-brand-wash)" : "var(--pj-subtle)", color: "var(--pj-text)" }}>
+                <span className="flex" style={{ width: 40, flex: "none" }}>{(dividido ? dv.lojas : porLoja.slice(0, 2).map((t) => t.loja)).slice(0, 2).map((s, i) => <span key={s} style={{ marginLeft: i ? -14 : 0 }}><LogoMini loja={nomeCadeia(s)} px={27} /></span>)}</span>
+                <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>Dividir por lojas</span>
+                <span className="pj-num" style={{ fontSize: 15, fontWeight: 700, color: dividido && (carroDivisao ? carroDivisao.compensa : dv.poupanca >= 0.01) ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
+                  {!dividido ? "à tua medida"
+                    : carroDivisao ? (carroDivisao.compensa ? `−${eur(carroDivisao.saldo, 2)} €` : "não compensa")
+                    : dv.poupanca >= 0.01 ? `−${eur(dv.poupanca, 2)} €` : "à tua medida"}
                 </span>
               </button>
             )}
@@ -424,38 +465,19 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
 
           {comparaveisLoja.length > 0 && <BotaoCombustivel d={d} />}
 
-          {/* 2. O plano escolhido: onde, quanto, e a lista para levar. */}
-          <div style={{ padding: "6px 16px 0" }}>
-            <div className="flex items-end justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-display" style={{ fontSize: 22, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.15 }}>
-                  {eDivisao ? (dividido ? juntarNomes(dv.lojas) : "Divide à tua medida") : nomeCadeia(atual)}
-                </p>
-                <p style={{ fontSize: 12.5, fontWeight: 600, marginTop: 3, color: aMais > 0.005 || (eDivisao && poupanca < 0.01) ? "var(--pj-text-muted)" : "var(--pj-brand-ink)" }}>
-                  {eDivisao
-                    ? (!dividido ? (dv.maximo >= 0.01
-                        ? `Dividir só poupava ${eur(dv.maximo, 2)} €, por isso fica tudo no ${nomeCadeia(unica.loja)}. Toca noutra loja para mudar um artigo.`
-                        : `Fica tudo mais barato no ${nomeCadeia(unica.loja)}. Toca noutra loja para mudar um artigo.`)
-                      : poupanca >= 0.01 ? `Poupas ${eur(poupanca, 2)} € face a tudo no ${nomeCadeia(unica.loja)}${carroDivisao ? ", já com o carro" : ""}`
-                      : `Fica ${eur(-poupanca, 2)} € mais caro que tudo no ${nomeCadeia(unica.loja)}`)
-                    : aMais > 0.005 ? `+${eur(aMais, 2)} € que no ${nomeCadeia(maisBarata)}`
-                    : poupanca >= 0.01 ? `Poupas ${eur(poupanca, 2)} €${d.ligado ? ", já com o carro" : ""}` : "O mais barato"}
-                </p>
-              </div>
-              <Preco valor={totalAtual} casas={2} tamanho={28} />
-            </div>
+          <div style={{ padding: "10px 16px 0" }}>
             {d.ligado && !eDivisao && d.porCadeia[atual] && (
-              <p className="pj-num" style={{ fontSize: 11.5, color: "var(--pj-text-faint)", marginTop: 2 }}>
-                {eur(totalDe(atual) - d.porCadeia[atual].combustivel, 2)} € de compras + {eur(d.porCadeia[atual].combustivel, 2)} € de carro ({eur(d.porCadeia[atual].km, 1)} km)
+              <p className="pj-num" style={{ fontSize: 14, color: "var(--pj-text-faint)", marginTop: 2 }}>
+                {eur(totalAtual - d.porCadeia[atual].combustivel, 2)} € de compras + {eur(d.porCadeia[atual].combustivel, 2)} € de carro ({eur(d.porCadeia[atual].km, 1)} km)
               </p>
             )}
             {eDivisao && dividido && (
-              <p className="pj-num" style={{ fontSize: 12, color: "var(--pj-text-muted)", marginTop: 4 }}>
+              <p className="pj-num" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 4 }}>
                 {porLojaDivisao.map((g) => `${nomeCadeia(g.loja)}: ${g.n}\u00a0${g.n === 1 ? "artigo" : "artigos"} ·\u00a0${eur(g.total, 2)}\u00a0€`).join("  ·  ")}
               </p>
             )}
             {eDivisao && carroDivisao && (
-              <p className="pj-num" style={{ fontSize: 11.5, color: "var(--pj-text-faint)", marginTop: 2 }}>
+              <p className="pj-num" style={{ fontSize: 14, color: "var(--pj-text-faint)", marginTop: 2 }}>
                 {carroDivisao.compensa
                   ? `Com o carro: +${eur(carroDivisao.kmExtra, 1)} km e cerca de ${carroDivisao.minutosExtra} min a mais`
                   : `O carro gasta ${eur(carroDivisao.combustivelExtra, 2)} € a mais do que poupas`}
@@ -463,26 +485,26 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
             )}
 
             {avisoVigiar && (
-              <div role="status" style={{ marginTop: 8, fontSize: 12.5, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
+              <div role="status" style={{ marginTop: 8, fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
                 {avisoVigiar}
                 {vigiaEmail && convidadoVigia && <VigiarNoTelemovel dados={vigiaEmail} onFeito={(txt) => { setVigiaEmail(null); setPedirContaVigia(false); setAvisoVigiar(txt); setAlertas(lerAlertas()); }} />}
                 {vigiaEmail && <VigiarPorEmail dados={vigiaEmail} onFeito={(txt) => { setVigiaEmail(null); setPedirContaVigia(false); setAvisoVigiar(txt); setAlertas(lerAlertas()); }} />}
                 {pedirContaVigia && !vigiaEmail && (
                   <button onClick={() => { evento("pedir_conta", { onde: "sino" }); registarMarcoConvidado("pediu_conta"); onCriarConta(); }} className="pj-tap press"
-                    style={{ display: "block", marginTop: 6, padding: "7px 14px", borderRadius: 999, border: 0, background: "var(--pj-brand)", color: "#fff", fontSize: 12.5, fontWeight: 700 }}>
+                    style={{ display: "block", marginTop: 6, padding: "7px 14px", borderRadius: 999, border: 0, background: "var(--pj-brand)", color: "#fff", fontSize: 15, fontWeight: 700 }}>
                     Criar conta grátis · 10 segundos
                   </button>
                 )}
               </div>
             )}
             {desceram.length > 0 && (
-              <p style={{ marginTop: 8, fontSize: 12.5, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
+              <p style={{ marginTop: 8, fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
                 {desceram.length === 1 ? `«${desceram[0].item.nome}» desceu de preço ou está em promoção.` : `${desceram.length} artigos que vigias desceram ou estão em promoção.`}
               </p>
             )}
 
             {emPromo > 0 && (
-              <p style={{ marginTop: 8, fontSize: 12.5, color: "var(--pj-text-muted)" }}>
+              <p style={{ marginTop: 8, fontSize: 15, color: "var(--pj-text-muted)" }}>
                 <strong style={{ color: "var(--pj-brand-ink)" }}>{emPromo === 1 ? "1 artigo" : `${emPromo} artigos`} em promoção</strong> {eDivisao ? "nesta divisão" : `no ${nomeCadeia(atual)}`}, já {emPromo === 1 ? "contado" : "contados"} no total.
               </p>
             )}
@@ -493,26 +515,26 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
                 : linhas.filter((l) => l.custos[atual]).map((l) => <LinhaArtigo key={l.item.id} l={l} loja={atual} />)}
               {/* Há noutra loja, não nesta */}
               {naoHa.some((l) => Object.keys(l.custos).length) && (
-                <p style={{ fontSize: 12, color: "var(--pj-text-faint)", padding: "10px 0", borderTop: "1px solid var(--pj-subtle)" }}>
+                <p style={{ fontSize: 14, color: "var(--pj-text-faint)", padding: "10px 0", borderTop: "1px solid var(--pj-subtle)" }}>
                   Não há {eDivisao ? "aqui" : `no ${nomeCadeia(atual)}`}: {naoHa.filter((l) => Object.keys(l.custos).length).map((l) => l.item.nome).join(", ")}
                 </p>
               )}
               {/* Não entram na conta: gerais demais, ou sem produto que seja mesmo o artigo */}
               {linhas.some((l) => !Object.keys(l.custos).length) && (
                 <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 12, background: "var(--pj-subtle)" }}>
-                  <p style={{ fontSize: 12.5, fontWeight: 600, color: "var(--pj-text)" }}>Fora da conta</p>
+                  <p style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>Fora da conta</p>
                   {linhas.filter((l) => l.generico).map((l) => (
-                    <p key={l.item.id} style={{ fontSize: 12.5, color: "var(--pj-text-muted)", lineHeight: 1.45, marginTop: 4 }}>
+                    <p key={l.item.id} style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.45, marginTop: 4 }}>
                       «{l.item.nome}» é muito geral. Escreve qual: {exemplosGenerico(l.item.nome)}.
                     </p>
                   ))}
                   {linhas.filter((l) => l.erro && !l.generico).length > 0 && (
-                    <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", lineHeight: 1.45, marginTop: 4 }}>
+                    <p style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.45, marginTop: 4 }}>
                       Não consegui ver os preços de {linhas.filter((l) => l.erro && !l.generico).map((l) => `«${l.item.nome}»`).join(", ")}. Toca em atualizar (↻) para tentar de novo.
                     </p>
                   )}
                   {linhas.filter((l) => !l.generico && !l.erro && !Object.keys(l.custos).length).length > 0 && (
-                    <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", lineHeight: 1.45, marginTop: 4 }}>
+                    <p style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.45, marginTop: 4 }}>
                       Sem produto que seja mesmo {linhas.filter((l) => !l.generico && !l.erro && !Object.keys(l.custos).length).map((l) => `«${l.item.nome}»`).join(", ")}. Experimenta um nome mais simples (ex.: «arroz», «leite»).
                     </p>
                   )}
@@ -523,52 +545,22 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
 
           {/* 3. A ação. */}
           <div style={{ padding: "12px 16px 14px" }}>
-            {!escolha ? (
-              <button onClick={() => (eDivisao && dividido ? escolher("divisao", null, dv) : escolher("unica", eDivisao ? unica.loja : atual))} className="pj-tap press w-full"
-                style={{ background: "var(--pj-brand)", color: "#fff", border: 0, borderRadius: 12, padding: "13px 0", fontSize: 14.5, fontWeight: 600 }}>
-                {eDivisao ? (dividido ? `Vou dividir por ${juntarNomes(dv.lojas)}` : `Vou comprar tudo no ${nomeCadeia(unica.loja)}`) : `Vou comprar no ${nomeCadeia(atual)}`}
-              </button>
-            ) : (
-              <p role="status" className="flex items-start gap-2" style={{ fontSize: 13, color: "var(--pj-text)", lineHeight: 1.5 }}>
-                <Check size={16} style={{ color: "var(--pj-brand-ink)", flexShrink: 0, marginTop: 2 }} />
-                <span>
-                  Poupança de <strong className="pj-num">{eur(escolha.valor, 2)} €</strong> registada. Esta semana: <strong className="pj-num">{eur(escolha.semana, 2)} €</strong>.
-                </span>
-              </p>
-            )}
             {vigiaveis.length >= 2 && (
               <button onClick={vigiarTudo} className="pj-tap press w-full flex items-center justify-center gap-2"
-                style={{ marginTop: 8, background: "var(--pj-brand-wash)", color: "var(--pj-brand-ink)", border: 0, borderRadius: 12, padding: "11px 0", fontSize: 13.5, fontWeight: 600 }}>
+                style={{ marginTop: 8, background: "var(--pj-brand-wash)", color: "var(--pj-brand-ink)", border: 0, borderRadius: 12, padding: "11px 0", fontSize: 15, fontWeight: 600 }}>
                 <Bell size={15} aria-hidden /> Avisar-me quando algum destes baixar
               </button>
             )}
             {/* Mostrar a alguém: é assim que a app chega a mais gente. */}
             <button onClick={partilharResultado} className="pj-tap press w-full flex items-center justify-center gap-2"
-              style={{ marginTop: 8, background: "var(--pj-subtle)", color: "var(--pj-text)", border: 0, borderRadius: 12, padding: "11px 0", fontSize: 13.5, fontWeight: 600 }}>
+              style={{ marginTop: 8, background: "var(--pj-subtle)", color: "var(--pj-text)", border: 0, borderRadius: 12, padding: "11px 0", fontSize: 15, fontWeight: 600 }}>
               <Share2 size={15} aria-hidden /> {partilhado || "Partilhar este resultado"}
             </button>
             {depoisDaAcao}
-            {escolha && onCriarConta && (
-              // O momento certo: acabou de poupar. Guardar isto é o que a conta dá.
-              <div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 14, background: "var(--pj-brand-wash)" }}>
-                <p style={{ fontSize: 13.5, fontWeight: 700, color: "var(--pj-text)", lineHeight: 1.35 }}>
-                  Não percas esta poupança
-                </p>
-                <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", lineHeight: 1.4, marginTop: 2 }}>
-                  Com conta guardamos a tua lista, o histórico do que poupas e avisamos-te no telemóvel quando algo baixar de preço. Grátis, sem cartão.
-                </p>
-                <button onClick={() => { evento("pedir_conta", { onde: "poupanca", valor: escolha.valor }); registarMarcoConvidado("pediu_conta"); onCriarConta(); }} className="pj-tap press"
-                  style={{ marginTop: 10, padding: "10px 16px", borderRadius: 12, border: 0, background: "var(--pj-brand)", color: "#fff", fontSize: 13.5, fontWeight: 700 }}>
-                  Criar conta grátis
-                </button>
-              </div>
-            )}
-            {/* Também no momento certo, mas no máximo 1x por semana e nunca por cima do pedido de conta (lib/conviteInstalar). */}
-            {escolha && <ConviteInstalar valor={escolha.valor} convidado={!!onCriarConta} />}
           </div>
         </>
       ) : (
-        <p style={{ padding: 16, fontSize: 13.5, color: "var(--pj-text-muted)", lineHeight: 1.5 }}>
+        <p style={{ padding: 16, fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.5 }}>
           Não encontrámos preços para estes artigos. Experimenta nomes mais simples (ex.: «arroz», «leite»).
         </p>
       )}
@@ -585,7 +577,7 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
       {nota && <div style={{ padding: "0 16px 10px" }}><NotaCobertura /></div>}
       {/* O Mercadona só entra com talões: pede um a quem lá compra. */}
       {!linhas.some((l) => l.custos?.mercadona) && (
-        <p style={{ padding: "0 16px 12px", fontSize: 12, color: "var(--pj-text-faint)", lineHeight: 1.5 }}>
+        <p style={{ padding: "0 16px 12px", fontSize: 14, color: "var(--pj-text-faint)", lineHeight: 1.5 }}>
           Compras no Mercadona? Não vende online: os preços entram com os talões que as pessoas leem.{" "}
           <a href="/?atalho=taloes" onClick={() => evento("talao_pedido", { onde: "resultado_lista", loja: "mercadona" })} style={{ color: "var(--pj-brand-ink)", fontWeight: 600 }}>Ler um talão</a>
         </p>
@@ -594,7 +586,9 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
   );
 }
 
-const etiqueta = { marginLeft: 6, padding: "1px 6px", borderRadius: 999, background: "var(--pj-brand-wash)", color: "var(--pj-brand-ink)", fontSize: 10.5, fontWeight: 700, verticalAlign: "1px" };
+const Poupa = ({ v }) => <span style={{ display: "inline-block", padding: "3px 9px", borderRadius: 9, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontWeight: 700, whiteSpace: "nowrap" }}>Poupas <ValorVivo v={v} /> €</span>;
+
+const etiqueta = { marginLeft: 6, padding: "1px 6px", borderRadius: 999, background: "var(--pj-brand-wash)", color: "var(--pj-brand-ink)", fontSize: 15, fontWeight: 700, verticalAlign: "1px" };
 
 /*
  * Lista de produtos para um artigo: os que são mesmo o artigo, ordenados
@@ -604,7 +598,7 @@ function EscolherProduto({ dados, loja, atualId, onEscolher }) {
   const modo = dados.modo || "unidade";
   const valor = (p) => (modo === "embalagem" ? p.preco : p.precoUnidade);
   const lista = alternativas(dados).filter((p) => !loja || p.loja === loja).sort((a, b) => valor(a) - valor(b));
-  if (lista.length < 2) return <p style={{ fontSize: 12, color: "var(--pj-text-faint)", padding: "8px 0 0" }}>Não há outro produto destes no {nomeCadeia(loja)}.</p>;
+  if (lista.length < 2) return <p style={{ fontSize: 14, color: "var(--pj-text-faint)", padding: "8px 0 0" }}>Não há outro produto destes no {nomeCadeia(loja)}.</p>;
   return (
     <div style={{ marginTop: 8, borderRadius: 12, border: "1px solid var(--pj-border)", overflow: "hidden", maxHeight: 300, overflowY: "auto" }}>
       {lista.map((p, i) => {
@@ -615,12 +609,12 @@ function EscolherProduto({ dados, loja, atualId, onEscolher }) {
             style={{ padding: "9px 12px", borderTop: i ? "1px solid var(--pj-subtle)" : 0, borderLeft: 0, borderRight: 0, borderBottom: 0, background: ativo ? "var(--pj-brand-wash)" : "transparent" }}>
             <span className="flex items-center justify-center flex-none" style={{ width: 16, color: "var(--pj-brand-ink)" }}>{ativo ? <Check size={15} /> : null}</span>
             <span className="flex-1 min-w-0">
-              <span style={{ display: "block", fontSize: 13, fontWeight: ativo ? 700 : 500, color: "var(--pj-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.nome}</span>
-              <span style={{ display: "block", fontSize: 11, color: "var(--pj-text-faint)" }}>
+              <span style={{ display: "block", fontSize: 15, fontWeight: ativo ? 700 : 500, color: "var(--pj-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.nome}</span>
+              <span style={{ display: "block", fontSize: 14, color: "var(--pj-text-faint)" }}>
                 {[i === 0 ? "o mais barato" : null, p.marca, p.aoPeso ? "ao peso" : p.quantidade].filter(Boolean).join(" · ")}
               </span>
             </span>
-            <span className="pj-num text-right flex-none" style={{ fontSize: 12.5, fontWeight: 600, color: "var(--pj-text)" }}>
+            <span className="pj-num text-right flex-none" style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>
               {modo === "embalagem" ? `${eur(p.preco, 2)} €` : `${eur(p.precoUnidade, 2)} €/${p.nomeUnidade || p.unidade}`}
             </span>
           </button>
