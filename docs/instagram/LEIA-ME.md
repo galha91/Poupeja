@@ -27,7 +27,14 @@ de um minuto por vídeo. A música é original, feita no próprio ficheiro.
 | `key_pre`, `key_val`, `key_sub` | sim | | a frase-chave |
 | `badge`, `badge_sub` | | sim | a conclusão |
 | `cta1` | sim | | "Comenta PALAVRA" |
-| `jantar` | opcional | | `{nome, preco, foto}`; `foto` é o nome em `public/receitas/fotos` |
+
+Um vídeo, uma ideia: o reel de preços não leva jantar (um campo `jantar` no
+spec é ignorado). O jantar tem um reel só dele.
+
+`"formato": "jantar"`: `hook`, `itens` (3 a 6 ingredientes), `note` (quanto
+custa ao todo e o que fica de fora), `cta1` e `jantar` = `{nome, preco, foto}`,
+com `preco` por pessoa ("2,43 €") e `foto` = nome em `public/receitas/fotos`.
+Os valores leem-se na página da receita no site, no próprio dia.
 
 `slides`: os mesmos tipos do gerador antigo (`cover`, `bars`, `big`, `cta`),
 com `numbered` e `story` (true = 9:16).
