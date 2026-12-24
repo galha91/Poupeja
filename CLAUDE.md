@@ -100,7 +100,9 @@ abre onde se estava.
 
 **Blocos verdes na app:** cada ecrã abre com a resposta num `Painel`
 (`UiSimples.jsx`), com `NUMERO_PAINEL` e `BotaoPainel`. Sem contadores a zero:
-quem ainda não tem dados vê o primeiro passo. Os separadores são `Separadores`.
+quem ainda não tem dados vê o primeiro passo. As Contas não têm bloco:
+sem dados são uma folha para preencher (`FolhaInicial`), com dados o total está
+na própria página. Os separadores são `Separadores`.
 
 **Compras:** a pesquisa e o resultado são blocos verdes; as lojas aparecem em
 `CorridaLojas.jsx` (trocam de lugar quando os preços mudam). Antes de
