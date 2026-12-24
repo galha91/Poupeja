@@ -2,6 +2,10 @@ import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import CARROS_EV from "./data/carrosEV";
 import { Preco } from "./Preco";
+import LogoPosto from "./LogoPosto";
+import ValorVivo from "./ValorVivo";
+import useTrocarLugar from "./useTrocarLugar";
+import { Deslizar, paraNumero } from "./PecasSimulador";
 import { eur } from "./lib/formato";
 import { FONTES } from "./lib/fontes";
 import DescontosCombustivel from "./DescontosCombustivel";
@@ -158,72 +162,6 @@ function LinhaTarifa({ tarifa, className = "" }) {
 }
 
 /* ─── inline SVG logos para marcas sem logo no Clearbit ─── */
-const BRAND_LOGOS = {
-  prio: (s) => (
-    <svg viewBox="0 0 44 44" width={s} height={s}>
-      <rect width="44" height="44" rx="10" fill="#00a04b"/>
-      <path d="M22 7 C20 12 13 19 13 25 C13 29.97 17.03 34 22 34 C26.97 34 31 29.97 31 25 C31 19 24 12 22 7Z" fill="white"/>
-      <text x="22" y="41" textAnchor="middle" fill="white" fontWeight="900" fontSize="7" fontFamily="Arial,sans-serif" letterSpacing="0.5">prio</text>
-    </svg>
-  ),
-  plenergy: (s) => (
-    <svg viewBox="0 0 44 44" width={s} height={s}>
-      <rect width="44" height="44" rx="10" fill="#ff6600"/>
-      <text x="22" y="21" textAnchor="middle" fill="white" fontWeight="900" fontSize="13" fontFamily="Arial,sans-serif">PL</text>
-      <text x="22" y="33" textAnchor="middle" fill="white" fontWeight="700" fontSize="7.5" fontFamily="Arial,sans-serif" letterSpacing="0.5">ENERGY</text>
-    </svg>
-  ),
-  eclerc: (s) => (
-    <svg viewBox="0 0 44 44" width={s} height={s}>
-      <rect width="44" height="44" rx="10" fill="#003189"/>
-      <text x="22" y="25" textAnchor="middle" fill="white" fontWeight="900" fontSize="16" fontFamily="Arial,sans-serif">E.</text>
-      <text x="22" y="35" textAnchor="middle" fill="white" fontWeight="700" fontSize="6.5" fontFamily="Arial,sans-serif" letterSpacing="0.3">Leclerc</text>
-    </svg>
-  ),
-};
-
-/* ─── brand logo domains for Clearbit / Google favicons ─── */
-const BRAND_DOMAINS = {
-  galp:        "galp.com",
-  bp:          "bp.com",
-  shell:       "shell.com",
-  repsol:      "repsol.com",
-  cepsa:       "cepsa.com",
-  moeve:       "moeve.com",
-  prio:        "prioenergy.pt",
-  intermarche: "intermarche.pt",
-  auchan:      "auchan.pt",
-  petroprix:   "petroprix.com",
-  total:       "totalenergies.com",
-  esso:        "esso.com",
-};
-
-const POSTO_CORES = {
-  galp: "#e63329", bp: "#007a33", repsol: "#ff6b00", intermarché: "#e2001a",
-  intermarche: "#e2001a", cepsa: "#0077c8", moeve: "#00a39b", prio: "#6dc82a",
-  esso: "#e60000", shell: "#f7a600", auchan: "#e2001a", petroprix: "#003087",
-  total: "#e30613", totalenergies: "#e30613", "prio energy": "#6dc82a",
-  plenergy: "#ff6600", eclerc: "#003189",
-};
-
-function resolverMarca(nome) {
-  if (!nome) return { cor: "#5f718c", logoKey: null };
-  const key = nome.toLowerCase().trim();
-  const ALIASES = {
-    "intermarché": "intermarche", "intermarche": "intermarche",
-    "prio energy": "prio", "totalenergies": "total",
-    "moeve": "moeve", "cepsa": "cepsa",
-    "e.leclerc": "eclerc", "e. leclerc": "eclerc", "leclerc": "eclerc",
-    "plenergy": "plenergy", "pl energy": "plenergy",
-  };
-  const ALL_KEYS = new Set([...Object.keys(BRAND_LOGOS), ...Object.keys(BRAND_DOMAINS)]);
-  const logoKey = ALIASES[key]
-    || (ALL_KEYS.has(key) ? key : null)
-    || [...ALL_KEYS].find(k => key.startsWith(k) || k.startsWith(key.split(" ")[0]))
-    || null;
-  const cor = POSTO_CORES[logoKey || key] || "#5f718c";
-  return { cor, logoKey };
-}
 const EST = {
   "disponível": { dot: "bg-[color:var(--pj-brand)]", txt: "text-[color:var(--pj-brand-ink)]", label: "Disponível", border: "border-[color:var(--pj-border)]" },
   "ocupado":    { dot: "bg-[color:var(--pj-danger)]",     txt: "text-[color:var(--pj-danger)]",     label: "Ocupado",    border: "border-[color:var(--pj-danger-border)]" },
@@ -278,40 +216,6 @@ function FonteBadge({ fonte, atualizadoEm, href }) {
   );
 }
 
-function LogoPosto({ posto, size = 44 }) {
-  const s = size;
-  const { cor, logoKey } = resolverMarca(posto);
-  const [nivel, setNivel] = useState(0);
-  const iniciais = posto.slice(0, 2).toUpperCase();
-  if (logoKey && BRAND_LOGOS[logoKey]) {
-    return (
-      <div className="rounded-xl overflow-hidden flex-shrink-0" style={{ width: s, height: s }}>
-        {BRAND_LOGOS[logoKey](s)}
-      </div>
-    );
-  }
-  const dominio = logoKey && BRAND_DOMAINS[logoKey];
-  const fontes = dominio ? [
-    `https://logo.clearbit.com/${dominio}?size=80`,
-    `https://www.google.com/s2/favicons?domain=${dominio}&sz=128`,
-  ] : [];
-  return (
-    <div
-      className="rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0"
-      style={{ width: s, height: s, backgroundColor: cor + "18", border: `1.5px solid ${cor}33` }}
-    >
-      {nivel < fontes.length ? (
-        <img
-          src={fontes[nivel]} alt={posto}
-          onError={() => setNivel(n => n + 1)}
-          style={{ width: s * 0.72, height: s * 0.72, objectFit: "contain" }}
-        />
-      ) : (
-        <span style={{ fontSize: s * 0.32, fontWeight: 900, color: cor }}>{iniciais}</span>
-      )}
-    </div>
-  );
-}
 
 function ErroCard({ onRetry, titulo = "Sem dados de momento", sub = "A fonte não respondeu agora mesmo. Tenta novamente daqui a pouco." }) {
   return (
@@ -509,6 +413,10 @@ function SubCombustiveis() {
   const [soFavoritos, setSoFavoritos] = useState(false);
   const [descontos, setDescontos]   = useState({});        // "o meu desconto", por marca (lib/descontosCombustivel)
   useEffect(() => { setDescontos(lerDescontos()); }, []);
+  const [litros, setLitros]         = useState("50");      // o depósito desta pessoa, guardado
+  useEffect(() => { try { const l = localStorage.getItem("poupeja_litros"); if (l) setLitros(l); } catch {} }, []);
+  const mudarLitros = (v) => { setLitros(v); try { localStorage.setItem("poupeja_litros", v); } catch {} };
+  const nLitros = paraNumero(litros);
   const [vista, setVista]           = useState("lista");   // "lista" | "mapa"
 
   useEffect(() => { setHistorico(lerHistorico()); }, []);
@@ -614,7 +522,7 @@ function SubCombustiveis() {
       if (Math.abs(dA - dB) > 0.001) return dA - dB;
       return a.preco - b.preco;
     }
-    if (Math.abs(a.preco - b.preco) > 0.001) return a.preco - b.preco;
+    if (Math.abs(a.preco - b.preco) > 0.0005) return a.preco - b.preco;
     const dA = a.distancia != null ? parseFloat(a.distancia) : 9999;
     const dB = b.distancia != null ? parseFloat(b.distancia) : 9999;
     return dA - dB;
@@ -642,82 +550,69 @@ function SubCombustiveis() {
   const melhor      = maisBarato;
   const min         = maisBarato?.preco || 0;
   const max         = doTipo.reduce((m, e) => Math.max(m, e.preco), 0);
+  const idPosto     = (e, i) => e.id || `${e.nome || e.posto}-${e.municipio || ""}-${e.distancia ?? i}`;
+  const listaRef    = useTrocarLugar(`${ordenar}|${tipoAtivo}|${filtrados.length}|${filtrados.slice(0, 12).map(idPosto).join()}`);
 
   return (
     <div>
       {/* Hero — card editorial. Com a DGEG em baixo e sem preço guardado
           ficava um cartão só com o título; o aviso de erro mais abaixo chega. */}
       {!(erro && !loading && tiposDisponiveis.length === 0) && (
-      <div className="mx-4 mb-4 card overflow-hidden">
-        <div className="px-5 pt-4 pb-4">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-[color:var(--pj-subtle)] flex items-center justify-center">
-                <Fuel size={15} className="text-[color:var(--pj-accent)]" />
-              </div>
-              <span className="text-[11px] font-semibold text-[color:var(--pj-text-faint)] uppercase tracking-[0.09em]">
-                {locNome ? `Melhor preço · ${raio} km` : "Melhor preço · DGEG"}
-              </span>
-            </div>
-            <button onClick={() => carregar()} aria-label="Atualizar preços" className="press w-8 h-8 bg-[color:var(--pj-subtle)] rounded-xl flex items-center justify-center">
-              <RefreshCw size={14} className={`text-[color:var(--pj-text-muted)] ${loading ? "animate-spin" : ""}`} />
+      <div className="mx-4 mb-4 pj-claro" style={{ borderRadius: 24, background: "#084c39", color: "#fff", overflow: "hidden" }}>
+        <div className="px-5 pt-4 pb-5">
+          <div className="flex items-center justify-between" style={{ gap: 10 }}>
+            <p style={{ fontSize: 15, color: "#cfe3d9" }}>{locNome && loc ? `Melhor preço a ${raio} km` : "Melhor preço do país"}</p>
+            <button onClick={() => carregar()} aria-label="Atualizar preços" className="press pj-tap flex items-center justify-center" style={{ width: 44, height: 44, margin: "-6px -10px -6px 0", border: 0, background: "none", color: "#cfe3d9" }}>
+              <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
             </button>
           </div>
-
-          {loading ? (
-            <div className="flex items-center gap-2 py-1">
-              <div className="w-5 h-5 rounded-full border-2 border-[color:var(--pj-border)] border-t-[color:var(--pj-accent)] animate-spin" />
-              <span className="text-xs font-semibold text-[color:var(--pj-text-faint)]">A obter preços…</span>
-            </div>
+          {loading && !melhor ? (
+            <p style={{ fontSize: 16, padding: "14px 0" }}>A obter preços…</p>
           ) : melhor ? (
             <>
-              <p className="text-[12px] font-semibold text-[color:var(--pj-text-muted)]">{tipoAtivo}</p>
-              <p className="mt-1">
-                <Preco valor={melhor.preco} casas={3} tamanho={34} cor="var(--pj-text)" />
-                <span className="text-sm font-semibold text-[color:var(--pj-text-faint)] ml-1">por litro</span>
+              <p className="font-display pj-num" style={{ fontSize: "clamp(40px, 13vw, 52px)", fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1.05, marginTop: 2, whiteSpace: "nowrap" }}>
+                <ValorVivo v={melhor.preco} casas={3} /> €<span style={{ fontSize: 17, letterSpacing: 0, fontWeight: 500 }}> /litro</span>
               </p>
-              {melhor.desconto ? (
-                <p className="pj-num text-[11px] font-semibold text-[color:var(--pj-brand-ink)] mt-1">
-                  Com o teu desconto de {String(melhor.desconto).replace(".", ",")} cênt. · afixado {eur(melhor.precoAfixado, 3)} €
-                </p>
-              ) : null}
-              {/*
-                Sem localização isto não é um posto — é a marca com o
-                preço mais baixo do país. O pino de mapa ao lado de
-                "Galp" dava a entender que havia ali uma morada.
-              */}
-              <p className="text-[12px] text-[color:var(--pj-text-muted)] mt-2 flex items-center gap-1">
-                {locNome
-                  ? <MapPin size={11} className="text-[color:var(--pj-text-faint)]" />
-                  : <Fuel size={11} className="text-[color:var(--pj-text-faint)]" />}
-                {melhor.nome || melhor.posto}
-                {melhor.distancia && <span className="pj-num text-[color:var(--pj-text-faint)]">· {km(melhor.distancia)}</span>}
-              </p>
-              {/* Um toque até ao posto: antes era descer à lista e procurá-lo. */}
-              {locNome && melhor.lat && melhor.lon && (
-                <button onClick={() => navegarPara(melhor)} className="pj-tap press inline-flex items-center gap-2 mt-3 px-4 py-2.5 rounded-xl bg-[color:var(--pj-brand)] text-white text-[13.5px] font-semibold">
-                  <Navigation size={15} /> Ir para lá
-                </button>
-              )}
+              <div className="flex items-center" style={{ gap: 11, marginTop: 12 }}>
+                <LogoPosto posto={melhor.marca || melhor.posto || melhor.nome} size={42} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  {/* Sem localização isto é uma marca, não um posto: nada de morada. */}
+                  <p className="truncate" style={{ fontSize: 16, fontWeight: 600 }}>{melhor.nome || melhor.posto}</p>
+                  <p className="pj-num" style={{ fontSize: 14, color: "#cfe3d9" }}>
+                    {melhor.desconto ? `Já com ${String(melhor.desconto).replace(".", ",")} cênt. de desconto` : melhor.distancia ? `a ${km(melhor.distancia)}` : tipoAtivo}
+                  </p>
+                </div>
+                {/* Um toque até ao posto: antes era descer à lista e procurá-lo. */}
+                {loc && melhor.lat && melhor.lon && (
+                  <button onClick={() => navegarPara(melhor)} className="pj-tap press inline-flex items-center" style={{ gap: 7, minHeight: 46, padding: "0 16px", borderRadius: 14, border: 0, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontSize: 15, fontWeight: 700 }}>
+                    <Navigation size={16} /> Ir
+                  </button>
+                )}
+              </div>
             </>
           ) : erro ? null : (
-            <p className="text-[13px] text-[color:var(--pj-text-faint)] py-2">Sem preços para mostrar de momento.</p>
+            <p style={{ fontSize: 16, padding: "14px 0" }}>Sem preços para mostrar de momento.</p>
           )}
         </div>
-
-        {/* Tipo selector */}
-        {!loading && tiposDisponiveis.length > 0 && (
-          <div className="px-4 pb-4 pt-1 flex gap-2 overflow-x-auto no-scrollbar border-t border-[color:var(--pj-subtle)]">
+        {tiposDisponiveis.length > 0 && (
+          <div className="flex overflow-x-auto no-scrollbar" style={{ gap: 8, padding: "0 20px 18px" }}>
             {tiposDisponiveis.map(t => (
-              <button key={t} onClick={() => setTipo(t)}
-                className={`press flex-shrink-0 mt-3 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                  tipoAtivo === t ? "bg-[color:var(--pj-brand)] text-white" : "bg-[color:var(--pj-subtle)] text-[color:var(--pj-text-muted)]"
-                }`}
-              >{t}</button>
+              <button key={t} onClick={() => setTipo(t)} aria-pressed={tipoAtivo === t} className="press pj-tap" style={{ flex: "none", minHeight: 44, padding: "0 15px", borderRadius: 13, border: 0, fontSize: 15, fontWeight: 600, background: tipoAtivo === t ? "#fff" : "rgba(255,255,255,0.13)", color: tipoAtivo === t ? "#084c39" : "#fff", transition: "background-color 180ms ease, color 180ms ease" }}>{t}</button>
             ))}
           </div>
         )}
       </div>
+      )}
+
+      {/* Quanto custa encher, e quanto se poupa a escolher bem */}
+      {melhor && !erro && (
+        <div className="mx-4 mb-4 card" style={{ padding: "18px 18px 14px" }}>
+          <Deslizar rotulo="Quantos litros?" valor={litros} onChange={mudarLitros} min={5} max={90} sufixo="L" />
+          <p style={{ fontSize: 16, lineHeight: 1.45, color: "var(--pj-text)", marginTop: 2 }}>
+            Pagas <strong className="pj-num"><ValorVivo v={melhor.preco * nLitros} /> €</strong>
+            {(max - min) * nLitros >= 0.05 && <>, menos <strong className="pj-num" style={{ color: "var(--pj-brand-ink)" }}><ValorVivo v={(max - min) * nLitros} /> €</strong> do que no mais caro {loc ? "à tua volta" : "da lista"}</>}.
+          </p>
+        </div>
       )}
 
       {/* Tendência de preços */}
@@ -796,7 +691,7 @@ function SubCombustiveis() {
       {/* Ordenar + favoritos */}
       {/* Seletor Lista / Mapa */}
       {!loading && !erro && doTipo.length > 0 && (
-        <div className="px-4 mb-3 flex gap-1 p-1 bg-[color:var(--pj-subtle)] rounded-xl">
+        <div className="mx-4 mb-3 flex gap-1 p-1 bg-[color:var(--pj-subtle)] rounded-xl">
           <button
             onClick={() => setVista("lista")}
             className={`press flex-1 py-2 rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-all ${vista === "lista" ? "bg-[color:var(--pj-brand)] text-white" : "text-[color:var(--pj-text-muted)]"}`}
@@ -857,7 +752,7 @@ function SubCombustiveis() {
       {erro ? <ErroCard onRetry={() => carregar()} titulo="Preços indisponíveis de momento" sub={Object.values(historico || {}).some(h => h?.length)
         ? "A DGEG não respondeu agora mesmo. A tendência acima continua disponível."
         : "A DGEG não respondeu agora mesmo. Tenta daqui a pouco."} /> : vista === "mapa" ? null : (
-        <div className="px-4 flex flex-col gap-2.5">
+        <div ref={listaRef} className="px-4 flex flex-col gap-2.5">
           {soFavoritos && filtrados.length === 0 && (
             <div className="card p-6 text-center">
               <Star size={28} className="text-[#c9c6ba] mx-auto mb-2" />
@@ -869,7 +764,6 @@ function SubCombustiveis() {
             const isBest = keyMaisBarato && `${c.nome}__${c.preco}` === keyMaisBarato;
             const nome   = c.nome || c.posto || "";
             const marca  = c.marca || c.posto || "";
-            const cor    = POSTO_CORES[marca] || "#5f718c";
             /*
               A barra dizia o contrário do número ao lado. Enchia para o
               mais barato (100%) e encolhia para o mais caro (18%) — mas
@@ -888,98 +782,36 @@ function SubCombustiveis() {
             const pct     = difCent >= 1 ? Math.max(4, acima * 100) : 0;
             const fav    = ehFavorito(c);
             return (
-              <div key={c.id || `${nome}-${i}`}
+              <div key={idPosto(c, i)} data-id={idPosto(c, i)}
                 className={`card p-4 ${isBest ? "border-[color:var(--pj-accent)]" : ""}`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center" style={{ gap: 12 }}>
                   <LogoPosto posto={marca} size={44} />
-                  <div className="flex-1 min-w-0">
-                    {/*
-                      Sem flex-wrap: com ele, um nome comprido empurrava o
-                      chip ("Mais barato") para uma segunda linha e o cartão
-                      crescia — e só nos cartões que TÊM chip, o que
-                      desalinhava a lista toda. O nome encolhe com
-                      reticências quando é preciso; o chip fica onde está.
-                    */}
-                    <div className="flex items-center gap-2 mb-0.5 min-w-0">
-                      <p className="font-semibold text-[color:var(--pj-text)] text-sm truncate min-w-0">{nome}</p>
-                      {`${c.nome}__${c.distancia}` === keyMaisProximo && (
-                        <span className="text-[11px] font-semibold bg-[color:var(--pj-subtle)] text-[color:var(--pj-brand-ink)] px-1.5 py-0.5 rounded-full flex-shrink-0">Mais próximo</span>
-                      )}
-                      {isBest && (
-                        <span className="text-[11px] font-semibold bg-[color:var(--pj-accent-wash)] text-[color:var(--pj-accent)] px-1.5 py-0.5 rounded-full flex-shrink-0">Mais barato</span>
-                      )}
-                    </div>
-                    {c.municipio && <p className="text-[10px] text-[color:var(--pj-text-faint)] mb-1">{c.municipio}</p>}
-                    <div className="h-1.5 bg-[color:var(--pj-subtle)] rounded-full overflow-hidden">
-                      <div className="h-full rounded-full transition-all"
-                        style={{ width: `${pct}%`, backgroundColor: "var(--pj-text-muted)", opacity: 0.42 }} />
-                    </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p className="truncate" style={{ fontSize: 16, fontWeight: 600, color: "var(--pj-text)" }}>{nome}</p>
+                    <p className="truncate pj-num" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 1 }}>
+                      {[c.municipio, c.distancia ? `a ${km(c.distancia)}` : null].filter(Boolean).join(" · ")}
+                    </p>
                   </div>
-                  <div className="text-right flex-shrink-0">
-                    {/*
-                      toFixed(3) escrevia "1.661" — ponto decimal. Em
-                      português isso lê-se mil seiscentos e sessenta e um.
-                      Passa pelo componente de preço, que compõe €1,661.
-                    */}
-                    <Preco valor={c.preco} casas={3} tamanho={20} cor="var(--pj-text)" />
-                    {c.desconto ? (
-                      <p className="pj-num text-[11px] text-[color:var(--pj-brand-ink)] font-semibold mt-0.5">
-                        com desconto · afixado {eur(c.precoAfixado, 3)} €
-                      </p>
-                    ) : (
-                      <p className="text-[11px] text-[color:var(--pj-text-faint)] mt-0.5">por litro</p>
-                    )}
-                    {c.distancia && (
-                      <p className="text-[10px] text-[color:var(--pj-text-faint)] flex items-center gap-0.5 justify-end mt-0.5">
-                        <MapPin size={9} /> <span className="pj-num">{km(c.distancia)}</span>
-                      </p>
-                    )}
-                    {/*
-                      Era "+0.001 €" a vermelho de perigo. Um décimo de
-                      cêntimo não é um alarme — e a vermelho parecia um
-                      erro na app, não uma diferença de preço. Fica em
-                      cêntimos inteiros, discreto, e desaparece quando
-                      não chega a um cêntimo.
-                    */}
-                    {!isBest && difCent >= 1 && (
-                      <p className="pj-num text-[10px] text-[color:var(--pj-text-faint)] font-semibold mt-0.5">
-                        +{difCent}c
-                      </p>
-                    )}
+                  <div className="text-right" style={{ flex: "none" }}>
+                    <Preco valor={c.preco} casas={3} tamanho={23} cor={isBest ? "var(--pj-brand-ink)" : "var(--pj-text)"} />
+                    {c.desconto ? <p className="pj-num" style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 1 }}>afixado {eur(c.precoAfixado, 3)} €</p> : null}
                   </div>
                 </div>
-
-                {/*
-                  Cada posto trazia um botão verde cheio, de largura
-                  inteira, a dizer "Navegar". Numa lista de oito postos
-                  eram oito paredes de verde empilhadas — e a navegação
-                  só interessa ao posto que se escolhe, não aos oito.
-                  O verde cheio é o peso mais forte da paleta; gastá-lo
-                  oito vezes seguidas faz com que deixe de significar
-                  alguma coisa, e empurra os preços (que são o conteúdo)
-                  para longe uns dos outros.
-
-                  Fica uma linha discreta, alinhada à direita: a estrela
-                  como ícone e "Navegar" como acção de texto. Continuam
-                  a ser alvos de toque com tamanho suficiente.
-                */}
-                <div className="flex items-center justify-end gap-1 mt-2.5 pt-2.5 border-t border-[color:var(--pj-subtle)]">
-                  <button
-                    onClick={() => toggleFavorito(c)}
-                    aria-label={fav ? "Remover dos favoritos" : "Guardar nos favoritos"}
-                    aria-pressed={fav}
-                    className="press pj-tap flex items-center justify-center rounded-lg"
-                    style={{ width: 36, height: 32, color: fav ? "var(--pj-accent)" : "var(--pj-text-faint)" }}
-                  >
-                    <Star size={16} className={fav ? "fill-[color:var(--pj-accent)]" : ""} />
+                {/* A barra é o que custa a mais do que o mais barato; vazia = é este. */}
+                <div className="flex items-center" style={{ gap: 10, marginTop: 6, marginBottom: -8 }}>
+                  <span aria-hidden="true" style={{ flex: 1, height: 6, borderRadius: 3, background: "var(--pj-subtle)" }}><span className="pj-barra-cheia" style={{ display: "block", height: 6, borderRadius: 3, width: `${pct}%`, background: "#a9cbbd" }} /></span>
+                  <span className="pj-num" style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", color: isBest ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
+                    {isBest ? "Mais barato" : `${c.nome}__${c.distancia}` === keyMaisProximo ? "Mais perto" : null}
+                    {!isBest && nLitros > 0 && (c.preco - min) * nLitros >= 0.05 ? `${`${c.nome}__${c.distancia}` === keyMaisProximo ? " · " : ""}+${eur((c.preco - min) * nLitros, 2)} €` : null}
+                  </span>
+                  <button onClick={() => toggleFavorito(c)} aria-label={fav ? "Remover dos favoritos" : "Guardar nos favoritos"} aria-pressed={fav}
+                    className="press pj-tap flex items-center justify-center" style={{ width: 44, height: 44, marginRight: -10, border: 0, background: "none", color: fav ? "var(--pj-accent)" : "var(--pj-text-muted)" }}>
+                    <Star size={20} className={fav ? "fill-[color:var(--pj-accent)]" : ""} />
                   </button>
-                  <button
-                    onClick={() => navegarPara(c)}
-                    className="press pj-tap flex items-center gap-1.5 rounded-lg text-[12px] font-semibold"
-                    style={{ color: "var(--pj-brand-ink)", padding: "7px 10px" }}
-                  >
-                    <Navigation size={13} /> Navegar
+                  <button onClick={() => navegarPara(c)} aria-label={`Navegar até ${nome}`}
+                    className="press pj-tap flex items-center justify-center" style={{ width: 44, height: 44, marginRight: -8, border: 0, background: "none", color: "var(--pj-brand-ink)" }}>
+                    <Navigation size={20} />
                   </button>
                 </div>
               </div>
@@ -1551,7 +1383,7 @@ function SubPostosEV() {
 
       {/* Seletor Lista / Mapa */}
       {!loading && !erro && postos.length > 0 && (
-        <div className="px-4 mb-3 flex gap-1 p-1 bg-[color:var(--pj-subtle)] rounded-xl">
+        <div className="mx-4 mb-3 flex gap-1 p-1 bg-[color:var(--pj-subtle)] rounded-xl">
           <button
             onClick={() => setVista("lista")}
             className={`press flex-1 py-2 rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-all ${vista === "lista" ? "bg-[color:var(--pj-brand)] text-white" : "text-[color:var(--pj-text-muted)]"}`}

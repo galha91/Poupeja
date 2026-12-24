@@ -1,7 +1,7 @@
 import Head from "next/head";
 import { ArrowRight } from "lucide-react";
 import { SoForaDaApp } from "../LayoutPublico";
-import { Mealheiro } from "../InicioTopo";
+import Mealheiro from "../Mealheiro";
 
 const SITE_URL = "https://xn--poupej-uta.com";
 

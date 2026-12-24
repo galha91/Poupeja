@@ -3,6 +3,7 @@ import { eur } from "../../lib/formato";
 import { descreverFrescura } from "../../lib/frescura";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
 import TopoPagina from "../../TopoPagina";
+import Atestar from "../../Atestar";
 import { PrecosTopo } from "../../PecasTopo";
 import { Preco, LinhaPreco } from "../../Preco";
 import { listarMunicipios, frescuraDosPrecos, precosPorMarca, marcasCombustivel, TIPOS_DESTAQUE } from "../../lib/municipios";
@@ -56,6 +57,8 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
         return {
           tipo,
           marcas,
+          // Média de todos os postos: a de cada marca, pesada pelos postos que tem.
+          mediaPais: todas.reduce((s, d) => s + d.precoMedio * d.totalPostos, 0) / Math.max(1, todas.reduce((s, d) => s + d.totalPostos, 0)) || null,
           total: todas.length,
           min: marcas[0]?.preco,
           max: marcas[marcas.length - 1]?.preco,
@@ -134,6 +137,12 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
         ) : (
           <>
 
+            <Atestar grupos={porCombustivel.map((g) => ({
+              tipo: g.tipo,
+              linhas: g.marcas.map((d) => ({ nome: d.posto, contexto: `${d.totalPostos} posto${d.totalPostos !== 1 ? "s" : ""}`, preco: d.preco })),
+              referencia: g.mediaPais ? { preco: g.mediaPais, texto: "a média do país" } : null,
+            }))} titulo="Quanto custa atestar em cada marca" />
+
             {/*
               Era uma lista só, ordenada por preço, com os três
               combustíveis misturados: GPL a €0,810 por cima de gasóleo a
@@ -144,9 +153,9 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
               ao mais barato daquele combustível.
             */}
             {porCombustivel.map(grupo => (
-              <div key={grupo.tipo} style={{ marginTop: 36 }}>
-                <div className="flex items-baseline justify-between" style={{ marginBottom: 14 }}>
-                  <h2 className="font-display" style={{ fontSize: 20, fontWeight: 600 }}>
+              <details key={grupo.tipo} className="pj-lista" style={{ marginTop: 10 }}>
+                <summary className="pj-tap flex items-center justify-between">
+                  <h2 className="font-display" style={{ fontSize: 17, fontWeight: 600 }}>
                     {grupo.tipo} por marca
                   </h2>
                   <span style={{ fontSize: 14, color: "var(--pj-text-faint)", whiteSpace: "nowrap" }}>
@@ -154,7 +163,7 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
                       ? `${grupo.marcas.length} de ${grupo.total} marcas`
                       : `${grupo.marcas.length} marca${grupo.marcas.length !== 1 ? "s" : ""}`}
                   </span>
-                </div>
+                </summary>
                 <div className="rounded-2xl overflow-hidden" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
                   {grupo.marcas.map((d, i) => (
                     <LinhaPreco
@@ -169,7 +178,7 @@ export default function Combustiveis({ dados, concelhos, frescura, erro, marcas 
                     />
                   ))}
                 </div>
-              </div>
+              </details>
             ))}
             <p style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 10 }}>
               Fonte: <a href={FONTES.dgeg.href} target="_blank" rel="noopener noreferrer" style={{ color: "var(--pj-brand-ink)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2 }}>DGEG — Direção-Geral de Energia e Geologia</a> — preços comunicados pelos próprios postos. {idade.rotulo}.

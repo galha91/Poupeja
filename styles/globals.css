@@ -533,7 +533,13 @@ html.dark body {
 @keyframes pjGanho { from { transform: scaleX(0); } }
 .pj-moeda { animation: pjMoeda 700ms cubic-bezier(.34,1.3,.64,1) 350ms backwards; }
 .pj-ganho { transform-origin: left; animation: pjGanho 500ms ease-out 900ms backwards; }
-@media (prefers-reduced-motion: reduce) { .pj-moeda, .pj-ganho { animation: none; } }
+/* Corrida dos preços do Início: trocam de lugar, esticam e contam o tempo. */
+@keyframes pjTroca { from { opacity: 0; transform: translateY(12px); } }
+@keyframes pjPasso { from { transform: scaleX(0); } }
+.pj-corre { transition: transform 650ms cubic-bezier(.22,.9,.3,1), width 650ms cubic-bezier(.22,.9,.3,1), opacity 300ms ease, background-color 300ms ease, color 300ms ease; }
+.pj-troca { animation: pjTroca 380ms cubic-bezier(.22,.9,.3,1); }
+.pj-passo { transform-origin: left; animation: pjPasso linear both; }
+@media (prefers-reduced-motion: reduce) { .pj-moeda, .pj-ganho, .pj-troca, .pj-passo { animation: none; } .pj-corre { transition: none; } }
 
 /* Páginas públicas: títulos de secção com presença e perguntas com seta. */
 .pj-publica main h2.font-display { font-size: 24px !important; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
@@ -549,3 +555,31 @@ html.dark body {
 .pj-fila::-webkit-scrollbar { display: none; }
 .pj-fila > * { scroll-snap-align: start; scroll-margin-left: 20px; }
 .pj-grelha-receitas { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 20px 12px; align-items: start; }
+
+/* Simuladores: o resultado fica à vista enquanto se mexe na régua. */
+.pj-preso { position: sticky; top: 8px; z-index: 5; }
+.pj-barra-cheia { transition: width 450ms cubic-bezier(.22,.9,.3,1); }
+.pj-enche { transition: transform 450ms cubic-bezier(.22,.9,.3,1); }
+.pj-parte { transition: flex-grow 450ms cubic-bezier(.22,.9,.3,1); }
+input[type="range"].pj-regua { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 4px 0 0; background: transparent; cursor: pointer; touch-action: pan-y; }
+.pj-regua::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--pj-brand) var(--p), var(--pj-border) var(--p)); }
+.pj-regua::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--pj-brand) var(--p), var(--pj-border) var(--p)); }
+input[type="range"].pj-regua::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; background: #fff; border: 7px solid var(--pj-brand); box-shadow: 0 2px 6px rgba(8,76,57,0.28); transition: transform 150ms ease; }
+input[type="range"].pj-regua::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 7px solid var(--pj-brand); }
+.pj-regua:active::-webkit-slider-thumb { transform: scale(1.18); }
+.pj-regua:focus-visible { outline: 3px solid var(--pj-brand); outline-offset: 2px; border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { .pj-parte, .pj-barra-cheia, .pj-enche, .pj-regua::-webkit-slider-thumb { transition: none; } }
+@keyframes pjLinha { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pjSurge { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .pj-linha { stroke-dasharray: 1; animation: pjLinha 1100ms cubic-bezier(.4,0,.2,1) both; }
+  .pj-area { animation: pjSurge 900ms 500ms ease-out both; }
+}
+/* Listas longas fechadas por omissão, com o conteúdo na mesma no HTML. */
+.pj-lista > summary { min-height: 56px; padding: 0 16px; gap: 12px; border-radius: 16px; background: var(--pj-card); border: 1px solid var(--pj-border); list-style: none; cursor: pointer; }
+.pj-lista > summary::-webkit-details-marker { display: none; }
+.pj-lista[open] > summary { margin-bottom: 8px; }
+.pj-publica main .pj-lista > summary h2.font-display { font-size: 17px !important; margin: 0 !important; text-wrap: nowrap; }
+.pj-publica input.pj-num-campo, input.pj-num-campo, .dark input.pj-num-campo { background: transparent !important; border: 0 !important; color: var(--pj-brand-ink) !important; }
+.dark input[type="range"].pj-regua, input[type="range"].pj-regua { background: transparent !important; }
+.dark .pj-lista > summary { background: var(--pj-card); }

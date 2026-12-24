@@ -4,6 +4,7 @@ import { descreverFrescura } from "./lib/frescura";
 import { Preco, LinhaPreco } from "./Preco";
 import LayoutPublico from "./LayoutPublico";
 import TopoPagina from "./TopoPagina";
+import Atestar from "./Atestar";
 import { PrecosTopo } from "./PecasTopo";
 import { BotaoAbrirPoupeja } from "./PaginasPrecos";
 import GraficoPreco from "./GraficoPreco";
@@ -81,6 +82,8 @@ export default function PaginaTipoCombustivel({ dados, serie = [] }) {
             <p style={{ fontSize: 13.5, lineHeight: 1.6, color: "var(--pj-warn)", fontWeight: 600 }}>{idade.aviso}</p>
           </div>
         )}
+
+        <Atestar grupos={[{ tipo: nomeTitulo, linhas: baratos.map((p) => ({ nome: p.nome, marca: p.marca, contexto: p.municipio, preco: p.preco })), referencia: { preco: media, texto: "a média do país" } }]} titulo={`Atestar com ${tipo.nome}`} />
 
         <GraficoPreco serie={serie} titulo={`${nomeTitulo} em Portugal, últimos 30 dias`} />
 

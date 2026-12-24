@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
 import {
-  Calculator, TrendingUp, TrendingDown, Info, Users,
+  Info, Users,
   Heart, GraduationCap, Home, Building2, ShoppingCart, Wallet,
 } from "lucide-react";
 import FonteOficial from "./FonteOficial";
+import { Deslizar, Opcoes, Resultado, paraNumero } from "./PecasSimulador";
 
 import { ESCALOES_IRS, DEDUCAO_ESPECIFICA } from "./lib/irs";
 
@@ -25,10 +26,7 @@ const fmt = (v) =>
     maximumFractionDigits: 0,
   });
 
-const num = (v) => {
-  const n = parseFloat(v);
-  return Number.isFinite(n) ? n : 0;
-};
+const num = paraNumero;
 
 const ESTADO_INICIAL = {
   rendimento: "",
@@ -109,6 +107,7 @@ export default function SecaoIRS() {
     };
   }, [form]);
 
+  const por = (campo) => (v) => setForm((f) => ({ ...f, [campo]: v }));
   const reembolso = calc.resultado >= 0;
 
   const LABEL = {
@@ -124,24 +123,17 @@ export default function SecaoIRS() {
 
   return (
     <div className="pb-28" style={{ background: "var(--pj-surface)" }}>
-      {/* Header (flat) */}
-      <div className="anim-up mx-4 mt-6 mb-5">
-        <div className="flex items-center gap-3">
-          <div
-            className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0"
-            style={{ background: "var(--pj-subtle)" }}
-          >
-            <Calculator size={22} style={{ color: "var(--pj-brand-ink)" }} />
-          </div>
-          <div>
-            <p style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>
-              Rendimentos de 2026, a declarar em 2027
-            </p>
-          </div>
-        </div>
+      <p className="mx-4 mt-5 mb-3" style={{ fontSize: 15, color: "var(--pj-text-muted)" }}>Rendimentos de 2026, a declarar em 2027</p>
+      <div className="mx-4 mb-3 pj-preso">
+        {!calc.preenchido
+          ? <Resultado rotulo="Vais receber ou pagar?" texto="Arrasta o teu rendimento anual" />
+          : calc.temRetido
+            ? <Resultado rotulo={reembolso ? "Recebes de volta, cerca de" : "Ainda pagas, cerca de"} valor={Math.round(Math.abs(calc.resultado))} casas={0}
+                detalhe={<>IRS do ano: {fmt(calc.irsFinal)}. Já te retiveram {fmt(calc.retido)}</>} />
+            : <Resultado rotulo="IRS do ano, cerca de" valor={Math.round(calc.irsFinal)} casas={0}
+                partes={[{ rotulo: "Fica", valor: calc.bruto - calc.irsFinal }, { rotulo: "IRS", valor: calc.irsFinal }]}
+                detalhe={<>{calc.taxaEfetiva.toLocaleString("pt-PT", { maximumFractionDigits: 1 })}% do rendimento. Junta o IRS retido para saberes se recebes</>} />}
       </div>
-
-      <div className="mx-4 mb-5" style={{ borderTop: "1px solid var(--pj-border)" }} />
 
       {/* Formulário */}
       <div
@@ -155,83 +147,12 @@ export default function SecaoIRS() {
           <Wallet size={16} style={{ color: "var(--pj-brand-ink)" }} /> Os teus dados
         </p>
 
-        <label className="block mb-3">
-          <span className="block mb-1.5" style={LABEL}>
-            Rendimento bruto anual (€)
-          </span>
-          <input
-            type="number"
-            inputMode="decimal"
-            value={form.rendimento}
-            onChange={set("rendimento")}
-            placeholder="Ex: 20000"
-            className={inputCls}
-            style={inputStyle}
-          />
-        </label>
-
-        <label className="block mb-3">
-          <span className="block mb-1.5" style={LABEL}>
-            Estado civil
-          </span>
-          <select
-            value={form.estadoCivil}
-            onChange={set("estadoCivil")}
-            className={inputCls}
-            style={inputStyle}
-          >
-            <option value="solteiro">Solteiro/Não casado</option>
-            <option value="casado">Casado/Unido de facto</option>
-          </select>
-        </label>
-
-        {calc.casado && (
-          <label className="block mb-3">
-            <span className="block mb-1.5" style={LABEL}>
-              Tributação
-            </span>
-            <select
-              value={form.tributacao}
-              onChange={set("tributacao")}
-              className={inputCls}
-              style={inputStyle}
-            >
-              <option value="separada">Separada</option>
-              <option value="conjunta">Conjunta</option>
-            </select>
-          </label>
-        )}
-
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          <label className="block">
-            <span className="block mb-1.5" style={LABEL}>
-              Dependentes
-            </span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min="0"
-              max="10"
-              value={form.dependentes}
-              onChange={set("dependentes")}
-              className={inputCls}
-              style={inputStyle}
-            />
-          </label>
-          <label className="block">
-            <span className="block mb-1.5" style={LABEL}>
-              IRS retido (€)
-            </span>
-            <input
-              type="number"
-              inputMode="decimal"
-              value={form.retido}
-              onChange={set("retido")}
-              placeholder="Opcional"
-              className={inputCls}
-              style={inputStyle}
-            />
-          </label>
+        <div className="flex flex-col" style={{ gap: 24 }}>
+          <Deslizar rotulo="Rendimento bruto anual" valor={form.rendimento} onChange={por("rendimento")} min={0} max={80000} passo={500} />
+          <Deslizar rotulo="IRS já retido no ano" valor={form.retido} onChange={por("retido")} min={0} max={Math.max(5000, Math.round(calc.bruto * 0.45 / 1000) * 1000)} passo={50} ajuda="Está no recibo de dezembro ou na declaração anual da empresa." />
+          <Opcoes rotulo="Estado civil" opcoes={[["solteiro", "Não casado"], ["casado", "Casado ou unido de facto"]]} valor={form.estadoCivil} onChange={por("estadoCivil")} />
+          {calc.casado && <Opcoes rotulo="Tributação" opcoes={[["separada", "Separada"], ["conjunta", "Conjunta"]]} valor={form.tributacao} onChange={por("tributacao")} />}
+          <Opcoes rotulo="Dependentes" opcoes={Array.from({ length: Math.max(6, num(form.dependentes) + 1) }, (_, i) => [String(i), String(i)])} valor={form.dependentes || "0"} onChange={por("dependentes")} />
         </div>
 
         <div className="mt-5 mb-4" style={{ borderTop: "1px solid var(--pj-subtle)" }} />
@@ -276,61 +197,6 @@ export default function SecaoIRS() {
       {/* Resultados */}
       {calc.preenchido && (
         <>
-          {/* IRS estimado */}
-          <div
-            className="anim-up mx-4 mb-4 rounded-2xl p-5"
-            style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}
-          >
-            <p style={LABEL}>IRS anual estimado</p>
-            <p
-              className="font-display"
-              style={{ fontSize: 40, fontWeight: 600, color: "var(--pj-text)", marginTop: 4, lineHeight: 1.05 }}
-            >
-              {fmt(calc.irsFinal)}
-            </p>
-            <p style={{ fontSize: 12, color: "var(--pj-text-muted)", marginTop: 6 }}>
-              Taxa efetiva de {calc.taxaEfetiva.toFixed(1)}%
-            </p>
-          </div>
-
-          {/* Reembolso / a pagar */}
-          {calc.temRetido && (
-            <div
-              className="anim-up mx-4 mb-4 rounded-2xl p-5"
-              style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0"
-                  style={{ background: "var(--pj-subtle)" }}
-                >
-                  {reembolso ? (
-                    <TrendingUp size={22} style={{ color: "var(--pj-brand-ink)" }} />
-                  ) : (
-                    <TrendingDown size={22} style={{ color: "#b4531f" }} />
-                  )}
-                </div>
-                <div>
-                  <p style={{ ...LABEL, color: reembolso ? "var(--pj-brand-ink)" : "#b4531f" }}>
-                    {reembolso ? "Reembolso estimado" : "Valor a pagar"}
-                  </p>
-                  <p
-                    className="font-display"
-                    style={{
-                      fontSize: 28,
-                      fontWeight: 600,
-                      color: reembolso ? "var(--pj-brand-ink)" : "#b4531f",
-                      marginTop: 2,
-                      lineHeight: 1.05,
-                    }}
-                  >
-                    {fmt(Math.abs(calc.resultado))}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* Desdobramento */}
           <div
             className="anim-up mx-4 mb-4 rounded-2xl p-5"

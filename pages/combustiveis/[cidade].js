@@ -4,6 +4,7 @@ import { descreverFrescura } from "../../lib/frescura";
 import { Preco, LinhaPreco } from "../../Preco";
 import LayoutPublico, { CtaApp } from "../../LayoutPublico";
 import TopoPagina from "../../TopoPagina";
+import Atestar from "../../Atestar";
 import { PrecosTopo } from "../../PecasTopo";
 import { dadosMunicipio } from "../../lib/municipios";
 import { URL_SITE } from "../../lib/site";
@@ -121,9 +122,15 @@ export default function CombustiveisConcelho({ dados, serieGasoleo = [] }) {
         )}
 
 
+        <Atestar grupos={porCombustivel.map((g) => ({
+          tipo: g.tipo,
+          linhas: [...g.postos].sort((a, b) => a.preco - b.preco).map((e) => ({ nome: e.nome || e.marca, marca: e.marca, preco: e.preco })),
+          referencia: { preco: g.max, texto: "o mais caro do concelho" },
+        }))} titulo={`Quanto custa atestar em ${municipio.nome}`} />
+
         {/* O número que interessa: quanto custa escolher mal */}
         {amplitude && (
-          <div className="rounded-2xl p-5 mt-4" style={{ background: "var(--pj-brand-wash)", border: "1px solid var(--pj-border)" }}>
+          <div className="mt-5">
             <p style={{ fontSize: 14.5, lineHeight: 1.6, color: "var(--pj-text)" }}>
               Em {municipio.nome} o gasóleo vai de{" "}
               <strong>{eur(amplitude.min, 3)} €</strong> a <strong>{eur(amplitude.max, 3)} €</strong> por litro.

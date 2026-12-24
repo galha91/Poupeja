@@ -76,8 +76,8 @@ export default function GraficoPreco({ serie, titulo }) {
           <text x={M.left} y={A - 6} fontSize="10" fill="var(--pj-text-faint)">{fmtDia(primeiro.dia)}</text>
           <text x={L - M.right} y={A - 6} fontSize="10" fill="var(--pj-text-faint)" textAnchor="end">{fmtDia(ultimo.dia)}</text>
 
-          <path d={area} fill="currentColor" opacity="0.08" />
-          <path d={caminho} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+          <path className="pj-area" d={area} fill="currentColor" opacity="0.08" />
+          <path className="pj-linha" pathLength="1" d={caminho} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           {/* O último ponto, para se ver onde a linha acaba */}
           <circle cx={x(serie.length - 1)} cy={y(ultimo.media)} r="4" fill="currentColor" stroke="var(--pj-card)" strokeWidth="2" />
 

@@ -168,10 +168,10 @@ export async function getStaticProps() {
   // Duas linhas pequenas de paginas_marca: o cabaz e o custo por pessoa
   // das receitas (~3 KB), lidas 4 vezes por dia.
   const [lido, custosReceitas] = await Promise.all([lerCabazInicio(), lerCustosReceitas()]);
-  // Com menos de 3 cadeias o cabaz não vale como comparação: mostra-se onde
-  // está mais barato cada artigo, com todas as cadeias (lib/melhoresArtigos).
+  // Com menos de 3 cadeias o cabaz não vale como comparação: a corrida do
+  // Início fica só com os artigos, um a um (lib/melhoresArtigos).
   const cabaz = cabazCompleto(lido) ? lido : null;
-  const melhores = cabaz ? null : await lerMelhoresArtigos();
+  const melhores = await lerMelhoresArtigos();
   // Os jantares dos próximos 14 dias, só com contas (sem base de dados). O
   // browser escolhe o de hoje, por isso a página em cache não fica no de ontem.
   return { props: { cabaz, melhores, custosReceitas, jantares: proximosJantares() }, revalidate: cabaz ? 6 * 3600 : 3600 };
@@ -642,7 +642,7 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
 
   return (
     <>
-      <div className="min-h-screen bg-slate-50 mx-auto max-w-md lg:max-w-none lg:mx-0 relative select-none overflow-x-hidden">
+      <div className="min-h-screen bg-slate-50 mx-auto max-w-md lg:max-w-none lg:mx-0 relative select-none overflow-x-clip">
 
         {/* Sidebar (apenas desktop) */}
         <aside className="hidden lg:flex flex-col fixed inset-y-0 left-0 w-60 bg-white border-r border-slate-100 z-40 px-4 py-6">

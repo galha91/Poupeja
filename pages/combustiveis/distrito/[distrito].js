@@ -4,6 +4,7 @@ import { descreverFrescura } from "../../../lib/frescura";
 import { Preco } from "../../../Preco";
 import LayoutPublico, { CtaApp } from "../../../LayoutPublico";
 import TopoPagina from "../../../TopoPagina";
+import Atestar from "../../../Atestar";
 import { PrecosTopo } from "../../../PecasTopo";
 import { dadosDistrito } from "../../../lib/municipios";
 import { URL_SITE } from "../../../lib/site";
@@ -89,10 +90,10 @@ export default function CombustiveisDistrito({ dados, serieGasoleo = [] }) {
           </div>
         )}
 
-        {/* Mais barato por tipo no distrito, com a média contra o país */}
+        <Atestar sitio grupos={[{ tipo: "Gasóleo", linhas: concelhos.filter((c) => c.gasoleo != null).map((c) => ({ nome: c.nome, contexto: `${c.nPostos} postos`, preco: c.gasoleo })).sort((a, b) => a.preco - b.preco), referencia: amplitude ? { preco: amplitude.max, texto: "no posto mais caro do distrito" } : null }]} titulo="Onde compensa atestar" />
 
         {amplitude && (
-          <div className="rounded-2xl p-5 mt-4" style={{ background: "var(--pj-brand-wash)", border: "1px solid var(--pj-border)" }}>
+          <div className="mt-5">
             <p style={{ fontSize: 14.5, lineHeight: 1.6, color: "var(--pj-text)" }}>
               No distrito de {distrito.nome} o gasóleo vai de{" "}
               <strong>{eur(amplitude.min, 3)} €</strong> a <strong>{eur(amplitude.max, 3)} €</strong> por litro.

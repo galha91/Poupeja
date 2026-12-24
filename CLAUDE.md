@@ -81,11 +81,25 @@ uma página ficar de fora.
 A resposta vai dentro do topo, antes do texto: `PecasTopo.jsx`
 (`VencedorTopo` nos preços de um artigo, `RankingLojas` nos cabazes,
 `PrecosTopo` nos combustíveis, `DueloTopo` em X vs Y). Receitas mostram-se
-pela fotografia (`ReceitasFotos.jsx`), cadeias pelo logótipo local
-(`LogoMini.jsx`). O € vem sempre depois do número. O Início só mostra o cabaz
-com 3 ou mais cadeias; com menos, mostra o mais barato artigo a artigo
-(`lib/melhoresArtigos.js`). O TikTok (`CartaoImportar.jsx`) está no Início, nas
-Receitas e nas páginas de receitas.
+pela fotografia (`ReceitasFotos.jsx`). O € vem sempre depois do número. O
+TikTok (`CartaoImportar.jsx`) está no Início, nas Receitas e nas páginas de
+receitas.
+
+**Início:** `CorridaPrecos.jsx` passa de artigo em artigo com as cadeias a
+trocarem de lugar (dados de `lib/melhoresArtigos.js`); o cabaz só entra com 3
+ou mais cadeias.
+
+**Símbolos de lojas e postos:** `LogoMini`, `LogoLoja` e `LogoPosto` usam o
+ícone do site da própria marca, com um ícone neutro quando falha. Nunca
+iniciais nem logótipos desenhados por nós.
+
+**Simuladores:** todos usam `PecasSimulador.jsx`: resultado verde preso no
+topo do ecrã, já com um exemplo preenchido, réguas (`Deslizar`), escolhas à
+vista (`Opcoes`) e a conta por baixo (`Contas`). As contas ficam em `lib/`.
+Nos combustíveis é o `Atestar.jsx` (litros, vezes por mês, lista que se
+reordena). Movimento só como resposta ao toque ou para mostrar uma mudança, e
+sempre desligado com `prefers-reduced-motion`. Um pai com `overflow: hidden`
+parte o `.pj-preso`; usar `clip`.
 
 ## Onde ver o consumo
 

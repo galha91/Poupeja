@@ -94,20 +94,21 @@ test("cabaz do Início: uma cadeia em baixo não troca três cadeias por duas", 
   assert.equal(manterAnterior(null, { lojas: 2 }, agora), false);
 });
 
-test("Início sem 3 cadeias: cada básico na cadeia mais barata, com o preço mais recente", async () => {
+test("corrida do Início: preço mais recente, sem produtos que não se comparam", async () => {
   const { melhoresDe, cabazCompleto } = await import("../lib/melhoresArtigos.js");
-  const l = (q, loja, valor, dia = "2026-12-23") => ({ q, loja, valor: String(valor), dia, unidade: "kg" });
+  const l = (q, loja, valor, dia = "2026-12-23", unidade = "kg") => ({ q, loja, valor: String(valor), dia, unidade });
   const linhas = [
-    l("leite meio gordo", "pingo-doce", 0.79), l("leite meio gordo", "aldi", 0.86), l("leite meio gordo", "apolonia", 0.1),
-    l("ovos", "aldi", 0.2), l("ovos", "auchan", 0.1, "2026-12-22"), l("ovos", "auchan", 0.24),
-    l("pão de forma", "auchan", 1.63), l("pão de forma", "pingo-doce", 1.7),
-    l("arroz carolino", "pingo-doce", 0.79), l("arroz carolino", "auchan", 1.05),
-    l("café moído", "auchan", 11.77),
+    l("leite meio gordo", "pingo-doce", 0.79), l("leite meio gordo", "auchan", 0.85), l("leite meio gordo", "aldi", 0.86), l("leite meio gordo", "apolonia", 0.1),
+    l("ovos", "aldi", 0.2), l("ovos", "auchan", 0.1, "2026-12-22"), l("ovos", "auchan", 0.19), l("ovos", "pingo-doce", 0.25), l("ovos", "lidl", 3.59),
+    l("laranjas", "aldi", 1), l("laranjas", "pingo-doce", 1.1), l("laranjas", "auchan", 1.43),
+    l("cebolas", "aldi", 1), l("cebolas", "pingo-doce", 1), l("cebolas", "auchan", 1.01),
+    l("café moído", "auchan", 11.77), l("café moído", "pingo-doce", 11.8),
   ];
   const r = melhoresDe(linhas);
-  assert.deepEqual(r.artigos.map((a) => [a.nome, a.loja, a.valor]), [["Leite", "Pingo Doce", 0.79], ["Ovos", "Aldi", 0.2], ["Pão de forma", "Auchan", 1.63], ["Arroz", "Pingo Doce", 0.79]]);
-  assert.equal(r.cadeias, 3);
-  assert.equal(melhoresDe(linhas.filter((x) => x.loja !== "aldi")), null, "com 2 cadeias não se mostra");
+  assert.deepEqual(r.artigos.map((a) => a.nome), ["Leite", "Ovos", "Laranjas"], "empates e artigos com 2 cadeias ficam de fora");
+  assert.deepEqual(r.artigos[1].ofertas, [{ loja: "Auchan", valor: 0.19 }, { loja: "Aldi", valor: 0.2 }, { loja: "Pingo Doce", valor: 0.25 }]);
+  assert.equal(r.artigos[1].menos, 24);
+  assert.equal(melhoresDe(linhas.filter((x) => x.loja !== "aldi")), null);
   assert.equal(cabazCompleto({ porLoja: [1, 2] }), false);
   assert.equal(cabazCompleto({ porLoja: [1, 2, 3] }), true);
 });

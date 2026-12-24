@@ -4,6 +4,7 @@ import { descreverFrescura } from "../../../lib/frescura";
 import { Preco, LinhaPreco } from "../../../Preco";
 import LayoutPublico from "../../../LayoutPublico";
 import TopoPagina from "../../../TopoPagina";
+import Atestar from "../../../Atestar";
 import { PrecosTopo } from "../../../PecasTopo";
 import { BotaoAbrirPoupeja } from "../../../PaginasPrecos";
 import { dadosMarcaCombustivel } from "../../../lib/municipios";
@@ -74,6 +75,8 @@ export default function MarcaCombustivel({ dados }) {
         <PrecosTopo itens={tipos.map((t) => ({ rotulo: `${t.tipo}, média`, valor: t.media, onde: `desde ${eur(t.minimo, 3)} €`, nota: t.vsPais != null && Math.abs(t.vsPais) >= 0.1 ? `${eur(Math.abs(t.vsPais), 1)} cênt. ${t.vsPais < 0 ? "abaixo" : "acima"} da média do país` : null }))} />
         </TopoPagina>
 
+
+        <Atestar grupos={[{ tipo: "Gasóleo", linhas: baratos.map((p) => ({ nome: p.nome, marca: marca.nome, contexto: p.municipio, preco: p.preco })), referencia: gasoleo ? { preco: gasoleo.media, texto: `a média da ${marca.nome}` } : null }]} titulo={`Atestar na ${marca.nome}`} />
 
         {baratos.length > 0 && (
           <>
