@@ -30,18 +30,18 @@ export default function PoupancaListas({ setTab, semVazio = false }) {
     } finally { setAGerar(false); }
   }
 
-  const rotulo = { fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" };
+  const rotulo = { fontSize: 20, fontWeight: 600, letterSpacing: "-0.015em", color: "var(--pj-text)" };
 
   if (soma.total <= 0) {
     if (semVazio) return null;
     return (
-      <div className="px-6 mb-6">
-        <p style={rotulo}>Com a lista otimizada</p>
-        <p style={{ fontSize: 13.5, color: "var(--pj-text-muted)", lineHeight: 1.5, marginTop: 8 }}>
+      <div className="px-4 mb-6">
+        <p className="font-display" style={rotulo}>Ao escolher a loja mais barata</p>
+        <p style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.5, marginTop: 8 }}>
           Compara a tua lista de compras e escolhe onde comprar: a poupança estimada aparece aqui, por semana e por mês.
         </p>
         <button onClick={() => setTab("lista")} className="pj-tap press mt-3"
-          style={{ background: "var(--pj-subtle)", color: "var(--pj-text)", fontSize: 12.5, fontWeight: 700, padding: "10px 14px", borderRadius: 12, border: 0 }}>
+          style={{ background: "var(--pj-subtle)", color: "var(--pj-text)", fontSize: 15, fontWeight: 700, padding: "10px 14px", minHeight: 46, borderRadius: 14, border: 0 }}>
           Abrir a lista de compras
         </button>
       </div>
@@ -49,32 +49,32 @@ export default function PoupancaListas({ setTab, semVazio = false }) {
   }
 
   return (
-    <div className="px-6 mb-6">
-      <p style={rotulo}>Com a lista otimizada</p>
+    <div className="px-4 mb-6">
+      <p className="font-display" style={rotulo}>Ao escolher a loja mais barata</p>
       <div className="grid grid-cols-2 gap-3" style={{ marginTop: 10 }}>
         {[["Esta semana", soma.semana], ["Este mês", soma.mes]].map(([t, v]) => (
           <div key={t}>
-            <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)" }}>{t}</p>
+            <p style={{ fontSize: 15, color: "var(--pj-text-muted)" }}>{t}</p>
             <p className="font-display pj-num" style={{ fontSize: 28, fontWeight: 500, color: "var(--pj-text)", letterSpacing: "-0.02em", marginTop: 2 }}>
               {eur(v, 2)} €
             </p>
           </div>
         ))}
       </div>
-      <p style={{ fontSize: 12, color: "var(--pj-text-faint)", lineHeight: 1.5, marginTop: 6 }}>
+      <p style={{ fontSize: 14, color: "var(--pj-text-faint)", lineHeight: 1.5, marginTop: 6 }}>
         Estimativa. {TEXTO_COBERTURA.estimativa.replace("Estimativa que considera", "Considera")}{" "}
         <button onClick={() => setVerComo((v) => !v)} aria-expanded={verComo} className="pj-tap"
-          style={{ background: "transparent", border: 0, padding: 0, fontSize: 12, color: "var(--pj-text-faint)", textDecoration: "underline", textUnderlineOffset: 2 }}>
+          style={{ background: "transparent", border: 0, padding: 0, fontSize: 14, color: "var(--pj-text-faint)", textDecoration: "underline", textUnderlineOffset: 2 }}>
           Como calculamos?
         </button>
       </p>
       {verComo && (
-        <p style={{ fontSize: 12.5, color: "var(--pj-text-muted)", lineHeight: 1.55, marginTop: 8 }}>
+        <p style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.55, marginTop: 8 }}>
           {COMO_CALCULAMOS} Fica guardado neste dispositivo (e na tua conta, se tiveres sessão iniciada); não guardamos os nomes dos artigos.
         </p>
       )}
       <button onClick={partilhar} disabled={aGerar} className="pj-tap press inline-flex items-center mt-3"
-        style={{ gap: 6, background: "var(--pj-subtle)", color: "var(--pj-text)", fontSize: 12.5, fontWeight: 700, padding: "10px 14px", borderRadius: 12, border: 0 }}>
+        style={{ gap: 6, background: "var(--pj-subtle)", color: "var(--pj-text)", fontSize: 15, fontWeight: 700, padding: "10px 14px", minHeight: 46, borderRadius: 14, border: 0 }}>
         <Share2 size={13} /> {feedback || (aGerar ? "A preparar…" : "Partilhar")}
       </button>
     </div>

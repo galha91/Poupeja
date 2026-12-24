@@ -89,6 +89,19 @@ receitas.
 trocarem de lugar (dados de `lib/melhoresArtigos.js`); o cabaz só entra com 3
 ou mais cadeias.
 
+**Quem volta:** o Início de quem já usou a app retoma num toque
+(`InicioVolta.jsx`): a lista por comprar com a loja, o total e a hora do preço;
+o posto mais barato com o caminho; e mosaicos com o número da pessoa, por
+ordem do que pede atenção e do que ela mais abre (`lib/usos.js`, só no
+dispositivo). Um preço guardado diz sempre de quando é. "Voltar" vai ao ecrã de
+onde se veio e ao mesmo sítio da página (`caminho`/`posicoes` em
+`pages/index.js`); um ecrã novo abre no topo; uma recarga até 30 minutos depois
+abre onde se estava.
+
+**Blocos verdes na app:** cada ecrã abre com a resposta num `Painel`
+(`UiSimples.jsx`), com `NUMERO_PAINEL` e `BotaoPainel`. Sem contadores a zero:
+quem ainda não tem dados vê o primeiro passo. Os separadores são `Separadores`.
+
 **Compras:** a pesquisa e o resultado são blocos verdes; as lojas aparecem em
 `CorridaLojas.jsx` (trocam de lugar quando os preços mudam). Antes de
 pesquisar, a montra usa `melhores`, que já vem no `getStaticProps`: não faz

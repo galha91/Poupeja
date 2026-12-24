@@ -21,8 +21,8 @@ export default function Partilha({ valor, ref_, variante, mes, taloes, streak })
   const titulo = valor <= 0
     ? "PoupeJá — poupa nas compras, no combustível e nas contas"
     : retrato
-    ? `O meu retrato de ${mes || "mês"}: €${valorFmt} poupados com o PoupeJá`
-    : `Já poupei €${valorFmt} nas compras com o PoupeJá`;
+    ? `O meu retrato de ${mes || "mês"}: ${valorFmt} € poupados com o PoupeJá`
+    : `Já poupei ${valorFmt} € nas compras com o PoupeJá`;
 
   return (
     <>
@@ -50,8 +50,8 @@ export default function Partilha({ valor, ref_, variante, mes, taloes, streak })
           {valor <= 0
             ? <>Poupa nas compras, no combustível e nas contas</>
             : retrato
-            ? <>Alguém poupou <span className="font-display" style={{ color: "var(--pj-acao)" }}>€{valorFmt}</span> em {mes || "um mês"}</>
-            : <>Alguém já poupou <span className="font-display" style={{ color: "var(--pj-acao)" }}>€{valorFmt}</span> nas compras</>}
+            ? <>Alguém poupou <span className="font-display" style={{ color: "var(--pj-acao)" }}>{valorFmt} €</span> em {mes || "um mês"}</>
+            : <>Alguém já poupou <span className="font-display" style={{ color: "var(--pj-acao)" }}>{valorFmt} €</span> nas compras</>}
         </h1>
         <p className="mt-3 max-w-sm" style={{ fontSize: 14.5, color: "var(--pj-text-muted)", lineHeight: 1.6 }}>
           Folhetos dos supermercados, combustível mais barato, talões e apoios do Estado — tudo grátis.

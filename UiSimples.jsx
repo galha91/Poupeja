@@ -8,7 +8,7 @@ import { X } from "lucide-react";
  * principal por ecrã, notas legais em texto pequeno e suave.
  */
 
-export const ROTULO = { display: "block", fontSize: 12, fontWeight: 600, color: "var(--pj-text-muted)" };
+export const ROTULO = { display: "block", fontSize: 15, fontWeight: 600, color: "var(--pj-text)" };
 const CAMPO = {
   width: "100%", minHeight: 48, padding: "0 14px", borderRadius: 14, fontSize: 16,
   background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "var(--pj-text)", outline: "none",
@@ -30,7 +30,7 @@ export function Campo({ label, opcional, erro, ajuda, as = "input", children, ..
       >
         {children}
       </Tag>
-      {ajuda && <p style={{ fontSize: 11, color: "var(--pj-text-faint)", marginTop: 4, lineHeight: 1.5 }}>{ajuda}</p>}
+      {ajuda && <p style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 6, lineHeight: 1.45 }}>{ajuda}</p>}
     </div>
   );
 }
@@ -39,7 +39,7 @@ export function BotaoPrincipal({ children, className = "", style, ...props }) {
   return (
     <button
       className={`press pj-tap w-full flex items-center justify-center gap-2 ${className}`}
-      style={{ minHeight: 52, borderRadius: 16, fontSize: 15, fontWeight: 600, background: "var(--pj-brand)", color: "#fff", border: 0, ...style }}
+      style={{ minHeight: 54, borderRadius: 16, fontSize: 17, fontWeight: 600, background: "var(--pj-brand)", color: "#fff", border: 0, ...style }}
       {...props}
     >
       {children}
@@ -51,7 +51,7 @@ export function BotaoSecundario({ children, className = "", style, ...props }) {
   return (
     <button
       className={`press pj-tap flex items-center justify-center gap-1.5 ${className}`}
-      style={{ minHeight: 44, padding: "0 14px", borderRadius: 14, fontSize: 13, fontWeight: 600, background: "var(--pj-subtle)", color: "var(--pj-text-strong)", border: 0, ...style }}
+      style={{ minHeight: 44, padding: "0 14px", borderRadius: 14, fontSize: 15, fontWeight: 600, background: "var(--pj-subtle)", color: "var(--pj-text-strong)", border: 0, ...style }}
       {...props}
     >
       {children}
@@ -67,10 +67,9 @@ export function Chip({ ativo, children, ...props }) {
       aria-pressed={!!ativo}
       className="press pj-tap"
       style={{
-        minHeight: 44, padding: "0 14px", borderRadius: 14, fontSize: 13, fontWeight: 600,
-        border: `1px solid ${ativo ? "var(--pj-brand)" : "var(--pj-border)"}`,
-        background: ativo ? "var(--pj-brand-wash)" : "var(--pj-card)",
-        color: ativo ? "var(--pj-brand-ink)" : "var(--pj-text-muted)",
+        minHeight: 46, padding: "0 15px", borderRadius: 14, fontSize: 15, fontWeight: 600, border: 0,
+        background: ativo ? "var(--pj-brand)" : "var(--pj-subtle)", color: ativo ? "#fff" : "var(--pj-text)",
+        transition: "background-color 180ms ease, color 180ms ease",
       }}
       {...props}
     >
@@ -79,10 +78,33 @@ export function Chip({ ativo, children, ...props }) {
   );
 }
 
+/** Os separadores no topo de um ecrã da app. opcoes: [{ id, label, icon }] */
+export function Separadores({ opcoes, valor, onChange, style }) {
+  return (
+    <div className="flex mx-4" style={{ gap: 4, padding: 4, borderRadius: 18, background: "var(--pj-subtle)", marginTop: 16, marginBottom: 16, ...style }}>
+      {opcoes.map((o) => (
+        <button key={o.id} type="button" aria-pressed={valor === o.id} onClick={() => onChange(o.id)} className={`pj-tap press flex items-center justify-center ${valor === o.id ? "shadow-sm" : ""}`}
+          style={{ flex: "1 1 auto", minWidth: 0, gap: 6, minHeight: 44, padding: "0 6px", border: 0, borderRadius: 14, fontSize: "clamp(13.5px, 3.8vw, 15px)", fontWeight: 600, whiteSpace: "nowrap", background: valor === o.id ? "var(--pj-card)" : "transparent", color: valor === o.id ? "var(--pj-text)" : "var(--pj-text-muted)", transition: "background-color 180ms ease, color 180ms ease" }}>
+          <o.icon size={16} aria-hidden="true" style={{ flex: "none" }} /> {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** O bloco verde com a resposta do ecrã (Contas, Poupança, Talões…). */
+export function Painel({ children, className = "", style }) {
+  return <div className={`pj-claro anim-up ${className}`} style={{ padding: 20, borderRadius: 24, background: "#084c39", color: "#fff", ...style }}>{children}</div>;
+}
+export const NUMERO_PAINEL = { fontSize: "clamp(40px, 12.5vw, 52px)", fontWeight: 600, lineHeight: 1.05, letterSpacing: "-0.03em", whiteSpace: "nowrap" };
+export function BotaoPainel({ children, style, ...props }) {
+  return <button type="button" className="pj-tap press flex items-center justify-center w-full" style={{ gap: 8, minHeight: 54, padding: "8px 16px", border: 0, borderRadius: 16, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontSize: 17, fontWeight: 700, lineHeight: 1.25, ...style }} {...props}>{children}</button>;
+}
+
 /** A nota discreta — uma por ecrã. */
 export function Nota({ children, className = "", style }) {
   return (
-    <p className={className} style={{ fontSize: 11, lineHeight: 1.6, color: "var(--pj-text-faint)", ...style }}>
+    <p className={className} style={{ fontSize: 14, lineHeight: 1.5, color: "var(--pj-text-muted)", ...style }}>
       {children}
     </p>
   );
@@ -90,7 +112,7 @@ export function Nota({ children, className = "", style }) {
 
 export function Erro({ children }) {
   if (!children) return null;
-  return <p role="alert" style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-danger)" }}>{children}</p>;
+  return <p role="alert" style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-danger)" }}>{children}</p>;
 }
 
 export function LinkExterno({ href, children, style }) {
@@ -138,7 +160,7 @@ export function Folha({ titulo, onFechar, children }) {
         onClick={e => e.stopPropagation()}
       >
         <div className="sticky top-0 flex items-center justify-between px-5 pt-5 pb-3" style={{ background: "var(--pj-surface)", zIndex: 1 }}>
-          <h2 className="font-display" style={{ fontSize: 19, fontWeight: 600, color: "var(--pj-text)" }}>{titulo}</h2>
+          <h2 className="font-display" style={{ fontSize: 24, letterSpacing: "-0.02em", fontWeight: 600, color: "var(--pj-text)" }}>{titulo}</h2>
           <button onClick={onFechar} aria-label="Fechar" className="pj-tap flex items-center justify-center"
             style={{ width: 44, height: 44, borderRadius: 14, background: "var(--pj-subtle)", border: 0 }}>
             <X size={18} style={{ color: "var(--pj-text-muted)" }} />
@@ -159,8 +181,8 @@ export function EstadoVazio({ Icone, titulo, texto, children }) {
           <Icone size={24} style={{ color: "var(--pj-brand-ink)" }} />
         </div>
       )}
-      <p className="font-display" style={{ fontSize: 17, fontWeight: 600, color: "var(--pj-text)" }}>{titulo}</p>
-      {texto && <p style={{ fontSize: 13, lineHeight: 1.6, color: "var(--pj-text-muted)", marginTop: 6, maxWidth: 300 }}>{texto}</p>}
+      <p className="font-display" style={{ fontSize: 21, fontWeight: 600, color: "var(--pj-text)" }}>{titulo}</p>
+      {texto && <p style={{ fontSize: 15, lineHeight: 1.5, color: "var(--pj-text-muted)", marginTop: 6, maxWidth: 320 }}>{texto}</p>}
       {children}
     </div>
   );

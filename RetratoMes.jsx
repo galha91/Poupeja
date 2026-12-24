@@ -24,7 +24,7 @@ export default function RetratoMes({ retrato, onFechar }) {
     const url = linkPartilha("/p", {
       v: "retrato", mes: mes.nome, total: total.toFixed(2), taloes: nTaloes, streak,
     });
-    const texto = `O meu retrato de ${mes.nome} no PoupeJá 🐷 €${totalFmt} poupados · ${nTaloes} tal${nTaloes !== 1 ? "ões" : "ão"}${streak >= 2 ? ` · ${streak} semanas seguidas` : ""}. Vê o teu:`;
+    const texto = `O meu retrato de ${mes.nome} no PoupeJá 🐷 ${totalFmt} € poupados · ${nTaloes} tal${nTaloes !== 1 ? "ões" : "ão"}${streak >= 2 ? ` · ${streak} semanas seguidas` : ""}. Vê o teu:`;
     if (navigator.share) {
       try { await navigator.share({ title: "PoupeJá", text: texto, url }); return; }
       catch (e) { if (e?.name === "AbortError") return; }
@@ -48,9 +48,8 @@ export default function RetratoMes({ retrato, onFechar }) {
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: "#a7cbbb" }}>🎁 O teu retrato de</p>
           <p className="font-display capitalize text-white" style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.01em" }}>{mes.nome}</p>
           <div className="font-display text-white flex items-baseline justify-center" style={{ fontSize: 76, fontWeight: 500, lineHeight: 1.05, letterSpacing: "-0.03em", marginTop: 18 }}>
-            <span style={{ fontSize: 36, color: "#a7cbbb", marginRight: 4, fontWeight: 400 }}>€</span>
             {Math.floor(total)}
-            <span style={{ fontSize: 36, color: "#a7cbbb", fontWeight: 400 }}>,{String(Math.round((total % 1) * 100)).padStart(2, "0")}</span>
+            <span style={{ fontSize: 36, color: "#a7cbbb", fontWeight: 400 }}>,{String(Math.round((total % 1) * 100)).padStart(2, "0")} €</span>
           </div>
           <p className="text-[13px] font-semibold mt-1" style={{ color: "#a7cbbb" }}>poupados num só mês</p>
           {tendencia != null && tendencia !== 0 && (
@@ -66,7 +65,7 @@ export default function RetratoMes({ retrato, onFechar }) {
           {(() => { const stats = [
               { Icon: Receipt, valor: String(nTaloes), rotulo: nTaloes !== 1 ? "talões" : "talão" },
               ...(streak >= 1 ? [{ Icon: Flame, valor: String(streak), rotulo: streak !== 1 ? "semanas seguidas" : "semana" }] : []),
-              { Icon: TrendingUp, valor: `€${melhorPoupanca.toFixed(2).replace(".", ",")}`, rotulo: "melhor compra" },
+              { Icon: TrendingUp, valor: `${melhorPoupanca.toFixed(2).replace(".", ",")} €`, rotulo: "melhor compra" },
             ]; return (
           <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${stats.length}, 1fr)` }}>
             {stats.map((s, i) => (
@@ -85,7 +84,7 @@ export default function RetratoMes({ retrato, onFechar }) {
               <p className="text-[12.5px] font-semibold flex-1" style={{ color: "var(--pj-text)" }}>
                 {desafio.completo
                   ? <>Completaste o desafio “{desafio.nome}” {desafio.emoji}</>
-                  : <>Desafio “{desafio.nome}”: €{total.toFixed(0)} de €{desafio.meta}</>}
+                  : <>Desafio “{desafio.nome}”: {total.toFixed(0)} de {desafio.meta} €</>}
               </p>
             </div>
           )}

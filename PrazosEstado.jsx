@@ -73,7 +73,7 @@ export default function PrazosEstado() {
   return (
     <div className="pb-28 pt-3">
       <div className="anim-up">
-        <p className="px-4" style={{ fontSize: 14, lineHeight: 1.6, color: "var(--pj-text-muted)" }}>
+        <p className="px-4" style={{ fontSize: 16, lineHeight: 1.6, color: "var(--pj-text-muted)" }}>
           Prazos do IRS, impostos e apoios. Mostra só o que se aplica a ti:
         </p>
         <div className="flex gap-2 mt-3 px-4 overflow-x-auto no-scrollbar" role="group" aria-label="O meu perfil">
@@ -100,8 +100,8 @@ export default function PrazosEstado() {
                   className="pj-tap flex-1 min-w-0 text-left flex items-start gap-2" style={{ padding: "14px 4px 12px 16px", minHeight: 64, background: "none", border: 0 }}>
                   <span className="flex-1 min-w-0">
                     <span className="block" style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.35 }}>{p.titulo}</span>
-                    <span className="block mt-1" style={{ fontSize: 12, fontWeight: 600, color: q.cor }}>{q.texto}</span>
-                    <span className="block mt-0.5" style={{ fontSize: 12, color: "var(--pj-text-muted)" }}>{p.prazoTexto}</span>
+                    <span className="block mt-1" style={{ fontSize: 14, fontWeight: 600, color: q.cor }}>{q.texto}</span>
+                    <span className="block mt-0.5" style={{ fontSize: 14, color: "var(--pj-text-muted)" }}>{p.prazoTexto}</span>
                   </span>
                   {exp ? <ChevronUp size={16} style={{ color: "var(--pj-text-faint)", marginTop: 3 }} aria-hidden="true" />
                        : <ChevronDown size={16} style={{ color: "var(--pj-text-faint)", marginTop: 3 }} aria-hidden="true" />}
@@ -117,17 +117,17 @@ export default function PrazosEstado() {
               </div>
               {exp && (
                 <div className="px-4 pb-4" style={{ borderTop: "1px solid var(--pj-subtle)" }}>
-                  <p style={{ fontSize: 13, lineHeight: 1.6, color: "var(--pj-text)", marginTop: 12 }}>{p.descricao}</p>
-                  <p style={{ fontSize: 12, fontWeight: 600, color: "var(--pj-text-muted)", marginTop: 12 }}>Quem pode ter direito</p>
-                  <p style={{ fontSize: 13, lineHeight: 1.6, color: "var(--pj-text-muted)", marginTop: 2 }}>{p.quemPode}</p>
+                  <p style={{ fontSize: 15, lineHeight: 1.6, color: "var(--pj-text)", marginTop: 12 }}>{p.descricao}</p>
+                  <p style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text-muted)", marginTop: 12 }}>Quem pode ter direito</p>
+                  <p style={{ fontSize: 15, lineHeight: 1.6, color: "var(--pj-text-muted)", marginTop: 2 }}>{p.quemPode}</p>
                   {comLembrete && p.proximo && (
-                    <p style={{ fontSize: 12, color: "var(--pj-brand-ink)", marginTop: 10 }}>
+                    <p style={{ fontSize: 14, color: "var(--pj-brand-ink)", marginTop: 10 }}>
                       Avisamos {ANTECEDENCIA_PRAZOS[0]} e {ANTECEDENCIA_PRAZOS[1]} dias antes de {dataExtenso(p.proximo.fim)}.
                     </p>
                   )}
                 </div>
               )}
-              <p className="px-4 pb-3" style={{ fontSize: 11, color: "var(--pj-text-faint)" }}>
+              <p className="px-4 pb-3" style={{ fontSize: 14, color: "var(--pj-text-faint)" }}>
                 <a href={p.link} target="_blank" rel="noopener noreferrer" style={{ color: "var(--pj-brand-ink)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2 }}>
                   {p.fonte || "Fonte oficial"}<ExternalLink size={10} style={{ display: "inline", marginLeft: 3 }} aria-hidden="true" />
                 </a>

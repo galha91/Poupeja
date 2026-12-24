@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Target, Pencil, Trash2, X, PartyPopper } from "lucide-react";
+import { eur } from "./lib/formato";
 import { evento } from "./lib/analytics";
 
 /*
@@ -78,8 +79,8 @@ export default function MetaPoupanca({ syncTick = 0 }) {
             <Target size={18} style={{ color: "var(--pj-brand-ink)" }} />
           </div>
           <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 13.5, fontWeight: 600, color: "var(--pj-text)" }}>Estou a poupar para…</p>
-            <p style={{ fontSize: 12, color: "var(--pj-text-muted)", marginTop: 1 }}>Define uma meta e vê a poupança real a enchê-la</p>
+            <p style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>Estou a poupar para…</p>
+            <p style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 1 }}>Define uma meta e vê a poupança real a enchê-la</p>
           </div>
         </button>
       ) : (
@@ -87,23 +88,23 @@ export default function MetaPoupanca({ syncTick = 0 }) {
           <div className="flex items-center" style={{ gap: 12 }}>
             <span style={{ fontSize: 26, flexShrink: 0 }}>{meta.emoji}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <p className="truncate" style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)" }}>{meta.nome}</p>
-              <p style={{ fontSize: 12, color: "var(--pj-text-muted)", marginTop: 1 }}>
+              <p className="truncate" style={{ fontSize: 16, fontWeight: 600, color: "var(--pj-text)" }}>{meta.nome}</p>
+              <p style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 1 }}>
                 {completa
-                  ? <>Meta alcançada! €{meta.valor.toFixed(2).replace(".", ",")} poupados</>
-                  : <>€{progresso.toFixed(2).replace(".", ",")} de €{meta.valor.toFixed(2).replace(".", ",")} · desde {new Date(meta.criadoEm).toLocaleDateString("pt-PT", { day: "numeric", month: "short" })}</>}
+                  ? <>Meta alcançada! {eur(meta.valor, 2)} € poupados</>
+                  : <>{eur(progresso, 2)} € de {eur(meta.valor, 2)} € · desde {new Date(meta.criadoEm).toLocaleDateString("pt-PT", { day: "numeric", month: "short" })}</>}
               </p>
             </div>
             <span className="font-display flex-shrink-0" style={{ fontSize: 19, fontWeight: 600, color: "var(--pj-brand-ink)" }}>{pct}%</span>
-            <button onClick={abrirForm} aria-label="Editar meta" className="pj-tap w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "var(--pj-subtle)" }}>
+            <button onClick={abrirForm} aria-label="Editar meta" className="pj-tap w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "var(--pj-subtle)" }}>
               <Pencil size={13} style={{ color: "var(--pj-text-muted)" }} />
             </button>
           </div>
-          <div className="mt-3" style={{ height: 6, borderRadius: 4, background: "var(--pj-border)", overflow: "hidden" }}>
+          <div className="mt-3" style={{ height: 12, borderRadius: 6, background: "var(--pj-border)", overflow: "hidden" }}>
             <div className="pj-bar" style={{ height: "100%", width: `${pct}%`, "--pj-final-width": `${pct}%`, background: "var(--pj-brand)", borderRadius: 4 }} />
           </div>
           {completa && (
-            <button onClick={remover} className="pj-tap mt-3 inline-flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: "var(--pj-brand-ink)" }}>
+            <button onClick={remover} className="pj-tap mt-3 inline-flex items-center gap-1.5 text-[15px] font-semibold" style={{ color: "var(--pj-brand-ink)" }}>
               <PartyPopper size={13} /> Concluir e criar nova meta
             </button>
           )}
@@ -114,8 +115,8 @@ export default function MetaPoupanca({ syncTick = 0 }) {
         <div className="fixed inset-0 z-50 flex items-end" style={{ background: "rgba(20,35,28,0.55)" }} onClick={() => setEditar(false)}>
           <form onSubmit={submeter} className="w-full rounded-t-3xl px-5 pt-5 pb-9" style={{ background: "var(--pj-card)" }} onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <p className="font-display" style={{ fontSize: 18, fontWeight: 600, color: "var(--pj-text)" }}>{meta ? "Editar meta" : "Nova meta de poupança"}</p>
-              <button type="button" onClick={() => setEditar(false)} aria-label="Fechar" className="pj-tap w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "var(--pj-subtle)" }}>
+              <p className="font-display" style={{ fontSize: 24, fontWeight: 600, color: "var(--pj-text)" }}>{meta ? "Editar meta" : "Nova meta de poupança"}</p>
+              <button type="button" onClick={() => setEditar(false)} aria-label="Fechar" className="pj-tap w-11 h-11 rounded-full flex items-center justify-center" style={{ background: "var(--pj-subtle)" }}>
                 <X size={15} style={{ color: "var(--pj-text-muted)" }} />
               </button>
             </div>
@@ -129,16 +130,16 @@ export default function MetaPoupanca({ syncTick = 0 }) {
               ))}
             </div>
             <input type="text" placeholder="Para quê? (ex: Férias no Algarve)" value={fNome} onChange={e => setFNome(e.target.value)} required
-              className="w-full px-4 py-3 rounded-xl text-[14px] mb-3 focus:outline-none"
+              className="w-full px-4 py-3 rounded-xl text-[17px] mb-3 focus:outline-none"
               style={{ background: "var(--pj-surface)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" }} />
             <input type="number" inputMode="decimal" step="0.01" min="1" placeholder="Quanto? (ex: 300)" value={fValor} onChange={e => setFValor(e.target.value)} required
-              className="w-full px-4 py-3 rounded-xl text-[14px] mb-4 focus:outline-none"
+              className="w-full px-4 py-3 rounded-xl text-[17px] mb-4 focus:outline-none"
               style={{ background: "var(--pj-surface)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" }} />
             <button type="submit" className="pj-tap w-full py-4 rounded-2xl text-white font-semibold" style={{ background: "var(--pj-brand)" }}>
               {meta ? "Guardar alterações" : "Criar meta"}
             </button>
             {meta && (
-              <button type="button" onClick={remover} className="pj-tap w-full py-2.5 mt-2 inline-flex items-center justify-center gap-1.5 font-semibold text-[13px]" style={{ color: "var(--pj-danger)" }}>
+              <button type="button" onClick={remover} className="pj-tap w-full py-2.5 mt-2 inline-flex items-center justify-center gap-1.5 font-semibold text-[16px]" style={{ color: "var(--pj-danger)" }}>
                 <Trash2 size={13} /> Apagar meta
               </button>
             )}

@@ -70,7 +70,7 @@ function FormConta({ inicial, onGuardar }) {
   if (!tipo) {
     return (
       <div className="flex flex-col gap-2 pb-2">
-        <p style={{ fontSize: 14, color: "var(--pj-text-muted)", marginBottom: 6 }}>Que conta queres acompanhar?</p>
+        <p style={{ fontSize: 16, color: "var(--pj-text-muted)", marginBottom: 6 }}>Que conta queres acompanhar?</p>
         {Object.entries(TIPOS).map(([id, t]) => {
           const Ico = ICONES[id];
           return (
@@ -87,7 +87,7 @@ function FormConta({ inicial, onGuardar }) {
   return (
     <form onSubmit={submeter} className="flex flex-col gap-4 pb-2" noValidate>
       {!edicao && (
-        <button type="button" onClick={() => setTipo("")} className="self-start" style={{ fontSize: 13, fontWeight: 600, color: "var(--pj-brand-ink)", minHeight: 32, background: "none", border: 0, padding: 0 }}>
+        <button type="button" onClick={() => setTipo("")} className="self-start" style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)", minHeight: 32, background: "none", border: 0, padding: 0 }}>
           {TIPOS[tipo].label} · mudar
         </button>
       )}
@@ -140,7 +140,7 @@ function FormConta({ inicial, onGuardar }) {
         </details>
       )}
 
-      <label className="flex items-center gap-3" style={{ minHeight: 44, fontSize: 14, color: "var(--pj-text)" }}>
+      <label className="flex items-center gap-3" style={{ minHeight: 44, fontSize: 16, color: "var(--pj-text)" }}>
         <input type="checkbox" checked={lembrete} onChange={e => setLembrete(e.target.checked)} style={{ width: 22, height: 22, accentColor: "var(--pj-brand)" }} />
         Lembrar-me 60 e 30 dias antes
       </label>
@@ -194,11 +194,11 @@ function Detalhe({ conta, onAtualizar, onApagar, onEditar }) {
         <p className="font-display" style={{ fontSize: 30, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.1 }}>
           {euros(anual)}<span style={{ fontSize: 15, color: "var(--pj-text-muted)", fontWeight: 500 }}> /ano</span>
         </p>
-        <p style={{ fontSize: 13, color: "var(--pj-text-muted)", marginTop: 4 }}>
+        <p style={{ fontSize: 15, color: "var(--pj-text-muted)", marginTop: 4 }}>
           {euros(conta.valor)} {PERIODICIDADES[conta.periodicidade].label}
         </p>
         {marco && (
-          <p style={{ fontSize: 14, color: "var(--pj-text)", marginTop: 10 }}>
+          <p style={{ fontSize: 16, color: "var(--pj-text)", marginTop: 10 }}>
             {marco.motivo === "fidelizacao" ? "Fidelização acaba" : "Renova"} a {dataExtenso(marco.data)}{" "}
             <span style={{ color: "var(--pj-text-muted)" }}>({falta(diasEntre(hojeIso(), marco.data))})</span>
           </p>
@@ -217,10 +217,10 @@ function Detalhe({ conta, onAtualizar, onApagar, onEditar }) {
       {ENERGIA.has(conta.tipo) ? (
         <Cartao className="p-4 flex flex-col gap-3">
           <p style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>Comparar no simulador oficial</p>
-          <p style={{ fontSize: 13, lineHeight: 1.6, color: "var(--pj-text-muted)" }}>
+          <p style={{ fontSize: 15, lineHeight: 1.6, color: "var(--pj-text-muted)" }}>
             O simulador da ERSE compara todas as ofertas do mercado. Tem à mão a última fatura:
           </p>
-          <ul style={{ fontSize: 13, lineHeight: 1.7, color: "var(--pj-text-muted)", paddingLeft: 18, listStyle: "disc" }}>
+          <ul style={{ fontSize: 15, lineHeight: 1.7, color: "var(--pj-text-muted)", paddingLeft: 18, listStyle: "disc" }}>
             {conta.tipo === "eletricidade" ? (
               <>
                 <li>Potência contratada: <strong style={{ color: "var(--pj-text)" }}>{conta.potencia ? `${conta.potencia} kVA` : "vem na fatura"}</strong></li>
@@ -234,7 +234,7 @@ function Detalhe({ conta, onAtualizar, onApagar, onEditar }) {
           </ul>
           <a href={t.erse} target="_blank" rel="noopener noreferrer" onClick={() => evento("erse_aberto", { tipo: conta.tipo })}
             className="press pj-tap flex items-center justify-center gap-2"
-            style={{ minHeight: 48, borderRadius: 14, background: "var(--pj-brand)", color: "#fff", fontSize: 14, fontWeight: 600 }}>
+            style={{ minHeight: 48, borderRadius: 14, background: "var(--pj-brand)", color: "#fff", fontSize: 16, fontWeight: 600 }}>
             Abrir simulador da ERSE <ExternalLink size={14} aria-hidden="true" />
           </a>
           <Campo label="Melhor valor anual que encontraste" opcional type="text" inputMode="decimal" placeholder="0,00 €"
@@ -242,7 +242,7 @@ function Detalhe({ conta, onAtualizar, onApagar, onEditar }) {
           <Erro>{erro}</Erro>
           <BotaoSecundario onClick={guardarResultado}>Guardar resultado</BotaoSecundario>
           {poupanca != null && (
-            <p style={{ fontSize: 14, color: "var(--pj-text)" }}>
+            <p style={{ fontSize: 16, color: "var(--pj-text)" }}>
               {poupanca > 0
                 ? <>Podes poupar cerca de <strong style={{ color: "var(--pj-brand-ink)" }}>{euros(poupanca)}/ano</strong> (segundo o simulador, a {dataExtenso(conta.resultadoErse.data)}).</>
                 : <>O teu contrato já está entre os mais baratos que encontraste.</>}
@@ -251,7 +251,7 @@ function Detalhe({ conta, onAtualizar, onApagar, onEditar }) {
         </Cartao>
       ) : (
         <Cartao className="p-4">
-          <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--pj-text-muted)" }}>
+          <p style={{ fontSize: 16, lineHeight: 1.6, color: "var(--pj-text-muted)" }}>
             Antes de {marco?.motivo === "fidelizacao" ? "a fidelização acabar" : "renovar"}, pede propostas a outros
             {conta.tipo === "seguro" ? " seguradores" : " operadores"} e mostra-as ao atual — muitas vezes baixa o preço para não te perder.
             {conta.tipo === "seguro" && " Compara sempre as mesmas coberturas e franquias."}
@@ -304,7 +304,7 @@ export default function ContasRenovacoes() {
       {avisoDesfazer}
       {contas.length > 0 && (
         <div className="mb-5 anim-up">
-          <p style={{ fontSize: 13, color: "var(--pj-text-muted)" }}>Nestas contas pagas</p>
+          <p style={{ fontSize: 15, color: "var(--pj-text-muted)" }}>Nestas contas pagas</p>
           <p className="font-display" style={{ fontSize: 34, fontWeight: 600, color: "var(--pj-text)", lineHeight: 1.1 }}>
             {euros(totalAnual)}<span style={{ fontSize: 15, color: "var(--pj-text-muted)", fontWeight: 500 }}> /ano</span>
           </p>
@@ -341,13 +341,13 @@ export default function ContasRenovacoes() {
                 <Ico size={20} style={{ color: "var(--pj-brand-ink)", flexShrink: 0 }} aria-hidden="true" />
                 <span className="flex-1 min-w-0">
                   <span className="block truncate" style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>{c.nome || TIPOS[c.tipo].label}</span>
-                  <span className="block" style={{ fontSize: 12, color: perto ? "var(--pj-warn)" : "var(--pj-text-muted)", fontWeight: perto ? 600 : 400 }}>
+                  <span className="block" style={{ fontSize: 14, color: perto ? "var(--pj-warn)" : "var(--pj-text-muted)", fontWeight: perto ? 600 : 400 }}>
                     {m ? `${m.motivo === "fidelizacao" ? "Fidelização acaba" : "Renova"} ${falta(dias)}` : "Sem data"}
                     {!c.lembrete && " · sem lembrete"}
                   </span>
                 </span>
-                <span style={{ fontSize: 14, fontWeight: 600, color: "var(--pj-text)", whiteSpace: "nowrap" }}>
-                  {euros(anualizar(c.valor, c.periodicidade))}<span style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 400 }}>/ano</span>
+                <span style={{ fontSize: 16, fontWeight: 600, color: "var(--pj-text)", whiteSpace: "nowrap" }}>
+                  {euros(anualizar(c.valor, c.periodicidade))}<span style={{ fontSize: 14, color: "var(--pj-text-faint)", fontWeight: 400 }}>/ano</span>
                 </span>
               </button>
             );

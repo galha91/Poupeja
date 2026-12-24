@@ -24,6 +24,7 @@ const SecaoApoios      = dynamic(() => import("../SecaoApoios"), { loading: carr
 const SecaoContas      = dynamic(() => import("../SecaoContas"), { loading: carregandoSeccao });
 const SecaoIRS         = dynamic(() => import("../SecaoIRS"), { loading: carregandoSeccao });
 const SecaoPoupanca    = dynamic(() => import("../SecaoPoupanca"), { loading: carregandoSeccao });
+import { registarUso } from "../lib/usos";
 import EcraInicio from "../EcraInicio";
 import ModalCriarConta from "../ModalCriarConta";
 import PedirNotificacoes from "../PedirNotificacoes";
@@ -113,16 +114,19 @@ const TITULOS = {
 
 
 
-/* ─── Voltar ao Início ─── */
-function BotaoVoltar({ onClick }) {
-  return (
-    <div className="px-2 pt-2">
-      <button onClick={onClick} className="pj-tap flex items-center"
-        style={{ gap: 6, minHeight: 44, padding: "0 10px", background: "transparent", border: 0, fontSize: 14, fontWeight: 600, color: "var(--pj-text-muted)" }}>
-        <ArrowLeft size={17} /> Voltar
-      </button>
-    </div>
-  );
+/*
+ * O telemóvel deita fora a página quando se vai ao mapa ou ao banco e se
+ * volta; recarregar abria sempre o Início. Numa recarga (ou ao voltar atrás
+ * no browser) até 30 minutos depois, abre o ecrã onde se estava. Uma visita
+ * nova continua a começar no Início.
+ */
+const SS_ECRA = "poupeja_ecra";
+function ondeFicou() {
+  if (window.location.search) return null;
+  const tipo = performance.getEntriesByType?.("navigation")?.[0]?.type;
+  if (tipo !== "reload" && tipo !== "back_forward" && !document.wasDiscarded) return null;
+  const { tab, em } = JSON.parse(sessionStorage.getItem(SS_ECRA) || "null") || {};
+  return NAV_IDS.includes(tab) && Date.now() - em < 30 * 60000 ? tab : null;
 }
 
 /* ─── Wrapper Mercados ─── */
@@ -198,6 +202,8 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
         if (a && NAV_IDS.includes(a)) return a;
         if (a && ATALHOS_ALIAS[a]) return ATALHOS_ALIAS[a];
         if (a && ATALHOS_SUB[a]) return ATALHOS_SUB[a][0];
+        const ficou = ondeFicou();
+        if (ficou) return ficou;
       } catch {}
     }
     return "inicio";
@@ -520,10 +526,51 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
     }
   }
 
+  /*
+   * Voltar: ao ecrã de onde se veio e ao mesmo sítio da página, não sempre
+   * ao topo do Início. Os da barra de baixo são pontos de partida: abri-los
+   * esquece o caminho. Um ecrã novo abre sempre no topo.
+   */
+  const caminho = useRef([]);
+  const posicoes = useRef({});
+  const aRepor = useRef(0);
+  function sairDe(novo) {
+    caminho.current = NAV.some(n => n.id === novo) ? [] : [...caminho.current.filter(t => t !== novo && t !== tabAtual.current), tabAtual.current];
+  }
+  function voltarAtras() {
+    const destino = caminho.current.pop() || "inicio";
+    aRepor.current = destino === tabAtual.current ? 0 : posicoes.current[destino] || 0;
+    setDir("left");
+    setTabRaw(destino);
+    return destino;
+  }
+  const primeiroEcra = useRef(true);
+  useEffect(() => {
+    try { sessionStorage.setItem(SS_ECRA, JSON.stringify({ tab, em: Date.now() })); } catch {}
+    if (primeiroEcra.current) { primeiroEcra.current = false; return; }
+    const y = aRepor.current;
+    aRepor.current = 0;
+    window.scrollTo(0, y);
+    if (!y) return;
+    // O ecrã pode ainda estar a ganhar altura: tenta até lá chegar.
+    let id, n = 0;
+    const tenta = () => { if (Math.abs(window.scrollY - y) > 2 && n++ < 40) { window.scrollTo(0, y); id = requestAnimationFrame(tenta); } };
+    id = requestAnimationFrame(tenta);
+    const largar = () => cancelAnimationFrame(id); // a pessoa mexeu: manda ela
+    window.addEventListener("touchstart", largar, { once: true, passive: true });
+    return () => { cancelAnimationFrame(id); window.removeEventListener("touchstart", largar); };
+  }, [tab]);
+  useEffect(() => {
+    const guarda = () => { posicoes.current[tabAtual.current] = window.scrollY; };
+    window.addEventListener("scroll", guarda, { passive: true });
+    return () => window.removeEventListener("scroll", guarda);
+  }, []);
+
   // `sub` escolhe o separador interno do Mercado (o Início abre os
   // folhetos directamente; por defeito o Mercado abre na comparação).
   function go(newTab, sub) {
     if (newTab === tab) return;
+    registarUso(newTab);
     if (newTab === "taloes") setSubTabTaloes("compras");
     // Quem ainda chama go("mercados", "ementas") vai para as Receitas.
     if (newTab === "mercados" && sub === "ementas") return go("receitas");
@@ -531,6 +578,7 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
     if (newTab === "contas") setSubTabContas(sub || "contas");
     if (newTab === "apoios") setSubTabApoios(sub || "apoios");
     if (tab === "taloes") calcGarantiasAviso();
+    sairDe(newTab);
     const pi = NAV_IDS.indexOf(tab);
     const ni = NAV_IDS.indexOf(newTab);
     const d = ni === -1 ? "up" : pi === -1 ? "fade" : ni > pi ? "right" : "left";
@@ -556,6 +604,8 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
    * garante que também não reage ao regressar à entrada dele na mesma página.
    */
   const naPilha = useRef(false);
+  const porCima = useRef(false); // Avisos abertos por cima de um ecrã
+  porCima.current = verAvisos;
   const foraDoInicio = tab !== "inicio" || verDefs || verAvisos;
 
   useEffect(() => {
@@ -580,8 +630,12 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
       naPilha.current = false;
       setVerDefs(false);
       setVerAvisos(false);
-      setDir("fade");
-      setTabRaw("inicio");
+      const ficaAqui = porCima.current && tabAtual.current !== "inicio";
+      if (ficaAqui || voltarAtras() !== "inicio") {
+        // Ainda não está no Início: repõe a entrada para o próximo "voltar".
+        window.history.pushState({ pj: "nav" }, "");
+        naPilha.current = true;
+      }
     };
     window.addEventListener("popstate", aoVoltar);
     Router.beforePopState((estado) => estado?.as !== Router.asPath);
@@ -593,6 +647,8 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
 
   function goGarantias() {
     setSubTabTaloes("garantias");
+    registarUso("taloes");
+    sairDe("taloes");
     setDir("up");
     setTabRaw("taloes");
   }
@@ -602,6 +658,7 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
     setVerAvisos(false);
     setVerDefs(false);
     setDir("up");
+    if (a?.tipo === "prazo") sairDe("apoios");
     if (a?.tipo === "conta")      { setSubTabContas("renovacoes"); setTabRaw("contas"); }
     else if (a?.tipo === "prazo") { setSubTabApoios("prazos"); setTabRaw("apoios"); }
     else goGarantias();
@@ -610,6 +667,8 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
   // "Ementas económicas" no Início abria os Supermercados em Folhetos —
   // o separador certo só se alcançava com mais um toque, às cegas.
   function goEmentas() {
+    registarUso("receitas");
+    sairDe("receitas");
     setDir("up");
     setTabRaw("receitas");
     ecra("receitas");
@@ -617,6 +676,7 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
 
   function navClick(id) {
     if (id === tab) return;
+    registarUso(id);
     setBounce(id);
     setTimeout(() => setBounce(null), 400);
     go(id);
@@ -716,7 +776,14 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
               style={{ paddingTop: "calc(env(safe-area-inset-top) + 12px)", borderRadius: "0 0 24px 24px" }}
             >
               <div className="flex items-center justify-between" style={{ gap: 12 }}>
-                <div key={tab} className="header-title min-w-0">
+                {/* Voltar só onde a barra de baixo não chega (Lista, Apoios, Lojas, IRS,
+                    Talões, Poupança). Aqui no topo, que fica sempre à vista. */}
+                {!NAV.some(n => n.id === tab) && (
+                  <button type="button" onClick={voltarAtras} aria-label="Voltar" className="pj-tap press flex items-center justify-center" style={{ width: 44, height: 44, flex: "none", marginLeft: -8, border: 0, borderRadius: 22, background: "var(--pj-subtle)", color: "#fff" }}>
+                    <ArrowLeft size={21} strokeWidth={2.2} aria-hidden="true" />
+                  </button>
+                )}
+                <div key={tab} className="header-title min-w-0" style={{ flex: 1 }}>
                   <h1 className="font-display truncate" style={{ fontSize: 25, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.02em", color: "var(--pj-text)" }}>{tituloPersonalizado.t}</h1>
                   <p className="truncate" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 2 }}>{tituloPersonalizado.s}</p>
                 </div>
@@ -733,13 +800,14 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
                       </span>
                     )}
                   </button>
-                  <button
+                  {/* Com o voltar no topo não cabe tudo: a conta fica nos ecrãs da barra. */}
+                  {NAV.some(n => n.id === tab) && <button
                     onClick={() => { setDir("up"); setVerDefs(true); setTabRaw("inicio"); }}
                     aria-label="A minha conta"
                     className="press rounded-full flex items-center justify-center" style={{ width: 40, height: 40, background: "var(--pj-subtle)" }}
                   >
                     <Users size={18} style={{ color: "#fff" }} />
-                  </button>
+                  </button>}
                 </div>
               </div>
             </header>)}
@@ -758,10 +826,6 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
             <main className="pj-main">
               <div key={`${tab}-${syncTick}`} data-dir={dir}>
                 {tab === "inicio"     && <EcraInicio cabaz={cabaz} melhores={melhores} jantares={jantares} custos={custosReceitas} user={user} setTab={go} goGarantias={goGarantias} abrirEmentas={goEmentas} onAbrirAvisos={() => { calcGarantiasAviso(); setVerAvisos(true); }} onAbrirDefinicoes={() => { setDir("up"); setVerDefs(true); setTabRaw("inicio"); }} onCriarConta={() => setModalConta(true)} onEntrar={() => setEcraEntrar(true)} retratoDisponivel={bannerRetrato} onAbrirRetrato={() => setRetratoAberto(true)} avisosCount={garantiasAviso.length} garantiasCount={garantiasAviso.filter(a => a.tipo === "garantia").length} />}
-                {/* "Voltar" só onde a barra de baixo não chega (Apoios, Lojas, IRS,
-                    Talões). Nos 5 da barra era um botão a mais por cima de cada
-                    ecrã; a lista tem o seu, ao lado do "Partilhar". */}
-                {!NAV.some(n => n.id === tab) && tab !== "lista" && <BotaoVoltar onClick={() => go("inicio")} />}
                 {tab === "mercados"   && <SecaoMercados inicioAba={subTabMercados} melhores={melhores} />}
                 {tab === "receitas"   && <div className="pb-28 pt-4"><SecaoEmentas setTab={go} custos={custosReceitas} /></div>}
                 {tab === "lojas"      && <SecaoLojas />}
@@ -773,7 +837,7 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
                 {tab === "taloes"     && <SecaoTaloes inicioAba={subTabTaloes} />}
                 {tab === "lista" && (
                   <div className="pt-2">
-                    <SecaoListaCompras onVoltar={() => go("inicio")} onCriarConta={user?.convidado ? () => setModalConta(true) : null} />
+                    <SecaoListaCompras onCriarConta={user?.convidado ? () => setModalConta(true) : null} />
                   </div>
                 )}
               </div>

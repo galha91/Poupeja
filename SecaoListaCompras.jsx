@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Bookmark, ShoppingBasket, BookmarkCheck, BookmarkPlus, Check, ChevronDown, ChevronRight, Minus, Plus, Share2, Trash2, X } from "lucide-react";
+import { Bookmark, ShoppingBasket, BookmarkCheck, BookmarkPlus, Check, ChevronDown, ChevronRight, Minus, Plus, Share2, Trash2, X } from "lucide-react";
 import { N_COMPARADAS } from "./lib/cobertura";
 import { eGenerico, opcoesGenerico, perguntaComCatalogo } from "./lib/comparacao";
 import { eur } from "./lib/formato";
@@ -173,7 +173,7 @@ function Linha({ item, aSair = false, primeira, editando, onMarcar, onEditar, on
 }
 
 /* ── O ecrã ─────────────────────────────────────────────────────── */
-export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
+export default function SecaoListaCompras({ onCriarConta = null }) {
   const [itens, setItens]       = useState(lerItens);
   const [texto, setTexto]       = useState("");
   const [perguntou, setPerguntou] = useState(false);   // tentou juntar uma palavra geral: as opções ficam à vista
@@ -566,11 +566,8 @@ export default function SecaoListaCompras({ onVoltar, onCriarConta = null }) {
   return (
     <div className="pj-lista" style={{ paddingBottom: temAcao ? 176 : 112 }}>
 
-      {/* Cabeçalho: voltar e partilhar (ação secundária) */}
-      <div className="flex items-center justify-between px-2" style={{ minHeight: 48 }}>
-        <button onClick={onVoltar} className="pj-tap flex items-center" style={{ gap: 6, minHeight: 44, padding: "0 10px", background: "transparent", border: 0, fontSize: 14, fontWeight: 600, color: "var(--pj-text-muted)" }}>
-          <ArrowLeft size={17} /> Voltar
-        </button>
+      {/* Listas guardadas e partilhar (o voltar está no topo da app) */}
+      <div className="flex items-center justify-end px-2" style={{ minHeight: itens.length || guardadas.length ? 48 : 12 }}>
         <div className="flex items-center">
         {(itens.length > 0 || guardadas.length > 0) && (
           <button ref={guardadasRef} onClick={() => abrirGuardadas()} aria-haspopup="dialog"

@@ -1,12 +1,11 @@
 import { useState, useEffect } from "react";
-import {
-  ChevronRight, BarChart, TrendingUp, Plus, ListChecks,
-  Share2, TrendingDown, Lightbulb, Gift, Zap, Landmark,
-} from "lucide-react";
+import { ExternalLink, Gift, Landmark, ListChecks, Receipt, Share2, Zap } from "lucide-react";
 import DesafiosMensais from "./DesafiosMensais";
 import MetaPoupanca from "./MetaPoupanca";
 import PoupancaListas from "./PoupancaListas";
-import Divisoria from "./Divisoria";
+import Mealheiro from "./Mealheiro";
+import ValorVivo from "./ValorVivo";
+import { Painel, NUMERO_PAINEL, BotaoPainel } from "./UiSimples";
 import { partilharPoupanca } from "./lib/partilhar";
 import { eur } from "./lib/formato";
 
@@ -20,12 +19,24 @@ function cap(texto) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-function SectionLabel({ children, icon: Icon, className = "" }) {
+/*
+ * A poupança por mês, dentro do bloco verde: tocar num mês muda o número
+ * grande; tocar outra vez volta ao total.
+ */
+function Meses({ meses, max, escolhido, onEscolher }) {
   return (
-    <p className={`text-[11px] font-black text-[color:var(--pj-text-faint)] uppercase tracking-widest mb-3 flex items-center gap-1.5 ${className}`}>
-      {Icon && <Icon size={12} className="text-[color:var(--pj-text-faint)]" />}
-      {children}
-    </p>
+    <div className="flex items-end" role="group" aria-label="Poupança por mês" style={{ gap: 5, height: 128, marginTop: 18 }}>
+      {meses.map((m) => {
+        const sim = escolhido?.k === m.k;
+        return (
+          <button key={m.k} type="button" aria-pressed={sim} aria-label={`${cap(m.labelLong)}: ${eur(m.v, 2)} €`} onClick={() => onEscolher(sim ? null : m)} className="pj-tap flex flex-col justify-end"
+            style={{ flex: 1, minWidth: 0, height: "100%", padding: 0, border: 0, background: "none" }}>
+            <span aria-hidden="true" className="pj-sobe" style={{ display: "block", height: m.v > 0 ? `${Math.max(10, (m.v / max) * 100)}%` : 5, borderRadius: "8px 8px 3px 3px", background: sim ? "var(--pj-acao)" : m.v > 0 ? "#8fc4ae" : "rgba(255,255,255,0.2)", transition: "background-color 200ms ease" }} />
+            <span aria-hidden="true" className="truncate" style={{ flex: "none", width: "100%", marginTop: 7, fontSize: 13, fontWeight: sim ? 700 : 500, color: sim ? "#fff" : "#dcebe4", textAlign: "center" }}>{m.label.replace(".", "").slice(0, meses.length > 6 ? 1 : 3)}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -102,7 +113,6 @@ export default function SecaoPoupanca({ setTab, retrato, onAbrirRetrato }) {
     } catch {}
   }, []);
 
-  const semDados = !dados || dados.totalGeral === 0;
   /*
    * Quem ainda não guardou nenhum talão via aqui "€0,00" a 64px e, por
    * baixo, quatro convites seguidos para o mesmo talão, uma meta, um
@@ -115,260 +125,84 @@ export default function SecaoPoupanca({ setTab, retrato, onAbrirRetrato }) {
   const novo = carregado && dados.totalGeral === 0;
   const mesesVisiveis = dados ? (mostrar12 ? dados.meses12 : dados.meses12.slice(6)) : [];
 
+  const mostrado = barSelecionada || (dados ? { v: dados.totalGeral } : null);
+  const LINHA = { gap: 14, minHeight: 74, padding: "12px 16px", borderRadius: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" };
+
   return (
     <div className="pb-28 pt-4">
-
-      {/* Total — editorial */}
-      <div className="px-6 anim-up">
-        <div style={{ fontSize: 11, color: "var(--pj-text-faint)", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase" }}>
-          A tua poupança total
-        </div>
-        {!carregado ? (
-          <div style={{ minHeight: 100 }} />
-        ) : novo ? (
-          /* O mesmo convite do Início: sem número nenhum até haver um. */
-          <>
-            <p className="font-display" style={{ fontSize: 29, fontWeight: 500, lineHeight: 1.15, letterSpacing: "-0.02em", color: "var(--pj-text)", marginTop: 14 }}>
-              Ainda sem poupança para somar.
-            </p>
-            <div style={{ fontSize: 13.5, color: "var(--pj-text-muted)", fontWeight: 500, marginTop: 8, lineHeight: 1.5 }}>
-              Cada talão que guardas diz quanto pagaste a menos em promoções e cartão. O total junta-se aqui, mês a mês.
+      <div className="mx-4 mb-5" style={{ minHeight: 300 }}>
+        {novo && (
+          <Painel>
+            <div className="flex items-end justify-between" style={{ gap: 8 }}>
+              <p className="font-display" style={{ flex: 1, margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.08, letterSpacing: "-0.025em" }}>O mealheiro enche com o teu próximo talão.</p>
+              <Mealheiro tamanho={104} />
             </div>
-          </>
-        ) : (
-          <>
-            <div className="font-display flex items-baseline" style={{ fontWeight: 500, fontSize: 64, lineHeight: 1, letterSpacing: "-0.035em", color: "var(--pj-text)", marginTop: 14 }}>
-              <span style={{ fontSize: 32, color: "var(--pj-text-faint)", marginRight: 5, fontWeight: 400 }}>€</span>
-              {Math.floor(dados.totalGeral)}
-              <span style={{ fontSize: 32, color: "var(--pj-text-faint)", fontWeight: 400 }}>,{String(Math.round((dados.totalGeral % 1) * 100)).padStart(2, "0")}</span>
-            </div>
-            <div style={{ fontSize: 13.5, color: "var(--pj-text-muted)", fontWeight: 500, marginTop: 12, lineHeight: 1.5 }}>
-              Poupança real somada em <span style={{ color: "var(--pj-text)", fontWeight: 600 }}>tudo</span> — {dados.count} tal{dados.count !== 1 ? "ões" : "ão"} guardado{dados.count !== 1 ? "s" : ""}.
-            </div>
-          </>
+            <p style={{ margin: "14px 0 20px", fontSize: 16, lineHeight: 1.45, color: "#dcebe4" }}>Tira uma foto. Lemos quanto pagaste a menos em promoções e cartão, e somamos aqui mês a mês.</p>
+            <BotaoPainel onClick={() => setTab("taloes")}><Receipt size={19} aria-hidden="true" /> Guardar o primeiro talão</BotaoPainel>
+          </Painel>
         )}
-        {dados && dados.totalGeral > 0 && Math.abs(dados.tendencia) >= 0.01 && dados.totalAnterior > 0 && (
-          <div className="inline-flex items-center" style={{ gap: 9, marginTop: 20, padding: "10px 14px", borderRadius: 12, background: "var(--pj-brand-wash)" }}>
-            {dados.tendencia > 0 ? <TrendingUp size={16} style={{ color: "var(--pj-brand-ink)" }} /> : <TrendingDown size={16} style={{ color: "var(--pj-danger)" }} />}
-            <span style={{ fontSize: 12.5, fontWeight: 600, color: dados.tendencia > 0 ? "var(--pj-brand-ink)" : "var(--pj-danger)" }}>
-              {dados.tendencia > 0 ? "+" : "−"}{eur(Math.abs(dados.tendencia), 2)} € face a {dados.nomeMesAnterior}
-            </span>
-          </div>
+        {carregado && !novo && (
+          <Painel>
+            <p style={{ margin: 0, fontSize: 16, color: "#dcebe4" }}>{barSelecionada ? cap(barSelecionada.labelLong) : `Já poupaste, em ${dados.count} ${dados.count === 1 ? "talão" : "talões"}`}</p>
+            <p className="font-display pj-num" aria-live="polite" style={{ ...NUMERO_PAINEL, margin: "4px 0 0" }}><ValorVivo v={mostrado.v} /> €</p>
+            {Math.abs(dados.tendencia) >= 0.01 && dados.totalAnterior > 0 && !barSelecionada && (
+              <p className="pj-num" style={{ margin: "8px 0 0", fontSize: 15, color: "#dcebe4" }}><b style={{ color: dados.tendencia > 0 ? "var(--pj-acao)" : "#fff" }}>{dados.tendencia > 0 ? "+" : "−"}{eur(Math.abs(dados.tendencia), 2)} €</b> este mês, face a {dados.nomeMesAnterior}</p>
+            )}
+            <Meses meses={mesesVisiveis} max={dados.maxBar} escolhido={barSelecionada} onEscolher={setBarSelecionada} />
+            <div className="flex items-center justify-between" style={{ gap: 12, marginTop: 6 }}>
+              <span className="pj-num" style={{ fontSize: 14, lineHeight: 1.35, color: "#dcebe4" }}>{dados.melhorMes ? <>Melhor mês: {dados.melhorMes.label.replace(".", "")}, {eur(dados.melhorMes.v, 2)} €</> : null}</span>
+              <button type="button" onClick={() => { setMostrar12((v) => !v); setBarSelecionada(null); }} className="pj-tap" style={{ flex: "none", minHeight: 44, padding: 0, border: 0, background: "none", color: "#fff", fontSize: 15, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3 }}>{mostrar12 ? "6 meses" : "12 meses"}</button>
+            </div>
+            <div className="flex" style={{ gap: 8, marginTop: 10 }}>
+              <BotaoPainel onClick={() => setTab("taloes")} style={{ flex: 1 }}>Guardar talão</BotaoPainel>
+              <button type="button" onClick={partilhar} className="pj-tap press flex items-center justify-center" style={{ gap: 7, minHeight: 54, padding: "0 16px", border: "1.5px solid rgba(255,255,255,0.42)", borderRadius: 16, background: "transparent", color: "#fff", fontSize: 16, fontWeight: 600 }}><Share2 size={18} aria-hidden="true" /> {feedbackPartilha || "Partilhar"}</button>
+            </div>
+          </Painel>
         )}
-        <div className="flex" style={{ gap: 8, marginTop: 22 }}>
-          <button onClick={() => setTab("taloes")} className="press inline-flex items-center" style={{ gap: 6, background: "var(--pj-brand)", color: "#f6f5f0", fontSize: 12.5, fontWeight: 700, padding: "9px 16px", borderRadius: 12 }}>
-            <Plus size={13} /> {semDados ? "Guardar primeiro talão" : "Adicionar talão"}
-          </button>
-          {!semDados && (
-            <button onClick={partilhar} className="press inline-flex items-center" style={{ gap: 6, background: "var(--pj-subtle)", color: "var(--pj-text)", fontSize: 12.5, fontWeight: 700, padding: "9px 14px", borderRadius: 12 }}>
-              <Share2 size={13} /> {feedbackPartilha || "Partilhar"}
-            </button>
-          )}
-          {retrato && (
-            <button onClick={onAbrirRetrato} className="press inline-flex items-center" style={{ gap: 6, background: "var(--pj-subtle)", color: "var(--pj-brand-ink)", fontSize: 12.5, fontWeight: 700, padding: "9px 14px", borderRadius: 12 }}>
-              <Gift size={13} /> Retrato de {retrato.mes.nome}
-            </button>
-          )}
-        </div>
       </div>
-      <div className="px-6"><Divisoria /></div>
+
+      {retrato && (
+        <button type="button" onClick={onAbrirRetrato} className="pj-tap press flex items-center text-left mx-4 mb-5" style={{ ...LINHA, width: "calc(100% - 32px)" }}>
+          <Gift size={25} strokeWidth={1.8} aria-hidden="true" style={{ flex: "none", color: "var(--pj-brand-ink)" }} />
+          <span style={{ flex: 1, fontSize: 16, fontWeight: 700 }}>O teu retrato de {retrato.mes.nome}</span>
+        </button>
+      )}
 
       {/* Quanto poupaste com a lista otimizada (estimativa). A quem começa
           só aparece se já houver valor: o convite repetia o atalho da lista. */}
-      {carregado && <PoupancaListas setTab={setTab} semVazio={novo} />}
+      {carregado && <PoupancaListas setTab={setTab} semVazio />}
 
       {/* Meta de poupança — "estou a poupar para…" */}
       {carregado && !novo && <MetaPoupanca />}
 
-      {dados && dados.totalGeral > 0 ? (<>
-
-        {/* Cartões de resumo */}
-        <div className="px-4 mb-5 anim-up anim-up-1">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl p-4" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Melhor mês</p>
-              <p className="font-display text-xl font-semibold mt-1" style={{ color: "var(--pj-text)" }}>
-                {eur(dados.melhorMes ? dados.melhorMes.v : 0, 2)} €
-              </p>
-              <p className="text-[11px] mt-0.5" style={{ color: "var(--pj-text-faint)" }}>
-                {dados.melhorMes ? cap(dados.melhorMes.labelLong) : "—"}
-              </p>
-            </div>
-            <div className="rounded-2xl p-4" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.09em]" style={{ color: "var(--pj-text-faint)" }}>Média mensal</p>
-              <p className="font-display text-xl font-semibold mt-1" style={{ color: "var(--pj-text)" }}>{eur(dados.mediaMensal, 2)} €</p>
-              <p className="text-[11px] mt-0.5" style={{ color: "var(--pj-text-faint)" }}>nos meses com dados</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Gráfico de barras */}
-        <div className="px-4 mb-2 anim-up anim-up-1">
-          <div className="flex items-center justify-between mb-3">
-            <SectionLabel icon={BarChart}>{mostrar12 ? "Últimos 12 meses" : "Últimos 6 meses"}</SectionLabel>
-            <button
-              onClick={() => { setMostrar12(v => !v); setBarSelecionada(null); }}
-              className="pj-tap text-[11px] font-semibold"
-              style={{ color: "var(--pj-brand-ink)" }}
-            >
-              {mostrar12 ? "Ver 6 meses" : "Ver 12 meses"}
-            </button>
-          </div>
-
-          {/* Tooltip da barra selecionada */}
-          {barSelecionada && (
-            <div className="mb-3 mx-auto text-center rounded-2xl py-2.5 px-4" style={{ background: "var(--pj-brand-wash)" }}>
-              <p className="text-[11px] font-semibold" style={{ color: "var(--pj-text-faint)" }}>{cap(barSelecionada.labelLong)}</p>
-              <p className="font-display text-lg font-semibold" style={{ color: "var(--pj-brand-ink)" }}>{eur(barSelecionada.v, 2)} €</p>
-            </div>
-          )}
-
-          <div className="rounded-2xl p-4" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-            <div className="flex items-end gap-1.5 h-32">
-              {mesesVisiveis.map(m => {
-                const pct = dados.maxBar > 0 ? (m.v / dados.maxBar) * 100 : 0;
-                const isAtual = m.k === `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
-                const isSelecionada = barSelecionada?.k === m.k;
-                return (
-                  <button
-                    key={m.k}
-                    onClick={() => setBarSelecionada(isSelecionada ? null : m)}
-                    className="flex-1 flex flex-col items-center gap-1 group"
-                  >
-                    <p className="text-[10px] font-semibold h-3" style={{ color: "var(--pj-brand-ink)" }}>
-                      {m.v > 0 ? `€${m.v.toFixed(0)}` : ""}
-                    </p>
-                    <div
-                      className="w-full rounded-t-lg transition-all"
-                      style={{
-                        height: `${Math.max(pct, m.v > 0 ? 6 : 3)}%`,
-                        background: isSelecionada
-                          ? "var(--pj-brand)"
-                          : isAtual
-                          ? "var(--pj-cat-verde)"
-                          : m.v > 0 ? "var(--pj-brand-soft)" : "var(--pj-subtle)",
-                        minHeight: 4,
-                      }}
-                    />
-                    <p className="text-[11px] font-semibold" style={{ color: isAtual ? "var(--pj-brand-ink)" : "var(--pj-text-faint)" }}>
-                      {m.label}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex items-center gap-3 mt-3 pt-3" style={{ borderTop: "1px solid var(--pj-border)" }}>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--pj-cat-verde)" }} />
-                <span className="text-[10px] font-medium" style={{ color: "var(--pj-text-faint)" }}>Mês atual</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--pj-brand-soft)" }} />
-                <span className="text-[10px] font-medium" style={{ color: "var(--pj-text-faint)" }}>Meses anteriores</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Lista mensal */}
-        <div className="px-4 mb-5 anim-up anim-up-2">
-          <SectionLabel icon={TrendingUp}>Detalhe por mês</SectionLabel>
-          <div className="rounded-2xl overflow-hidden" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-            {[...mesesVisiveis].reverse().filter(m => m.v > 0).map((m, i) => {
-              const isAtual = m.k === `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
-              const pct = dados.totalGeral > 0 ? (m.v / dados.totalGeral) * 100 : 0;
-              return (
-                <div key={m.k} className="flex items-center gap-3 px-4 py-3" style={i > 0 ? { borderTop: "1px solid var(--pj-subtle)" } : {}}>
-                  <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "var(--pj-subtle)" }}>
-                    <span className="text-[10px] font-semibold" style={{ color: "var(--pj-brand-ink)" }}>{cap(m.label)}</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-1">
-                      <p className="text-sm font-semibold" style={{ color: "var(--pj-text)" }}>
-                        {cap(m.labelLong)} {isAtual && <span className="text-[10px] font-semibold ml-1" style={{ color: "var(--pj-brand-ink)" }}>• atual</span>}
-                      </p>
-                      <p className="font-display text-sm font-semibold" style={{ color: "var(--pj-brand-ink)" }}>{eur(m.v, 2)} €</p>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: "var(--pj-subtle)" }}>
-                      <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "var(--pj-brand)" }} />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-            {mesesVisiveis.every(m => m.v === 0) && (
-              <div className="px-4 py-8 text-center text-sm font-medium" style={{ color: "var(--pj-text-faint)" }}>
-                Sem dados neste período.
-              </div>
-            )}
-          </div>
-        </div>
-
-      </>) : null}
-
-      {/* Lista de compras shortcut */}
-      <div className="px-4 mb-5 anim-up anim-up-2">
-        <button
-          onClick={() => setTab("lista")}
-          className="pj-tap press w-full rounded-2xl p-4 flex items-center gap-3.5 text-left"
-          style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}
-        >
-          <div className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "var(--pj-subtle)" }}>
-            <ListChecks size={24} style={{ color: "var(--pj-brand-ink)" }} />
-          </div>
-          <div className="flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: "var(--pj-text-faint)" }}>Novo</p>
-            <p className="font-display text-[15px] font-semibold leading-snug" style={{ color: "var(--pj-text)" }}>Lista de compras</p>
-            <p className="text-[11px] mt-0.5" style={{ color: "var(--pj-text-muted)" }}>Organiza o que precisas antes de ir às compras</p>
-          </div>
-          <ChevronRight size={18} style={{ color: "var(--pj-text-faint)" }} className="flex-shrink-0" />
-        </button>
-      </div>
+      <button type="button" onClick={() => setTab("lista")} className="pj-tap press flex items-center text-left mx-4 mb-5" style={{ ...LINHA, width: "calc(100% - 32px)" }}>
+        <ListChecks size={25} strokeWidth={1.8} aria-hidden="true" style={{ flex: "none", color: "var(--pj-brand-ink)" }} />
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontSize: 17, fontWeight: 700 }}>Compara a tua lista</span>
+          <span style={{ display: "block", fontSize: 14, lineHeight: 1.4, color: "var(--pj-text-muted)" }}>É na compra da semana que mais se poupa</span>
+        </span>
+      </button>
 
       {/* Desafios — conquistas e metas só fazem sentido depois do primeiro talão */}
       {carregado && !novo && <DesafiosMensais setTab={setTab} />}
 
-      {/* Poupa nas contas — parceiros, sempre no fim */}
-      <div className="px-4 mb-5 anim-up anim-up-3">
-        <SectionLabel icon={Lightbulb}>Poupa também nas contas</SectionLabel>
-        <div className="flex flex-col gap-3">
-          {LEADS_FINANCEIROS.map(lead => (
-            <a
-              key={lead.id}
-              href={lead.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="press card p-4 flex items-center gap-4 text-left no-underline"
-            >
-              {/* Ícone de linha: o favicon vinha do Google (um pedido a
-                  terceiros por cada visita) e caía num emoji quando falhava. */}
-              <div className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "var(--pj-subtle)" }}>
-                <lead.Icone size={20} style={{ color: lead.cor }} aria-hidden="true" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <p className="text-[13px] font-black text-[color:var(--pj-text)]">{lead.nome}</p>
-                  <span
-                    className="text-[11px] font-black px-1.5 py-0.5 rounded-full"
-                    style={{ background: "var(--pj-subtle)", color: lead.cor }}
-                  >
-                    {lead.badge}
-                  </span>
-                </div>
-                <p className="text-[11px] text-[color:var(--pj-text-muted)] leading-relaxed">{lead.desc}</p>
-                <p className="text-[10px] font-black mt-1" style={{ color: lead.cor }}>
-                  {lead.cta} →
-                </p>
-              </div>
+      {/* Parceiros, sempre no fim */}
+      <div className="px-4 mt-8 mb-5">
+        <p className="font-display" style={{ margin: "0 0 12px", fontSize: 22, fontWeight: 600, letterSpacing: "-0.015em", color: "var(--pj-text)" }}>Poupa também nas contas</p>
+        <div className="flex flex-col" style={{ gap: 10 }}>
+          {LEADS_FINANCEIROS.map((lead) => (
+            <a key={lead.id} href={lead.url} target="_blank" rel="noopener noreferrer" className="pj-tap press flex items-center no-underline" style={LINHA}>
+              <lead.Icone size={25} strokeWidth={1.8} aria-hidden="true" style={{ flex: "none", color: "var(--pj-brand-ink)" }} />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontSize: 16, fontWeight: 700 }}>{lead.nome}</span>
+                <span style={{ display: "block", fontSize: 14, lineHeight: 1.4, color: "var(--pj-text-muted)" }}>{lead.desc}</span>
+              </span>
+              <ExternalLink size={17} aria-hidden="true" style={{ flex: "none", color: "var(--pj-text-faint)" }} />
             </a>
           ))}
         </div>
-        <p className="text-[10px] text-[color:var(--pj-text-faint)] text-center mt-2">
-          Serviços de comparação gratuitos e sem compromisso
-        </p>
+        <p style={{ margin: "10px 0 0", fontSize: 14, color: "var(--pj-text-muted)", textAlign: "center" }}>Parceiros. Comparar é grátis e sem compromisso.</p>
       </div>
-
-
     </div>
   );
 }
@@ -378,23 +212,15 @@ const LEADS_FINANCEIROS = [
   {
     id: "comparaja",
     nome: "ComparaJá",
-    dominio: "comparaja.pt",
     Icone: Zap,
-    cor: "var(--pj-cat-ocre)",
-    badge: "Energia e internet",
     desc: "Compara tarifas de eletricidade, gás, internet e seguros.",
-    cta: "Comparar agora",
     url: "https://www.comparaja.pt/?ref=poupeja",
   },
   {
     id: "doutorfinancas",
     nome: "Doutor Finanças",
-    dominio: "doutorfinancas.pt",
     Icone: Landmark,
-    cor: "var(--pj-cat-azul)",
-    badge: "Crédito e seguros",
     desc: "Simula crédito habitação, crédito pessoal e seguros.",
-    cta: "Simular grátis",
     url: "https://www.doutorfinancas.pt/?ref=poupeja",
   },
 ];

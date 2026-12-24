@@ -1,10 +1,8 @@
 import { useState, useMemo } from "react";
 import dynamic from "next/dynamic";
-import {
-  Landmark, ExternalLink, ChevronDown, ChevronUp,
-  Zap, Bus, Home, Users, GraduationCap, Heart, Briefcase, Search, CalendarClock,
-  Calculator, ChevronRight,
-} from "lucide-react";
+import { Landmark, ExternalLink, ChevronDown, Zap, Bus, Home, Users, GraduationCap, Heart, Briefcase, Search, CalendarClock, Calculator, ChevronRight } from "lucide-react";
+import ValorVivo from "./ValorVivo";
+import { Painel, NUMERO_PAINEL, Separadores } from "./UiSimples";
 import dadosRaw from "./public/apoios.json";
 import FonteOficial from "./FonteOficial";
 import { dominioDe } from "./lib/fontes";
@@ -24,217 +22,119 @@ const ICONES_CAT = {
   emprego:     Briefcase,
 };
 
-// --- Editorial flat design tokens (matches app-wide rebrand) ---
-const C = {
-  text:      "var(--pj-text)",
-  muted:     "var(--pj-text-muted)",
-  faint:     "var(--pj-text-faint)",
-  green:     "var(--pj-brand-ink)",   // verde como texto
-  greenFill: "var(--pj-brand)",       // verde como preenchimento
-  chip:      "var(--pj-subtle)",
-  border:    "var(--pj-border)",
-  card:      "var(--pj-card)",
-  divRow:    "var(--pj-subtle)",
-};
-const LBL = { fontSize: 11, fontWeight: 600, letterSpacing: "0.09em", color: C.faint, textTransform: "uppercase" };
-const LBL_SM = { fontSize: 10, fontWeight: 600, letterSpacing: "0.08em", color: C.faint, textTransform: "uppercase" };
+/*
+ * "Como é a tua vida?": em vez de percorrer 18 apoios, a pessoa toca no que
+ * é o caso dela e fica com os que lhe podem servir. É uma triagem, não uma
+ * decisão: as regras completas estão em cada apoio e no site oficial. Um id
+ * que saia do ficheiro deixa só de aparecer (tests/apoiosSituacoes).
+ */
+const LS_SITUACOES = "poupeja_apoios_situacoes";
+export const SITUACOES = [
+  { id: "ate35",    nome: "Tenho até 35 anos",     apoios: ["irs-jovem", "imt-isenção-jovem", "porta-65-jovem", "passe-sub23"] },
+  { id: "estudar",  nome: "Estou a estudar",       apoios: ["bolsa-acao-social", "passe-sub23"] },
+  { id: "filhos",   nome: "Tenho filhos",          apoios: ["abono-familia", "passe-sub23", "isencao-taxas-moderadoras"] },
+  { id: "mais65",   nome: "Tenho 65 anos ou mais", apoios: ["passe-senior", "csi"] },
+  { id: "pouco",    nome: "Ganho pouco",           apoios: ["tarifa-social-eletricidade", "tarifa-social-gas", "rsi", "prestacao-social-unica", "isencao-taxas-moderadoras", "apoio-carro-eletrico"] },
+  { id: "semtrab",  nome: "Fiquei sem trabalho",   apoios: ["subsidio-desemprego", "tarifa-social-eletricidade", "tarifa-social-gas"] },
+  { id: "doente",   nome: "Estou de baixa",        apoios: ["subsidio-doenca"] },
+  { id: "transp",   nome: "Ando de transportes",   apoios: ["passe-intermodal", "passe-sub23", "passe-senior"] },
+  { id: "obras",    nome: "Obras ou carro elétrico", apoios: ["apoios-eficiencia-energetica", "apoio-carro-eletrico"] },
+];
+/* "20€/mês" no ficheiro, "20 €/mês" no ecrã. */
+const comEspaco = (t) => String(t).replace(/(\d)€/g, "$1 €");
+
+function Apoio({ apoio, aberto, onAbrir }) {
+  const Ico = ICONES_CAT[apoio.categoria] || Landmark;
+  const TIT = { margin: "18px 0 8px", fontSize: 16, fontWeight: 700, color: "var(--pj-text)" };
+  return (
+    <li style={{ marginBottom: 10, borderRadius: 20, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+      <button type="button" aria-expanded={aberto} onClick={onAbrir} className="pj-tap flex items-start w-full text-left" style={{ gap: 13, padding: 16, border: 0, background: "none" }}>
+        <Ico size={24} strokeWidth={1.8} aria-hidden="true" style={{ flex: "none", marginTop: 1, color: "var(--pj-brand-ink)" }} />
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontSize: 17, fontWeight: 700, lineHeight: 1.25, color: "var(--pj-text)" }}>{comEspaco(apoio.titulo)}</span>
+          <span style={{ display: "block", marginTop: 4, fontSize: 15, fontWeight: 600, lineHeight: 1.35, color: "var(--pj-brand-ink)" }}>{comEspaco(apoio.valor)}</span>
+        </span>
+        <ChevronDown size={20} aria-hidden="true" style={{ flex: "none", marginTop: 2, color: "var(--pj-text-faint)", transform: aberto ? "rotate(180deg)" : "none", transition: "transform 200ms ease" }} />
+      </button>
+      {aberto && (
+        <div className="anim-up" style={{ padding: "0 16px 18px", fontSize: 16, lineHeight: 1.5, color: "var(--pj-text-muted)" }}>
+          <p style={{ margin: 0 }}>{comEspaco(apoio.descricao)}</p>
+          <p style={TIT}>Quem pode pedir</p>
+          <ul style={{ margin: 0, paddingLeft: 20, listStyle: "disc" }}>{apoio.quemPode.map((r, i) => <li key={i} style={{ marginBottom: 5 }}>{comEspaco(r)}</li>)}</ul>
+          <p style={TIT}>Como se pede</p>
+          <p style={{ margin: 0 }}>{comEspaco(apoio.comoRequerer)}</p>
+          <a href={apoio.link} target="_blank" rel="noopener noreferrer" className="pj-tap press flex items-center justify-center no-underline" style={{ gap: 8, minHeight: 52, marginTop: 18, borderRadius: 16, background: "var(--pj-brand)", color: "#fff", fontSize: 16, fontWeight: 700 }}>Ver no site oficial <ExternalLink size={17} aria-hidden="true" /></a>
+        </div>
+      )}
+      {/* A fonte fica sempre à vista, não só quando o cartão abre. */}
+      {apoio.link && <FonteOficial fontes={{ curto: dominioDe(apoio.link), href: apoio.link }} className="pb-3" style={{ marginTop: aberto ? 0 : -8, paddingLeft: 53, paddingRight: 16 }} />}
+    </li>
+  );
+}
 
 function ApoiosLista() {
-  const [catAtiva, setCatAtiva] = useState("todos");
+  const apoios = dadosRaw.apoios;
+  const [situacoes, setSituacoes] = useState(() => {
+    try { const g = JSON.parse(localStorage.getItem(LS_SITUACOES) || "[]"); return Array.isArray(g) ? g.filter((x) => SITUACOES.some((s) => s.id === x)) : []; } catch { return []; }
+  });
   const [pesquisa, setPesquisa] = useState("");
   const [aberto, setAberto] = useState(null);
 
-  const categorias = dadosRaw.categorias;
-  const apoios     = dadosRaw.apoios;
+  function alternar(id) {
+    const nova = situacoes.includes(id) ? situacoes.filter((x) => x !== id) : [...situacoes, id];
+    setSituacoes(nova);
+    setAberto(null);
+    try { localStorage.setItem(LS_SITUACOES, JSON.stringify(nova)); } catch {}
+  }
 
   const filtrados = useMemo(() => {
-    let lista = apoios;
-    if (catAtiva !== "todos") lista = lista.filter(a => a.categoria === catAtiva);
-    if (pesquisa.trim()) {
-      const q = pesquisa.toLowerCase();
-      lista = lista.filter(a =>
-        a.titulo.toLowerCase().includes(q) ||
-        a.descricao.toLowerCase().includes(q) ||
-        a.quemPode.some(t => t.toLowerCase().includes(q))
-      );
-    }
-    return lista;
-  }, [catAtiva, pesquisa, apoios]);
-
-  function getCat(id) { return categorias.find(c => c.id === id); }
+    const q = pesquisa.trim().toLowerCase();
+    if (q) return apoios.filter((a) => [a.titulo, a.descricao, ...a.quemPode].some((t) => t.toLowerCase().includes(q)));
+    if (!situacoes.length) return apoios;
+    const ids = new Set(SITUACOES.filter((s) => situacoes.includes(s.id)).flatMap((s) => s.apoios));
+    return apoios.filter((a) => ids.has(a.id));
+  }, [situacoes, pesquisa, apoios]);
+  const escolheu = situacoes.length > 0;
 
   return (
-    <div className="pb-28">
-
-      {/* Cabeçalho */}
-      <p className="px-5 pt-4 anim-up" style={{ fontSize: 15, color: C.muted, lineHeight: 1.45 }}>
-        {apoios.length} apoios oficiais, com ligação direta para o Estado. Atualizado a {dadosRaw.atualizado.split("-").reverse().join("/")}.
-      </p>
-
-      {/* Pesquisa */}
-      <div className="px-4 mt-3 anim-up anim-up-1">
-        <div className="relative">
-          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: C.faint }} />
-          <input
-            type="text"
-            placeholder="Pesquisar apoio…"
-            value={pesquisa}
-            onChange={e => setPesquisa(e.target.value)}
-            className="w-full pl-9 pr-4 py-3 rounded-2xl text-sm font-medium outline-none transition-all"
-            style={{ background: C.card, border: `1px solid ${C.border}`, color: C.text }}
-          />
-        </div>
-      </div>
-
-      {/* Filtros por categoria */}
-      <div className="mt-3 anim-up anim-up-2">
-        <div className="flex gap-2 px-4 overflow-x-auto pb-1 scrollbar-none">
-          {categorias.map(cat => {
-            const ativa = catAtiva === cat.id;
-            const Ico = ICONES_CAT[cat.id];
-            return (
-              <button
-                key={cat.id}
-                onClick={() => { setCatAtiva(cat.id); setAberto(null); }}
-                className="pj-tap press flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[11px] font-semibold transition-all duration-150"
-                style={ativa
-                  ? { background: C.greenFill, color: "#fff" }
-                  : { background: C.chip, color: C.muted }
-                }
-              >
-                {Ico && <Ico size={11} />}
-                {cat.nome}
-              </button>
-            );
+    <div className="pb-28 px-4">
+      <Painel>
+        <p className="font-display" style={{ margin: 0, fontSize: 28, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.025em" }}>A que apoios podes ter direito?</p>
+        <div className="flex flex-wrap" role="group" aria-label="A tua situação" style={{ gap: 8, marginTop: 16 }}>
+          {SITUACOES.map((s) => {
+            const sim = situacoes.includes(s.id);
+            return <button key={s.id} type="button" aria-pressed={sim} onClick={() => alternar(s.id)} className="pj-tap press" style={{ minHeight: 46, padding: "0 14px", borderRadius: 23, border: `1.5px solid ${sim ? "#fff" : "rgba(255,255,255,0.42)"}`, background: sim ? "#fff" : "transparent", color: sim ? "#084c39" : "#fff", fontSize: 15, fontWeight: 600, transition: "background-color 180ms ease, color 180ms ease" }}>{s.nome}</button>;
           })}
         </div>
-      </div>
+        <p aria-live="polite" className="flex items-baseline" style={{ gap: 10, margin: "20px 0 0" }}>
+          <span className="font-display pj-num" style={{ ...NUMERO_PAINEL, color: escolheu && !pesquisa.trim() ? "var(--pj-acao)" : "#fff" }}><ValorVivo v={filtrados.length} casas={0} /></span>
+          <span style={{ fontSize: 16, lineHeight: 1.3, color: "#dcebe4" }}>{pesquisa.trim() ? "com o que escreveste" : escolheu ? (filtrados.length === 1 ? "pode servir-te" : "podem servir-te") : "apoios oficiais. Toca no que é o teu caso."}</span>
+        </p>
+      </Painel>
 
-      {/* Lista de apoios */}
-      <div className="px-4 mt-4 flex flex-col gap-3 anim-up anim-up-3">
-        {filtrados.length === 0 ? (
-          <div className="card p-8 flex flex-col items-center text-center mt-2">
-            <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3" style={{ background: C.chip }}>
-              <Landmark size={26} style={{ color: C.faint }} />
-            </div>
-            <p className="text-sm font-semibold" style={{ color: C.muted }}>Nenhum apoio encontrado</p>
-            <p className="text-[12px] mt-1" style={{ color: C.faint }}>Tenta outra pesquisa ou categoria.</p>
-          </div>
-        ) : (
-          filtrados.map(apoio => {
-            const cat = getCat(apoio.categoria);
-            const expandido = aberto === apoio.id;
-            const Ico = ICONES_CAT[apoio.categoria] || Landmark;
-            return (
-              <div
-                key={apoio.id}
-                className="rounded-2xl overflow-hidden transition-all duration-200"
-                style={{ background: C.card, border: `1px solid ${C.border}` }}
-              >
-                {/* Cabeçalho do card */}
-                <button
-                  className="pj-tap press w-full text-left px-4 py-4 flex items-start gap-3"
-                  onClick={() => setAberto(expandido ? null : apoio.id)}
-                >
-                  <div
-                    className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5"
-                    style={{ background: C.chip }}
-                    aria-label={cat?.nome}
-                  >
-                    <Ico size={17} style={{ color: C.green }} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-[13px] font-semibold leading-snug" style={{ color: C.text }}>{apoio.titulo}</p>
-                      {apoio.novo && (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full" style={{ background: C.chip, color: C.green }}>NOVO</span>
-                      )}
-                    </div>
-                    <p className="text-[11px] font-semibold mt-0.5" style={{ color: C.green }}>{apoio.valor}</p>
-                    <p className="text-[11px] mt-1 leading-relaxed line-clamp-2" style={{ color: C.muted }}>{apoio.descricao}</p>
-                  </div>
-                  <div className="flex-shrink-0 mt-1 ml-1">
-                    {expandido
-                      ? <ChevronUp size={16} style={{ color: C.faint }} />
-                      : <ChevronDown size={16} style={{ color: C.faint }} />
-                    }
-                  </div>
-                </button>
+      <label className="flex items-center" style={{ gap: 10, minHeight: 54, margin: "14px 0", padding: "0 16px", borderRadius: 16, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+        <Search size={19} aria-hidden="true" style={{ flex: "none", color: "var(--pj-text-muted)" }} />
+        <input type="search" value={pesquisa} onChange={(e) => { setPesquisa(e.target.value); setAberto(null); }} placeholder="Procurar um apoio" aria-label="Procurar um apoio" className="pj-limpo" style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", fontSize: 17, color: "var(--pj-text)" }} />
+      </label>
 
-                {/* A fonte fica sempre à vista — não só quando o cartão abre. */}
-                {apoio.link && (
-                  <FonteOficial
-                    fontes={{ curto: dominioDe(apoio.link), href: apoio.link }}
-                    className="px-4 pb-3"
-                    style={{ marginTop: -6, paddingLeft: 64 }}
-                  />
-                )}
+      {filtrados.length === 0
+        ? <p style={{ padding: "18px 8px", fontSize: 16, textAlign: "center", color: "var(--pj-text-muted)" }}>Não encontrámos esse apoio. Tenta outra palavra.</p>
+        : <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{filtrados.map((a) => <Apoio key={a.id} apoio={a} aberto={aberto === a.id} onAbrir={() => setAberto(aberto === a.id ? null : a.id)} />)}</ul>}
 
-                {/* Detalhe expandido */}
-                {expandido && (
-                  <div className="px-4 pb-4 pt-0" style={{ borderTop: `1px solid ${C.divRow}` }}>
-                    <div className="mt-3">
-                      <p className="mb-2" style={LBL_SM}>Quem pode requerer</p>
-                      <ul className="flex flex-col gap-1.5">
-                        {apoio.quemPode.map((req, i) => (
-                          <li key={i} className="flex items-start gap-2">
-                            <span
-                              className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0"
-                              style={{ background: C.greenFill }}
-                            />
-                            <span className="text-[12px] leading-relaxed" style={{ color: C.muted }}>{req}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+      {/* Uma entrada só para as páginas de /ferramentas. */}
+      <a href="/ferramentas" className="pj-tap press flex items-center no-underline" style={{ gap: 14, minHeight: 74, marginTop: 18, padding: "12px 16px", borderRadius: 20, background: "var(--pj-brand-wash)", color: "var(--pj-text)" }}>
+        <Calculator size={25} strokeWidth={1.8} aria-hidden="true" style={{ flex: "none", color: "var(--pj-brand-ink)" }} />
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontSize: 17, fontWeight: 700 }}>Faz as contas</span>
+          <span style={{ display: "block", fontSize: 14, lineHeight: 1.4, color: "var(--pj-text-muted)" }}>Salário líquido, abono, desemprego, tarifa social</span>
+        </span>
+        <ChevronRight size={20} aria-hidden="true" style={{ flex: "none", color: "var(--pj-brand-ink)" }} />
+      </a>
 
-                    <div className="mt-3">
-                      <p className="mb-1.5" style={LBL_SM}>Como requerer</p>
-                      <p className="text-[12px] leading-relaxed" style={{ color: C.muted }}>{apoio.comoRequerer}</p>
-                    </div>
-
-                    <a
-                      href={apoio.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="pj-tap press mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-semibold"
-                      style={{ background: C.greenFill, color: "#fff" }}
-                      onClick={e => e.stopPropagation()}
-                    >
-                      Ver no site oficial <ExternalLink size={12} />
-                    </a>
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
-
-      {/* Calculadoras: uma entrada só, para as páginas de /ferramentas
-          (salário líquido, abono, subsídio de desemprego, tarifa social…). */}
-      <div className="px-4 mt-4">
-        <a
-          href="/ferramentas"
-          className="pj-tap press rounded-2xl px-4 py-3.5 flex items-center gap-3 no-underline"
-          style={{ background: C.card, border: `1px solid ${C.border}` }}
-        >
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: C.chip }}>
-            <Calculator size={17} style={{ color: C.green }} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold" style={{ color: C.text }}>Calculadoras</p>
-            <p className="text-[12px] mt-0.5" style={{ color: C.muted }}>Salário líquido, abono, desemprego, tarifa social e mais</p>
-          </div>
-          <ChevronRight size={16} style={{ color: C.faint, flexShrink: 0 }} />
-        </a>
-      </div>
-
-      {/* Rodapé */}
-      <div className="px-4 mt-6 mb-4">
+      <div style={{ marginTop: 24 }}>
         <FonteOficial fontes={["gov", "segsocial", "erse"]} prefixo="Informação baseada em fontes oficiais" className="text-center" />
-        <p className="text-center text-[10px] leading-relaxed mt-1" style={{ color: C.faint }}>
-          O PoupeJá é independente e não é um serviço do Estado. Para detalhes e valores atualizados, consulta sempre o site oficial.{" "}
+        <p style={{ margin: "6px 0 0", fontSize: 14, lineHeight: 1.5, textAlign: "center", color: "var(--pj-text-muted)" }}>
+          O PoupeJá é independente e não é um serviço do Estado. Confirma sempre no site oficial. Atualizado a {dadosRaw.atualizado.split("-").reverse().join("/")}.{" "}
           <a href="/fontes" style={{ color: "var(--pj-brand-ink)", fontWeight: 600, textDecoration: "underline" }}>Todas as fontes</a>
         </p>
       </div>
@@ -242,28 +142,15 @@ function ApoiosLista() {
   );
 }
 
-/* ═══ Apoios + Prazos, no mesmo separador (mesmo padrão das Contas) ═══ */
+/* ═══ Apoios + Prazos, no mesmo separador ═══ */
 export default function SecaoApoios({ inicioAba = "apoios" }) {
   const [sub, setSub] = useState(inicioAba);
   return (
     <div>
-      <div className="flex gap-1 p-1 rounded-2xl mx-4 mt-4 mb-1" style={{ background: "var(--pj-subtle)" }} role="tablist">
-        {[
-          { id: "apoios", icon: Landmark,      label: "Apoios" },
-          { id: "prazos", icon: CalendarClock, label: "Prazos" },
-        ].map(o => (
-          <button
-            key={o.id}
-            role="tab"
-            aria-selected={sub === o.id}
-            onClick={() => setSub(o.id)}
-            className={`pj-tap press flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${sub === o.id ? "shadow-sm" : ""}`}
-            style={sub === o.id ? { background: "var(--pj-card)", color: "var(--pj-text)", minHeight: 44 } : { color: "var(--pj-text-faint)", minHeight: 44 }}
-          >
-            <o.icon size={13} /> {o.label}
-          </button>
-        ))}
-      </div>
+      <Separadores valor={sub} onChange={setSub} opcoes={[
+        { id: "apoios", icon: Landmark, label: "Apoios" },
+        { id: "prazos", icon: CalendarClock, label: "Prazos" },
+      ]} />
       {sub === "apoios" && <ApoiosLista />}
       {sub === "prazos" && <PrazosEstado />}
     </div>
