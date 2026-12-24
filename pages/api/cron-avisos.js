@@ -270,7 +270,7 @@ async function handler(req, res) {
           const falta = desafio.meta - totalMes;
           notifs.push({
             title: `🎯 Faltam ${eur(falta, 2)} € para completares "${desafio.nome}"`,
-            body: `Já poupaste ${eur(totalMes, 2)} € este mês. A meta de €${desafio.meta} está mesmo aí.`,
+            body: `Já poupaste ${eur(totalMes, 2)} € este mês. A meta de ${desafio.meta} € está mesmo aí.`,
             url: "/",
           });
           notificados[`desafio_${mesAtual}`] = hoje.iso;

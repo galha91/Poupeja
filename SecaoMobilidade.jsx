@@ -1535,8 +1535,9 @@ function SubAvisos() {
 
   return (
     <div className="mx-4">
-      {lido && !avisos.length && <p style={{ margin: "0 0 4px", fontSize: 17, lineHeight: 1.45, color: "var(--pj-text)" }}>Escolhe um preço. Vemos se já lá chegou sempre que abres o PoupeJá. Por enquanto não mandamos notificação.</p>}
-      {avisos.length > 0 && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "var(--pj-text-muted)" }}>Vistos agora. Por enquanto não mandamos notificação.</p>}
+      {lido && !avisos.length && <p style={{ margin: "0 0 4px", fontSize: 17, lineHeight: 1.45, color: "var(--pj-text)" }}>Escolhe um preço. Vemos se já lá chegou sempre que abres o PoupeJá.</p>}
+      {/* pages/api/cron-avisos.js: só combustível, e só a quem tem conta e push ligado. */}
+      {lido && <p style={{ margin: avisos.length ? 0 : "8px 0 0", fontSize: 15, lineHeight: 1.45, color: "var(--pj-text-muted)" }}>Com conta e notificações ligadas, o do combustível também te chega ao telemóvel. O dos carregadores vê-se só aqui.</p>}
 
       {avisos.length > 0 && (
         <ul style={{ listStyle: "none", margin: "14px 0 0", padding: 0 }}>
