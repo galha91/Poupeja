@@ -1,0 +1,16 @@
+name: Teste Continente
+on:
+  push:
+    branches: [teste-continente]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .github/teste-continente.mjs
