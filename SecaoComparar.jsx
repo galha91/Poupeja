@@ -302,7 +302,7 @@ function PorLoja({ lojas, melhores, modo, empate = false, kg = null, valorDe }) 
     const p = melhores[l.id];
     return {
       id: l.id, nome: l.nome, href: p?.url || null, valor: p ? de(p) : null, sufixo: p ? comoMostrar(p, modo, kg).sufixo : "",
-      sub: !l.ok ? "Não respondeu agora" : !p ? "Não tem este artigo" : [p.vistoEm ? `preço de ${dataDiaMes(p.vistoEm)}` : NOTA_LOJA[l.id], p.nome, kg ? detalheQuantidade(p, kg) : p.aoPeso ? "ao peso" : p.quantidade].filter(Boolean).join(" · "),
+      sub: !l.ok ? "Não respondeu agora" : !p ? (l.guardada ? "Sem preço recente" : "Não tem este artigo") : [p.vistoEm ? `preço de ${dataDiaMes(p.vistoEm)}` : NOTA_LOJA[l.id], p.nome, kg ? detalheQuantidade(p, kg) : p.aoPeso ? "ao peso" : p.quantidade].filter(Boolean).join(" · "),
     };
   }).sort((a, b) => (a.valor ?? Infinity) - (b.valor ?? Infinity));
   return (
