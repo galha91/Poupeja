@@ -31,10 +31,15 @@ de um minuto por vídeo. A música é original, feita no próprio ficheiro.
 Um vídeo, uma ideia: o reel de preços não leva jantar (um campo `jantar` no
 spec é ignorado). O jantar tem um reel só dele.
 
-`"formato": "jantar"`: `hook`, `itens` (3 a 6 ingredientes), `note` (quanto
-custa ao todo e o que fica de fora), `cta1` e `jantar` = `{nome, preco, foto}`,
-com `preco` por pessoa ("2,43 €") e `foto` = nome em `public/receitas/fotos`.
-Os valores leem-se na página da receita no site, no próprio dia.
+`"formato": "jantar"`: `hook`, `cta1` e `jantar` = `{foto, preco, total}`.
+`foto` é o id da receita ("bacalhau-broa"); `preco` por pessoa e `total` para a
+receita toda leem-se na página da receita no site, no próprio dia. Nome,
+ingredientes, passos e fotografia vêm do repositório. O telemóvel mostra a
+página da receita redesenhada com as medidas e os textos do site: se a página
+mudar, atualizar `paginaReceita`.
+
+Nos reels e stories de preços (`hi: "min"`), as lojas entram pela ordem errada
+e a mais barata sobe ao primeiro lugar. O símbolo é o `public/icon.svg`.
 
 `slides`: os mesmos tipos do gerador antigo (`cover`, `bars`, `big`, `cta`),
 com `numbered` e `story` (true = 9:16).
