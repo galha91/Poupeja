@@ -6,9 +6,8 @@ import {
   Camera, Upload, Receipt, ShieldCheck, ShoppingCart,
   X, Check, Trash2, Image, Loader2,
 } from "lucide-react";
-import Mealheiro from "./Mealheiro";
 import ValorVivo from "./ValorVivo";
-import { Painel, NUMERO_PAINEL, BotaoPainel, Separadores } from "./UiSimples";
+import { NUMERO_GRANDE, BotaoPrincipal, Separadores } from "./UiSimples";
 import { eur } from "./lib/formato";
 
 // Garantias: ecrã próprio (dados e fotos só no dispositivo), carregado ao abrir a aba
@@ -306,26 +305,22 @@ export default function SecaoTaloes({ inicioAba = "compras" }) {
       {aba === "compras" && (
         <div className="px-4">
           {compras.length === 0 ? (
-            <Painel>
-              <div className="flex items-end justify-between" style={{ gap: 8 }}>
-                <p className="font-display" style={{ flex: 1, margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.08, letterSpacing: "-0.025em" }}>Quanto poupaste na última compra?</p>
-                <Mealheiro tamanho={104} />
-              </div>
-              <p style={{ margin: "14px 0 20px", fontSize: 16, lineHeight: 1.45, color: "#dcebe4" }}>Está no fim do talão. Tira uma foto e nós lemos.</p>
-              <BotaoPainel onClick={() => setModal(true)}><Camera size={20} aria-hidden="true" /> Guardar um talão</BotaoPainel>
-            </Painel>
+            <>
+              <p style={{ margin: "0 0 16px", fontSize: 17, lineHeight: 1.45, color: "var(--pj-text)" }}>Fotografa o talão inteiro. Lemos quanto poupaste, que vem escrito no fim.</p>
+              <BotaoPrincipal onClick={() => setModal(true)}><Camera size={20} aria-hidden="true" /> Guardar um talão</BotaoPrincipal>
+            </>
           ) : (
-            <Painel>
-              <p style={{ margin: 0, fontSize: 16, color: "#dcebe4" }}>{totalPoupado > 0 ? `Poupaste em ${compras.length} ${compras.length === 1 ? "talão" : "talões"}` : "Talões guardados"}</p>
-              <p className="font-display pj-num" aria-live="polite" style={{ ...NUMERO_PAINEL, margin: "4px 0 18px" }}>{totalPoupado > 0 ? <><ValorVivo v={totalPoupado} ms={900} /> €</> : compras.length}</p>
-              <BotaoPainel onClick={() => setModal(true)}><Camera size={20} aria-hidden="true" /> Guardar outro talão</BotaoPainel>
-            </Painel>
+            <>
+              <p style={{ margin: 0, fontSize: 16, color: "var(--pj-text-muted)" }}>{totalPoupado > 0 ? `Poupaste em ${compras.length} ${compras.length === 1 ? "talão" : "talões"}` : "Talões guardados"}</p>
+              <p className="font-display pj-num" aria-live="polite" style={{ ...NUMERO_GRANDE, margin: "2px 0 16px", color: "var(--pj-text)" }}>{totalPoupado > 0 ? <><ValorVivo v={totalPoupado} ms={900} /> €</> : compras.length}</p>
+              <BotaoPrincipal onClick={() => setModal(true)}><Camera size={20} aria-hidden="true" /> Guardar outro talão</BotaoPrincipal>
+            </>
           )}
 
           {compras.length > 0 && <div className="grid grid-cols-2 lg:grid-cols-4" style={{ gap: 10, marginTop: 14 }}>{compras.map(t => <CardTalao key={t.id} talao={t} onApagar={apagarTalao} />)}</div>}
 
           {/* O Mercadona e o sortido fixo do Lidl não têm preços online: só os talões. */}
-          <div style={{ marginTop: 14, padding: 18, borderRadius: 20, background: "var(--pj-brand-wash)" }}>
+          <div style={{ marginTop: 26, paddingTop: 18, borderTop: "1px solid var(--pj-border)" }}>
             <p style={{ margin: 0, fontSize: 17, fontWeight: 700, color: "var(--pj-text)" }}>Compras no Mercadona ou no Lidl?</p>
             <p style={{ margin: "6px 0 0", fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.5 }}>
               Não vendem tudo online, por isso os preços só existem no talão. Cada talão que lês põe esses preços na comparação de toda a gente,

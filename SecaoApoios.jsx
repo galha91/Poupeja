@@ -1,8 +1,8 @@
 import { useState, useMemo } from "react";
 import dynamic from "next/dynamic";
-import { Landmark, ExternalLink, ChevronDown, Zap, Bus, Home, Users, GraduationCap, Heart, Briefcase, Search, CalendarClock, Calculator, ChevronRight } from "lucide-react";
+import { Landmark, Check, ExternalLink, ChevronDown, Zap, Bus, Home, Users, GraduationCap, Heart, Briefcase, Search, CalendarClock, Calculator, ChevronRight } from "lucide-react";
 import ValorVivo from "./ValorVivo";
-import { Painel, NUMERO_PAINEL, Separadores } from "./UiSimples";
+import { Separadores } from "./UiSimples";
 import dadosRaw from "./public/apoios.json";
 import FonteOficial from "./FonteOficial";
 import { dominioDe } from "./lib/fontes";
@@ -98,25 +98,29 @@ function ApoiosLista() {
 
   return (
     <div className="pb-28 px-4">
-      <Painel>
-        <p className="font-display" style={{ margin: 0, fontSize: 28, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.025em" }}>A que apoios podes ter direito?</p>
-        <div className="flex flex-wrap" role="group" aria-label="A tua situação" style={{ gap: 8, marginTop: 16 }}>
+      <fieldset style={{ margin: 0, padding: 0, border: 0 }}>
+        <legend style={{ padding: 0, marginBottom: 6, fontSize: 17, fontWeight: 700, color: "var(--pj-text)" }}>Marca o que é o teu caso</legend>
+        <div className="grid grid-cols-2" style={{ columnGap: 12 }}>
           {SITUACOES.map((s) => {
             const sim = situacoes.includes(s.id);
-            return <button key={s.id} type="button" aria-pressed={sim} onClick={() => alternar(s.id)} className="pj-tap press" style={{ minHeight: 46, padding: "0 14px", borderRadius: 23, border: `1.5px solid ${sim ? "#fff" : "rgba(255,255,255,0.42)"}`, background: sim ? "#fff" : "transparent", color: sim ? "#084c39" : "#fff", fontSize: 15, fontWeight: 600, transition: "background-color 180ms ease, color 180ms ease" }}>{s.nome}</button>;
+            return (
+              <button key={s.id} type="button" role="checkbox" aria-checked={sim} onClick={() => alternar(s.id)} className="pj-tap flex items-center text-left" style={{ gap: 10, minHeight: 50, padding: "4px 0", border: 0, background: "none", fontSize: 16, lineHeight: 1.25, fontWeight: sim ? 700 : 400, color: "var(--pj-text)" }}>
+                <span aria-hidden="true" className="flex items-center justify-center" style={{ width: 24, height: 24, flex: "none", borderRadius: 6, border: sim ? 0 : "2px solid var(--pj-text-faint)", background: sim ? "var(--pj-brand)" : "transparent", color: "#fff" }}>{sim && <Check className="pj-visto" size={17} strokeWidth={3} />}</span>
+                {s.nome}
+              </button>
+            );
           })}
         </div>
-        <p aria-live="polite" className="flex items-baseline" style={{ gap: 10, margin: "20px 0 0" }}>
-          <span className="font-display pj-num" style={{ ...NUMERO_PAINEL, color: escolheu && !pesquisa.trim() ? "var(--pj-acao)" : "#fff" }}><ValorVivo v={filtrados.length} casas={0} /></span>
-          <span style={{ fontSize: 16, lineHeight: 1.3, color: "#dcebe4" }}>{pesquisa.trim() ? "com o que escreveste" : escolheu ? (filtrados.length === 1 ? "pode servir-te" : "podem servir-te") : "apoios oficiais. Toca no que é o teu caso."}</span>
-        </p>
-      </Painel>
+      </fieldset>
 
       <label className="flex items-center" style={{ gap: 10, minHeight: 54, margin: "14px 0", padding: "0 16px", borderRadius: 16, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
         <Search size={19} aria-hidden="true" style={{ flex: "none", color: "var(--pj-text-muted)" }} />
         <input type="search" value={pesquisa} onChange={(e) => { setPesquisa(e.target.value); setAberto(null); }} placeholder="Procurar um apoio" aria-label="Procurar um apoio" className="pj-limpo" style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", fontSize: 17, color: "var(--pj-text)" }} />
       </label>
 
+      <p aria-live="polite" style={{ margin: "0 0 10px", fontSize: 16, color: "var(--pj-text-muted)" }}>
+        <b className="pj-num" style={{ fontSize: 20, color: "var(--pj-text)" }}><ValorVivo v={filtrados.length} casas={0} /></b> {pesquisa.trim() ? "com o que escreveste" : escolheu ? (filtrados.length === 1 ? "apoio pode servir-te" : "apoios podem servir-te") : "apoios oficiais"}
+      </p>
       {filtrados.length === 0
         ? <p style={{ padding: "18px 8px", fontSize: 16, textAlign: "center", color: "var(--pj-text-muted)" }}>Não encontrámos esse apoio. Tenta outra palavra.</p>
         : <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{filtrados.map((a) => <Apoio key={a.id} apoio={a} aberto={aberto === a.id} onAbrir={() => setAberto(aberto === a.id ? null : a.id)} />)}</ul>}

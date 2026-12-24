@@ -98,11 +98,12 @@ onde se veio e ao mesmo sítio da página (`caminho`/`posicoes` em
 `pages/index.js`); um ecrã novo abre no topo; uma recarga até 30 minutos depois
 abre onde se estava.
 
-**Blocos verdes na app:** cada ecrã abre com a resposta num `Painel`
-(`UiSimples.jsx`), com `NUMERO_PAINEL` e `BotaoPainel`. Sem contadores a zero:
-quem ainda não tem dados vê o primeiro passo. As Contas não têm bloco:
-sem dados são uma folha para preencher (`FolhaInicial`), com dados o total está
-na própria página. Os separadores são `Separadores`.
+**Ecrãs da app sem caixa:** Contas, Poupança, Talões, Apoios, Elétrico,
+Avisos e Lojas abrem logo no que se usa, sem bloco escuro por baixo do topo
+nem frase de anúncio. O número principal está na página (`NUMERO_GRANDE`), a
+cor fica para o que informa (barras, estados, vistos). Sem contadores a zero.
+Blocos verdes só no Início, em Compras e nos simuladores. Os separadores são
+`Separadores`.
 
 **Compras:** a pesquisa e o resultado são blocos verdes; as lojas aparecem em
 `CorridaLojas.jsx` (trocam de lugar quando os preços mudam). Antes de

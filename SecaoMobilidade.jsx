@@ -6,7 +6,7 @@ import LogoPosto from "./LogoPosto";
 import ValorVivo from "./ValorVivo";
 import useTrocarLugar from "./useTrocarLugar";
 import { Deslizar, Opcoes, paraNumero } from "./PecasSimulador";
-import { Painel, NUMERO_PAINEL, BotaoPainel, BotaoPrincipal, Separadores } from "./UiSimples";
+import { NUMERO_GRANDE, BotaoPrincipal, Separadores } from "./UiSimples";
 import { eur } from "./lib/formato";
 import { FONTES } from "./lib/fontes";
 import DescontosCombustivel from "./DescontosCombustivel";
@@ -1008,41 +1008,41 @@ function SubPostosEV() {
   return (
     <div>
       {/* A resposta: quantos há livres e o melhor para ir já. */}
-      <Painel className="mx-4" style={{ marginBottom: 14 }}>
-        <div className="flex items-center" style={{ gap: 8, minHeight: 44, margin: "-8px -10px 0 0" }}>
-          <p className="truncate" style={{ flex: 1, minWidth: 0, margin: 0, fontSize: 16, color: "#dcebe4" }}>{locNome === "Lisboa" ? "Carregadores em Lisboa" : "Carregadores perto de ti"}</p>
-          {loc && <button type="button" onClick={() => carregar()} aria-label="Atualizar" className="pj-tap press flex items-center justify-center" style={{ width: 44, height: 44, flex: "none", border: 0, background: "none", color: "#fff" }}><RefreshCw size={19} className={loading ? "animate-spin" : ""} /></button>}
+      <div className="mx-4" style={{ marginBottom: 20 }}>
+        <div className="flex items-center" style={{ gap: 8, minHeight: 44, margin: "-8px -12px 0 0" }}>
+          <p className="truncate" style={{ flex: 1, minWidth: 0, margin: 0, fontSize: 16, color: "var(--pj-text-muted)" }}>{locNome === "Lisboa" ? "Carregadores em Lisboa" : "Carregadores perto de ti"}</p>
+          {loc && <button type="button" onClick={() => carregar()} aria-label="Atualizar" className="pj-tap press flex items-center justify-center" style={{ width: 44, height: 44, flex: "none", border: 0, background: "none", color: "var(--pj-text)" }}><RefreshCw size={19} className={loading ? "animate-spin" : ""} /></button>}
         </div>
         {locDenied && !loc ? (
           <>
-            <p className="font-display" style={{ margin: "4px 0 18px", fontSize: 28, fontWeight: 600, lineHeight: 1.12, letterSpacing: "-0.025em" }}>Diz-nos onde estás para vermos os que estão livres.</p>
-            <BotaoPainel onClick={obterLocalizacao}><LocateFixed size={19} aria-hidden="true" /> Usar a minha localização</BotaoPainel>
-            <button type="button" onClick={usarLisboa} className="pj-tap press w-full" style={{ minHeight: 48, marginTop: 6, border: 0, background: "none", color: "#fff", fontSize: 16, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3 }}>Ver em Lisboa</button>
+            <p className="font-display" style={{ margin: "4px 0 18px", color: "var(--pj-text)", fontSize: 22, fontWeight: 600, lineHeight: 1.12, letterSpacing: "-0.025em" }}>Precisamos de saber onde estás.</p>
+            <BotaoPrincipal onClick={obterLocalizacao}><LocateFixed size={19} aria-hidden="true" /> Usar a minha localização</BotaoPrincipal>
+            <button type="button" onClick={usarLisboa} className="pj-tap press w-full" style={{ minHeight: 48, marginTop: 6, border: 0, background: "none", color: "var(--pj-text)", fontSize: 16, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3 }}>Ver em Lisboa</button>
           </>
         ) : loading || !loc ? (
-          <p className="font-display pj-espera" style={{ margin: "4px 0 6px", fontSize: 28, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.025em" }}>{loc ? "A ver quais estão livres…" : "A ver onde estás…"}</p>
+          <p className="font-display pj-espera" style={{ margin: "4px 0 6px", color: "var(--pj-text)", fontSize: 22, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.025em" }}>{loc ? "A ver quais estão livres…" : "A ver onde estás…"}</p>
         ) : erro ? (
-          <p className="font-display" style={{ margin: "4px 0 6px", fontSize: 28, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.025em" }}>Sem dados neste momento.</p>
+          <p className="font-display" style={{ margin: "4px 0 6px", color: "var(--pj-text)", fontSize: 22, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.025em" }}>Sem dados neste momento.</p>
         ) : (
           <>
-            <p className="font-display pj-num" aria-live="polite" style={{ ...NUMERO_PAINEL, margin: 0 }}><ValorVivo v={counts.disponível} casas={0} /> <span style={{ fontSize: "0.5em", letterSpacing: "-0.01em" }}>{counts.disponível === 1 ? "livre" : "livres"}</span></p>
-            <p style={{ margin: "6px 0 0", fontSize: 15, color: "#dcebe4" }}>de {postos.length} {postos.length === 1 ? "posto" : "postos"} até {raio} km</p>
+            <p className="font-display pj-num" aria-live="polite" style={{ ...NUMERO_GRANDE, margin: 0, color: "var(--pj-text)" }}><ValorVivo v={counts.disponível} casas={0} /> <span style={{ fontSize: "0.5em", letterSpacing: "-0.01em" }}>{counts.disponível === 1 ? "livre" : "livres"}</span></p>
+            <p style={{ margin: "6px 0 0", fontSize: 15, color: "var(--pj-text-muted)" }}>de {postos.length} {postos.length === 1 ? "posto" : "postos"} até {raio} km</p>
             {sugerido && (
               <>
-                <div className="flex items-center" style={{ gap: 12, marginTop: 18, paddingTop: 16, borderTop: "1px solid rgba(255,255,255,0.2)" }}>
+                <div className="flex items-center" style={{ gap: 12, marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--pj-border)" }}>
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: 14, color: "#dcebe4" }}>{maisBarato ? "O mais barato livre" : "O livre mais perto"}</span>
-                    <span className="truncate" style={{ display: "block", fontSize: 18, fontWeight: 700 }}>{sugerido.nome}</span>
-                    <span style={{ display: "block", fontSize: 14, color: "#dcebe4" }}>{[sugerido.distancia && km(sugerido.distancia), sugerido.potenciaNum ? `${sugerido.potenciaNum} kW` : null, maisBarato && poupancaMax >= 0.5 ? `até ${eur(poupancaMax, 2)} € menos` : null].filter(Boolean).join(" · ")}</span>
+                    <span style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)" }}>{maisBarato ? "O mais barato livre" : "O livre mais perto"}</span>
+                    <span className="truncate" style={{ display: "block", fontSize: 18, fontWeight: 700, color: "var(--pj-text)" }}>{sugerido.nome}</span>
+                    <span style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)" }}>{[sugerido.distancia && km(sugerido.distancia), sugerido.potenciaNum ? `${sugerido.potenciaNum} kW` : null, maisBarato && poupancaMax >= 0.5 ? `até ${eur(poupancaMax, 2)} € menos` : null].filter(Boolean).join(" · ")}</span>
                   </span>
-                  {maisBarato && <span className="font-display pj-num" style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", color: "var(--pj-acao)", whiteSpace: "nowrap" }}>≈ <ValorVivo v={custos.get(maisBarato.id).total} /> €</span>}
+                  {maisBarato && <span className="font-display pj-num" style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", color: "var(--pj-brand-ink)", whiteSpace: "nowrap" }}>≈ <ValorVivo v={custos.get(maisBarato.id).total} /> €</span>}
                 </div>
-                <BotaoPainel onClick={() => irPara(sugerido)} style={{ marginTop: 16 }}><Navigation size={19} aria-hidden="true" /> Ir para lá</BotaoPainel>
+                <BotaoPrincipal onClick={() => irPara(sugerido)} style={{ marginTop: 16 }}><Navigation size={19} aria-hidden="true" /> Ir para lá</BotaoPrincipal>
               </>
             )}
           </>
         )}
-      </Painel>
+      </div>
 
       {/* Simulador: a ficha do carro (uma vez) + a bateria (sempre) + como paga */}
       {(() => {
@@ -1532,17 +1532,11 @@ function SubAvisos() {
     return n ? { feito: true, texto: `${n} ${n === 1 ? "posto livre" : "postos livres"} agora` } : { feito: false, texto: "Nenhum livre neste momento" };
   }
   const estados = avisos.map(a => ({ a, e: estadoDe(a) }));
-  const nFeitos = estados.filter(x => x.e.feito).length;
 
   return (
     <div className="mx-4">
-      <Painel>
-        <p style={{ margin: 0, fontSize: 16, color: "#dcebe4" }}>Os teus avisos</p>
-        <p className="font-display" aria-live="polite" style={{ margin: "6px 0 0", fontSize: 30, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.025em" }}>
-          {!lido || !avisos.length ? "Diz o preço que queres. Nós vigiamos." : nFeitos ? (nFeitos === 1 ? "Um aviso já chegou ao teu preço." : `${nFeitos} avisos já chegaram lá.`) : "Ainda não chegou ao teu preço."}
-        </p>
-        <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.45, color: "#dcebe4" }}>Vemos os preços sempre que abres o PoupeJá. Por agora não mandamos notificação.</p>
-      </Painel>
+      {lido && !avisos.length && <p style={{ margin: "0 0 4px", fontSize: 17, lineHeight: 1.45, color: "var(--pj-text)" }}>Escolhe um preço. Vemos se já lá chegou sempre que abres o PoupeJá. Por enquanto não mandamos notificação.</p>}
+      {avisos.length > 0 && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "var(--pj-text-muted)" }}>Vistos agora. Por enquanto não mandamos notificação.</p>}
 
       {avisos.length > 0 && (
         <ul style={{ listStyle: "none", margin: "14px 0 0", padding: 0 }}>

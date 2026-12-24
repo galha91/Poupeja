@@ -92,14 +92,8 @@ export function Separadores({ opcoes, valor, onChange, style }) {
   );
 }
 
-/** O bloco verde com a resposta do ecrã (Contas, Poupança, Talões…). */
-export function Painel({ children, className = "", style }) {
-  return <div className={`pj-claro anim-up ${className}`} style={{ padding: 20, borderRadius: 24, background: "#084c39", color: "#fff", ...style }}>{children}</div>;
-}
-export const NUMERO_PAINEL = { fontSize: "clamp(40px, 12.5vw, 52px)", fontWeight: 600, lineHeight: 1.05, letterSpacing: "-0.03em", whiteSpace: "nowrap" };
-export function BotaoPainel({ children, style, ...props }) {
-  return <button type="button" className="pj-tap press flex items-center justify-center w-full" style={{ gap: 8, minHeight: 54, padding: "8px 16px", border: 0, borderRadius: 16, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontSize: 17, fontWeight: 700, lineHeight: 1.25, ...style }} {...props}>{children}</button>;
-}
+/** O número principal de um ecrã, direto na página. */
+export const NUMERO_GRANDE = { fontSize: "clamp(40px, 12.5vw, 52px)", fontWeight: 600, lineHeight: 1.05, letterSpacing: "-0.03em", whiteSpace: "nowrap" };
 
 /** A nota discreta — uma por ecrã. */
 export function Nota({ children, className = "", style }) {

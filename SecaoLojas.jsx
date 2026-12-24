@@ -125,13 +125,10 @@ export default function SecaoLojas() {
 
   return (
     <div className="pb-28">
-      <div className="pj-topo" style={{ margin: "16px 16px 0", padding: 20, borderRadius: 24, background: "#084c39" }}>
-        <h2 className="font-display" style={{ margin: 0, fontSize: 28, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.025em", color: "#fff" }}>Vai direto à loja, ou aos saldos.</h2>
-        <label className="pj-claro flex items-center" style={{ gap: 10, minHeight: 56, marginTop: 16, padding: "0 16px", borderRadius: 16, background: "#fff" }}>
-          <Search size={19} aria-hidden="true" style={{ flex: "none", color: "#0b6b4f" }} />
-          <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={`Procurar em ${TODAS.length} lojas`} aria-label="Procurar uma loja" style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", fontSize: 17, color: "#14231c" }} />
-        </label>
-      </div>
+      <label className="flex items-center" style={{ gap: 10, minHeight: 54, margin: "16px 16px 0", padding: "0 16px", borderRadius: 14, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+        <Search size={19} aria-hidden="true" style={{ flex: "none", color: "var(--pj-text-muted)" }} />
+        <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={`Procurar em ${TODAS.length} lojas`} aria-label="Procurar uma loja" className="pj-limpo" style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", fontSize: 17, color: "var(--pj-text)" }} />
+      </label>
       <div className="flex overflow-x-auto no-scrollbar" role="group" aria-label="Tipo de loja" style={{ gap: 8, padding: "14px 16px 8px" }}>
         {[["todas", "Todas"], ["saldos", "Com saldos"], ...CATS.map(([id, nome]) => [id, nome])].map(([id, nome]) => (
           <span key={id} className="flex-none" style={{ whiteSpace: "nowrap" }}><Chip ativo={!q && filtro === id} onClick={() => { setTexto(""); setFiltro(id); }}>{nome}</Chip></span>

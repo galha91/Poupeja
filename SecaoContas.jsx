@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { eur } from "./lib/formato";
 import ValorVivo from "./ValorVivo";
-import { Campo, BotaoPrincipal, BotaoSecundario, Chip, Nota, Erro, Folha, Cartao, Separadores, NUMERO_PAINEL, ROTULO, useDesfazer, reporItem } from "./UiSimples";
+import { Campo, BotaoPrincipal, BotaoSecundario, Chip, Nota, Erro, Folha, Cartao, Separadores, NUMERO_GRANDE, ROTULO, useDesfazer, reporItem } from "./UiSimples";
 
 // Crédito Habitação / Renda — sub-secção irmã, carregada só quando aberta
 const SecaoCasaConteudo = dynamic(() => import("./SecaoCasa"), {
@@ -508,7 +508,7 @@ function ContasFixasConteudo({ onIrRenovacoes }) {
               </span>
             </div>
             <div>
-              <p className="font-display pj-num" aria-live="polite" style={{ ...NUMERO_PAINEL, margin: 0, color: "var(--pj-text)" }}><ValorVivo v={totalPendente > 0.004 ? totalPendente : totalMensal} /> €</p>
+              <p className="font-display pj-num" aria-live="polite" style={{ ...NUMERO_GRANDE, margin: 0, color: "var(--pj-text)" }}><ValorVivo v={totalPendente > 0.004 ? totalPendente : totalMensal} /> €</p>
               <div className="overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label="Pago este mês" style={{ height: 6, marginTop: 14, borderRadius: 3, background: "var(--pj-border)" }}>
                 <div className="pj-enche" style={{ width: "100%", height: "100%", borderRadius: 3, background: "var(--pj-brand)", transformOrigin: "left", transform: `scaleX(${pct / 100})` }} />
               </div>

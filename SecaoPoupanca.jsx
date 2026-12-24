@@ -3,9 +3,8 @@ import { ExternalLink, Gift, Landmark, ListChecks, Receipt, Share2, Zap } from "
 import DesafiosMensais from "./DesafiosMensais";
 import MetaPoupanca from "./MetaPoupanca";
 import PoupancaListas from "./PoupancaListas";
-import Mealheiro from "./Mealheiro";
 import ValorVivo from "./ValorVivo";
-import { Painel, NUMERO_PAINEL, BotaoPainel } from "./UiSimples";
+import { NUMERO_GRANDE, BotaoPrincipal } from "./UiSimples";
 import { partilharPoupanca } from "./lib/partilhar";
 import { eur } from "./lib/formato";
 
@@ -20,7 +19,7 @@ function cap(texto) {
 }
 
 /*
- * A poupança por mês, dentro do bloco verde: tocar num mês muda o número
+ * A poupança por mês, em barras: tocar num mês muda o número
  * grande; tocar outra vez volta ao total.
  */
 function Meses({ meses, max, escolhido, onEscolher }) {
@@ -31,8 +30,8 @@ function Meses({ meses, max, escolhido, onEscolher }) {
         return (
           <button key={m.k} type="button" aria-pressed={sim} aria-label={`${cap(m.labelLong)}: ${eur(m.v, 2)} €`} onClick={() => onEscolher(sim ? null : m)} className="pj-tap flex flex-col justify-end"
             style={{ flex: 1, minWidth: 0, height: "100%", padding: 0, border: 0, background: "none" }}>
-            <span aria-hidden="true" className="pj-sobe" style={{ display: "block", height: m.v > 0 ? `${Math.max(10, (m.v / max) * 100)}%` : 5, borderRadius: "8px 8px 3px 3px", background: sim ? "var(--pj-acao)" : m.v > 0 ? "#8fc4ae" : "rgba(255,255,255,0.2)", transition: "background-color 200ms ease" }} />
-            <span aria-hidden="true" className="truncate" style={{ flex: "none", width: "100%", marginTop: 7, fontSize: 13, fontWeight: sim ? 700 : 500, color: sim ? "#fff" : "#dcebe4", textAlign: "center" }}>{m.label.replace(".", "").slice(0, meses.length > 6 ? 1 : 3)}</span>
+            <span aria-hidden="true" className="pj-sobe" style={{ display: "block", height: m.v > 0 ? `${Math.max(10, (m.v / max) * 100)}%` : 5, borderRadius: "8px 8px 3px 3px", background: sim ? "var(--pj-brand)" : m.v > 0 ? "var(--pj-brand-soft)" : "var(--pj-border)", transition: "background-color 200ms ease" }} />
+            <span aria-hidden="true" className="truncate" style={{ flex: "none", width: "100%", marginTop: 7, fontSize: 13, fontWeight: sim ? 700 : 500, color: sim ? "var(--pj-text)" : "var(--pj-text-muted)", textAlign: "center" }}>{m.label.replace(".", "").slice(0, meses.length > 6 ? 1 : 3)}</span>
           </button>
         );
       })}
@@ -130,34 +129,30 @@ export default function SecaoPoupanca({ setTab, retrato, onAbrirRetrato }) {
 
   return (
     <div className="pb-28 pt-4">
-      <div className="mx-4 mb-5" style={{ minHeight: 300 }}>
+      <div className="mx-4 mb-5" style={{ minHeight: 150 }}>
         {novo && (
-          <Painel>
-            <div className="flex items-end justify-between" style={{ gap: 8 }}>
-              <p className="font-display" style={{ flex: 1, margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.08, letterSpacing: "-0.025em" }}>O mealheiro enche com o teu próximo talão.</p>
-              <Mealheiro tamanho={104} />
-            </div>
-            <p style={{ margin: "14px 0 20px", fontSize: 16, lineHeight: 1.45, color: "#dcebe4" }}>Tira uma foto. Lemos quanto pagaste a menos em promoções e cartão, e somamos aqui mês a mês.</p>
-            <BotaoPainel onClick={() => setTab("taloes")}><Receipt size={19} aria-hidden="true" /> Guardar o primeiro talão</BotaoPainel>
-          </Painel>
+          <div>
+            <p style={{ margin: "0 0 16px", fontSize: 17, lineHeight: 1.45, color: "var(--pj-text)" }}>Ainda não guardaste nenhum talão. Fotografa o próximo: o que pagaste a menos em promoções e cartão soma-se aqui, mês a mês.</p>
+            <BotaoPrincipal onClick={() => setTab("taloes")}><Receipt size={19} aria-hidden="true" /> Guardar um talão</BotaoPrincipal>
+          </div>
         )}
         {carregado && !novo && (
-          <Painel>
-            <p style={{ margin: 0, fontSize: 16, color: "#dcebe4" }}>{barSelecionada ? cap(barSelecionada.labelLong) : `Já poupaste, em ${dados.count} ${dados.count === 1 ? "talão" : "talões"}`}</p>
-            <p className="font-display pj-num" aria-live="polite" style={{ ...NUMERO_PAINEL, margin: "4px 0 0" }}><ValorVivo v={mostrado.v} /> €</p>
+          <div>
+            <p style={{ margin: 0, fontSize: 16, color: "var(--pj-text-muted)" }}>{barSelecionada ? cap(barSelecionada.labelLong) : `Já poupaste, em ${dados.count} ${dados.count === 1 ? "talão" : "talões"}`}</p>
+            <p className="font-display pj-num" aria-live="polite" style={{ ...NUMERO_GRANDE, margin: "2px 0 0", color: "var(--pj-text)" }}><ValorVivo v={mostrado.v} /> €</p>
             {Math.abs(dados.tendencia) >= 0.01 && dados.totalAnterior > 0 && !barSelecionada && (
-              <p className="pj-num" style={{ margin: "8px 0 0", fontSize: 15, color: "#dcebe4" }}><b style={{ color: dados.tendencia > 0 ? "var(--pj-acao)" : "#fff" }}>{dados.tendencia > 0 ? "+" : "−"}{eur(Math.abs(dados.tendencia), 2)} €</b> este mês, face a {dados.nomeMesAnterior}</p>
+              <p className="pj-num" style={{ margin: "8px 0 0", fontSize: 15, color: "var(--pj-text-muted)" }}><b style={{ color: dados.tendencia > 0 ? "var(--pj-brand-ink)" : "var(--pj-text)" }}>{dados.tendencia > 0 ? "+" : "−"}{eur(Math.abs(dados.tendencia), 2)} €</b> este mês, face a {dados.nomeMesAnterior}</p>
             )}
             <Meses meses={mesesVisiveis} max={dados.maxBar} escolhido={barSelecionada} onEscolher={setBarSelecionada} />
             <div className="flex items-center justify-between" style={{ gap: 12, marginTop: 6 }}>
-              <span className="pj-num" style={{ fontSize: 14, lineHeight: 1.35, color: "#dcebe4" }}>{dados.melhorMes ? <>Melhor mês: {dados.melhorMes.label.replace(".", "")}, {eur(dados.melhorMes.v, 2)} €</> : null}</span>
-              <button type="button" onClick={() => { setMostrar12((v) => !v); setBarSelecionada(null); }} className="pj-tap" style={{ flex: "none", minHeight: 44, padding: 0, border: 0, background: "none", color: "#fff", fontSize: 15, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3 }}>{mostrar12 ? "6 meses" : "12 meses"}</button>
+              <span className="pj-num" style={{ fontSize: 14, lineHeight: 1.35, color: "var(--pj-text-muted)" }}>{dados.melhorMes ? <>Melhor mês: {dados.melhorMes.label.replace(".", "")}, {eur(dados.melhorMes.v, 2)} €</> : null}</span>
+              <button type="button" onClick={() => { setMostrar12((v) => !v); setBarSelecionada(null); }} className="pj-tap" style={{ flex: "none", minHeight: 44, padding: 0, border: 0, background: "none", color: "var(--pj-brand-ink)", fontSize: 15, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3 }}>{mostrar12 ? "6 meses" : "12 meses"}</button>
             </div>
             <div className="flex" style={{ gap: 8, marginTop: 10 }}>
-              <BotaoPainel onClick={() => setTab("taloes")} style={{ flex: 1 }}>Guardar talão</BotaoPainel>
-              <button type="button" onClick={partilhar} className="pj-tap press flex items-center justify-center" style={{ gap: 7, minHeight: 54, padding: "0 16px", border: "1.5px solid rgba(255,255,255,0.42)", borderRadius: 16, background: "transparent", color: "#fff", fontSize: 16, fontWeight: 600 }}><Share2 size={18} aria-hidden="true" /> {feedbackPartilha || "Partilhar"}</button>
+              <BotaoPrincipal onClick={() => setTab("taloes")} style={{ flex: 1 }}>Guardar talão</BotaoPrincipal>
+              <button type="button" onClick={partilhar} className="pj-tap press flex items-center justify-center" style={{ gap: 7, minHeight: 54, padding: "0 16px", border: 0, borderRadius: 16, background: "var(--pj-subtle)", color: "var(--pj-text)", fontSize: 16, fontWeight: 600 }}><Share2 size={18} aria-hidden="true" /> {feedbackPartilha || "Partilhar"}</button>
             </div>
-          </Painel>
+          </div>
         )}
       </div>
 
