@@ -1,5 +1,5 @@
 import { bearerValido } from "../../lib/seguranca";
-import { pesquisarTudo } from "../../lib/supermercados";
+import { pesquisarTudo, LOJAS_HOJE } from "../../lib/supermercados";
 import { registar, registarEmbalagens, registarMarcas } from "../../lib/supermercados/historico";
 import { ARTIGOS_SEO, CATEGORIAS_SEO, LOJAS_SEO, normalizarQ } from "../../lib/seoPrecos";
 import { URL_SITE } from "../../lib/site";
@@ -119,7 +119,7 @@ export async function executar(req, res, parteFixa) {
     while (proximo < fila.length && Date.now() < limite) {
       const q = fila[proximo++];
       try {
-        const r = await pesquisarTudo(q);
+        const r = await pesquisarTudo(q, LOJAS_HOJE);
         if (r.lojas.some((l) => l.ok)) { await Promise.all([registar(r), registarEmbalagens(r).catch(() => {}), registarMarcas(r).catch(() => {})]); feitos++; } else falhas++;
       } catch { falhas++; }
       await new Promise((ok) => setTimeout(ok, PAUSA_MS));

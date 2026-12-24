@@ -243,7 +243,7 @@ function Vencedor({ p, segundo, empatados = [], modo, kg = null, valorDe, onList
           {poupanca >= 3 && empatados.length <= 1 && (
             <span style={{ padding: "4px 11px", borderRadius: 10, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", fontSize: 15, fontWeight: 700 }}>Menos {poupanca}% que no {segundo.lojaNome}</span>
           )}
-          {[desc ? `−${desc}%` : null, p.promo, p.onde === "loja" ? `Na loja${p.periodo ? ` · ${p.periodo}` : ""}` : null].filter(Boolean).map((t) => (
+          {[desc ? `−${desc}%` : null, p.promo, p.onde === "loja" ? `Na loja${p.periodo ? ` · ${p.periodo}` : ""}` : p.vistoEm ? `Preço de ${dataDiaMes(p.vistoEm)}` : null].filter(Boolean).map((t) => (
             <span key={t} style={{ padding: "4px 11px", borderRadius: 10, background: "rgba(255,255,255,0.13)", fontSize: 14, fontWeight: 600 }}>{t}</span>
           ))}
         </div>
@@ -302,7 +302,7 @@ function PorLoja({ lojas, melhores, modo, empate = false, kg = null, valorDe }) 
     const p = melhores[l.id];
     return {
       id: l.id, nome: l.nome, href: p?.url || null, valor: p ? de(p) : null, sufixo: p ? comoMostrar(p, modo, kg).sufixo : "",
-      sub: !l.ok ? "Não respondeu agora" : !p ? "Não tem este artigo" : [NOTA_LOJA[l.id], p.nome, kg ? detalheQuantidade(p, kg) : p.aoPeso ? "ao peso" : p.quantidade].filter(Boolean).join(" · "),
+      sub: !l.ok ? "Não respondeu agora" : !p ? "Não tem este artigo" : [p.vistoEm ? `preço de ${dataDiaMes(p.vistoEm)}` : NOTA_LOJA[l.id], p.nome, kg ? detalheQuantidade(p, kg) : p.aoPeso ? "ao peso" : p.quantidade].filter(Boolean).join(" · "),
     };
   }).sort((a, b) => (a.valor ?? Infinity) - (b.valor ?? Infinity));
   return (
@@ -331,6 +331,7 @@ function LinhaProduto({ p, primeira, modo, kg = null, onLista, naLista }) {
           <span><strong style={{ fontWeight: 600 }}>{p.lojaNome}</strong>{[p.marca !== p.lojaNome && p.marca, p.aoPeso ? "ao peso" : p.quantidade].filter(Boolean).map((t) => ` · ${t}`).join("")}</span>
           {desc ? <Etiqueta tom="promo">−{desc}%</Etiqueta> : null}
           {p.onde === "loja" ? <Etiqueta tom="loja">Na loja</Etiqueta> : null}
+          {p.vistoEm ? <Etiqueta tom="loja">Preço de {dataDiaMes(p.vistoEm)}</Etiqueta> : null}
           {/* Não entra em "mais barato": diz-se porquê (ver valeHoje). */}
           {p.soComCartao ? <Etiqueta tom="loja">Só com Lidl Plus</Etiqueta>
             : p.validoDe && p.validoDe > hojeIso() ? <Etiqueta tom="loja">A partir de {dataDiaMes(p.validoDe)}</Etiqueta> : null}
@@ -863,8 +864,8 @@ export default function SecaoComparar({ melhores = null }) {
             <p className="flex gap-1.5" style={{ fontSize: 14, color: "var(--pj-text-muted)", lineHeight: 1.5, margin: "0 2px" }}>
               <Info size={13} style={{ flexShrink: 0, marginTop: 1 }} />
               <span>
-                Preços verificados {tempoDesde(dados.obtidoEm)}. Continente, Pingo Doce e Auchan: preços da loja online
-                (na loja física podem ser diferentes). Aldi e Lidl: preços de loja; no Lidl só aparecem as promoções desta semana e da próxima.
+                Preços verificados {tempoDesde(dados.obtidoEm)}. Pingo Doce e Auchan: preços da loja online
+                (na loja física podem ser diferentes). Continente: últimos preços conhecidos, com a data ao lado. Aldi e Lidl: preços de loja; no Lidl só aparecem as promoções desta semana e da próxima.
               </span>
             </p>
             <NotaCobertura style={{ padding: "0 2px" }} />
