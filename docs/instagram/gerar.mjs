@@ -3,7 +3,7 @@
  * Peças do Instagram (@poupeja.oficial) no estilo do site: verde, Fraunces,
  * mealheiro e moeda. Ver LEIA-ME.md.
  *
- *   node gerar.mjs spec.json saida.mp4     formato "reel" (9:16) ou "story" (16:9)
+ *   node gerar.mjs spec.json saida.mp4     formato "reel" ou "jantar" (9:16) ou "story" (16:9)
  *   node gerar.mjs spec.json pasta/        formato "slides" (01.jpg, 02.jpg…)
  *
  * Precisa de Chrome, ffmpeg e do registo npm (hyperframes e gsap). O spec é o
@@ -90,17 +90,78 @@ ${corpo}
 </div><script>${JS}${script}
 window.__timelines["main"] = tl; tl.seek(0);</script></body></html>`;
 
-/* ─── Reel 9:16 ─── */
+/* ─── Partes comuns aos reels ─── */
+const chamada = (s) => String(s.cta1 || "Comenta LISTA").trim().split(/\s+/).pop().toUpperCase();
+const visto = `<i><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i>`;
+const CARTOES = `<style>.art{display:flex;align-items:center;gap:20px;min-height:108px;padding:12px 28px;border-radius:32px;background:#fff;color:#14231c;font-size:42px;font-weight:600;line-height:1.1}.art i{display:flex;flex:none;width:52px;height:52px;border-radius:18px;background:#0b6b4f;align-items:center;justify-content:center}</style>`;
+const fecho = (palavra) => `<div id="fim" class="abs" style="left:0;top:0;width:1080px;height:2000px;background:#0b6b4f;border-radius:90px 90px 0 0;text-align:center">
+  <div class="abs fr" style="left:0;top:320px;width:1080px;font-size:160px">${palavras("Comenta", "f")}</div>
+  <div id="palavra" class="abs fr" style="left:110px;top:530px;width:860px;height:260px;border-radius:80px;background:#ffd36b;color:#14231c;display:flex;align-items:center;justify-content:center;letter-spacing:-.02em"><span data-cabe="760x260" style="font-size:200px;line-height:1.2">${esc(palavra)}</span></div>
+  <div class="abs" style="left:0;top:850px;width:1080px;font-size:60px;font-weight:500">${palavras("e respondemos com o link.", "f")}</div>
+  <div class="abs" style="left:350px;top:1000px;width:380px;height:380px">${PORCO("porco2", false).replace('style="', 'style="left:0;top:0;width:100%;height:100%;')}</div>
+  <div id="site" class="abs" style="left:0;top:1420px;width:1080px"><div class="fr" style="font-size:92px">poupejá.com</div><div style="font-size:42px;color:#e3efe9;margin-top:16px">Grátis e sem conta</div></div>
+</div>`;
+const animaFecho = (FIM) => `tl.fromTo("#fim", { y: 2000 }, { y: 0, duration: .6, ease: "power4.inOut" }, ${FIM}).to("#fim", { borderRadius: "0px", duration: .2 }, ${FIM + 0.5})
+  .fromTo(".f", { yPercent: 125 }, { yPercent: 0, duration: .45, stagger: .07, ease: E }, ${FIM + 0.45})
+  .fromTo("#palavra", { scale: 0, rotation: -8 }, { scale: 1, rotation: 0, duration: .55, ease: "back.out(1.8)" }, ${FIM + 0.6})
+  .fromTo("#porco2", { y: 900 }, { y: 0, duration: .6, ease: "back.out(1.2)" }, ${FIM + 0.9})
+  .fromTo("#site", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: .45, ease: E }, ${FIM + 1.2})
+  .to("#palavra", { scale: 1.05, duration: .25, yoyo: true, repeat: 3, ease: "sine.inOut" }, ${FIM + 1.95});`;
+
+/* ─── Reel do jantar 9:16: um prato, um preço ─── */
+function jantar(s) {
+  const j = s.jantar, itens = s.itens.slice(0, 6), FIM = 8.6, dur = +(FIM + 3.6).toFixed(2);
+  const corpo = `
+${CARTOES}
+<div id="relevo" class="abs relevo" style="left:380px;top:-200px;width:1000px;height:1000px"></div>
+<div id="gancho" class="abs fr" data-cabe="936x420" style="left:72px;top:260px;width:936px;font-size:168px">${palavras(s.hook, "g")}</div>
+<div id="nome" class="abs" style="left:72px;top:250px;width:936px">
+  <div class="fr" data-cabe="936x270" style="font-size:132px">${palavras(j.nome, "n")}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:46px">${itens.map((t) => `<div class="art">${visto}<span>${esc(t)}</span></div>`).join("")}</div>
+</div>
+<div id="resp" class="abs" style="left:72px;top:250px;width:936px">
+  <div class="fr" style="font-size:104px"><span class="w"><span class="r">Fica a</span></span></div>
+  <div class="fr am num" data-cabe="936x280" style="font-size:250px;line-height:1"><span class="w"><span class="r" id="val" data-v="${esc(j.preco)}">${esc(j.preco)}</span></span></div>
+</div>
+<div id="sub" class="abs" style="left:72px;top:700px;width:500px"><b style="font-size:64px">por pessoa</b><p style="font-size:35px;line-height:1.35;margin-top:18px;color:#e3efe9">${junta(s.note)}</p></div>
+<div id="caixa" class="abs" style="left:640px;top:613px;width:380px;height:380px">${PORCO("porco", true).replace('style="', 'style="left:0;top:0;width:100%;height:100%;')}</div>
+<div id="foto" class="abs" style="left:0;top:700px;width:1080px;height:1300px;border-radius:90px 90px 0 0;overflow:hidden;background:#084c39"><img id="prato" src="assets/prato.webp" style="width:1080px;height:1220px;object-fit:cover;display:block">
+  <span class="abs" style="left:48px;top:48px;padding:14px 26px;border-radius:99px;background:#084c39;color:#fff;font-size:30px;font-weight:600">Imagem criada com IA</span></div>
+${fecho(chamada(s))}`;
+  const script = `
+tl.fromTo("#relevo", { scale: .7 }, { scale: 1.05, duration: 9, ease: "none" }, 0)
+  .fromTo("#foto", { y: 1300 }, { y: 0, duration: .8, ease: E }, 0).fromTo("#prato", { scale: 1.35 }, { scale: 1.02, duration: 8.6, ease: "power1.out" }, 0)
+  .fromTo(".g", { yPercent: 125 }, { yPercent: 0, duration: .5, stagger: .07, ease: E }, .15)
+  .to(".g", { yPercent: -125, duration: .3, stagger: .03, ease: "power3.in" }, 2).set("#gancho", { autoAlpha: 0 }, 2.55)
+  .to("#foto", { y: ${itens.length > 4 ? 290 : 230}, duration: .7, ease: "power4.inOut" }, 2.1)
+  .fromTo(".n", { yPercent: 125 }, { yPercent: 0, duration: .5, stagger: .07, ease: E }, 2.6)
+  .fromTo(".art", { y: 90, opacity: 0, scale: .9 }, { y: 0, opacity: 1, scale: 1, duration: .45, stagger: .11, ease: V }, 2.95)
+  .fromTo(".art i", { scale: 0 }, { scale: 1, duration: .3, stagger: .11, ease: V }, 3.2)
+  .to("#nome", { y: -260, opacity: 0, duration: .4, ease: "power3.in" }, 5).set("#nome", { autoAlpha: 0 }, 5.45)
+  .to("#foto", { y: 290, duration: .4, ease: "power2.inOut" }, 5)
+  .fromTo("#porco", { y: -1500 }, { y: 0, duration: .5, ease: "power2.in" }, 5.15)
+  .to("#porco", { scaleY: .86, scaleX: 1.08, transformOrigin: "50% 100%", duration: .1 }, 5.65)
+  .to("#porco", { scaleY: 1, scaleX: 1, duration: .45, ease: "elastic.out(1,.5)" }, 5.75)
+  .fromTo(".r", { yPercent: 125 }, { yPercent: 0, duration: .55, stagger: .1, ease: E }, 5.5)
+  .fromTo("#sub", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .45, ease: E }, 6)
+  .fromTo("#moeda", { y: -1150 }, { y: 0, duration: .5, ease: "power2.in" }, 6)
+  .to("#moeda", { y: 110, duration: .26, ease: "power1.in" }, 6.57)
+  .to("#porco", { scaleY: 1.05, scaleX: .97, duration: .12 }, 6.75).to("#porco", { scaleY: 1, scaleX: 1, duration: .5, ease: "elastic.out(1,.5)" }, 6.87)
+  .set(["#caixa", "#resp", "#sub", "#foto"], { autoAlpha: 0 }, ${FIM + 0.65});
+contar(document.getElementById("val"), 5.6, .8);
+${animaFecho(FIM)}`;
+  return { w: 1080, h: 1920, dur, html: pagina(1080, 1920, dur, corpo, script), moeda: 6.6, fotos: [1.6, 4.7, 7.9, dur - 0.4] };
+}
+
+/* ─── Reel de preços 9:16 ─── */
 function reel(s) {
   const B = barras(s, 72, 1440, 936, 150);
   const porco = B.n >= 5 ? 300 : 380;
   const itens = (s.itens?.length ? s.itens : s.rows.map((r) => r[0]).sort((a, b) => a.localeCompare(b, "pt"))).slice(0, 6) /* por ordem alfabética, para não dar já a resposta */;
-  const j = s.jantar;
-  const FIM = j ? 11.75 : 9.1, dur = +(FIM + 3.6).toFixed(2);
-  const palavra = String(s.cta1 || "Comenta LISTA").trim().split(/\s+/).pop().toUpperCase();
-  const visto = `<i><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i>`;
+  const FIM = 9.1, dur = +(FIM + 3.6).toFixed(2);
+  const palavra = chamada(s);
   const corpo = `
-<style>.art{display:flex;align-items:center;gap:20px;min-height:108px;padding:12px 28px;border-radius:32px;background:#fff;color:#14231c;font-size:42px;font-weight:600;line-height:1.1}.art i{display:flex;flex:none;width:52px;height:52px;border-radius:18px;background:#0b6b4f;align-items:center;justify-content:center}</style>
+${CARTOES}
 <div id="relevo" class="abs relevo" style="left:380px;top:520px;width:1000px;height:1000px"></div>
 <div id="gancho" class="abs" style="left:72px;top:290px;width:936px">
   <div class="fr" data-cabe="936x640" style="font-size:158px">${palavras(s.hook, "g")}</div>
@@ -115,23 +176,7 @@ function reel(s) {
 <div id="caixa" class="abs" style="left:${1000 - porco}px;top:${B.topo - porco + 1}px;width:${porco}px;height:${porco}px">${PORCO("porco", true).replace('style="', 'style="left:0;top:0;width:100%;height:100%;')}</div>
 ${B.html}
 <p id="nota" class="abs" data-cabe="936x130" style="left:72px;top:1466px;width:936px;font-size:35px;line-height:1.35;color:#e3efe9">${junta(s.note)}<br>${esc(String(s.foot || "").split("·")[0].trim())}</p>
-${j ? `<div id="jantar" class="abs" style="left:0;top:0;width:1080px;height:2000px;background:#f6f5f0;color:#14231c;border-radius:90px 90px 0 0">
-  <div class="abs fr" style="left:72px;top:270px;font-size:128px;white-space:nowrap">${palavras("E o jantar?", "j")}<br><span style="color:#0b6b4f">${palavras("Já está pensado.", "j")}</span></div>
-  <div id="cartao" class="abs" style="left:72px;top:620px;width:936px;height:900px;border-radius:72px;background:#dcebe2;overflow:hidden">
-    <div class="abs" style="left:0;top:0;width:936px;height:620px;overflow:hidden"><img id="prato" src="assets/prato.webp" style="width:936px;height:702px;object-fit:cover;display:block"></div>
-    <span class="abs" style="left:36px;top:36px;padding:18px 34px;border-radius:99px;background:#084c39;color:#fff;font-size:38px;font-weight:600">Hoje ao jantar</span>
-    <div class="abs fr" data-cabe="510x200" style="left:48px;top:662px;width:510px;font-size:70px;line-height:1.05">${esc(j.nome)}</div>
-    <div id="preco" class="abs" style="right:48px;top:668px;text-align:right"><div class="fr num" style="font-size:94px;color:#0b6b4f">${esc(j.preco)}</div><div style="font-size:38px;margin-top:10px;color:#3f5047">por pessoa</div></div>
-  </div>
-  <p class="abs" style="left:72px;top:1550px;width:936px;text-align:center;font-size:32px;color:#5c6b62">Um prato novo todos os dias. Imagem criada com IA.</p>
-</div>` : ""}
-<div id="fim" class="abs" style="left:0;top:0;width:1080px;height:2000px;background:#0b6b4f;border-radius:90px 90px 0 0;text-align:center">
-  <div class="abs fr" style="left:0;top:320px;width:1080px;font-size:160px">${palavras("Comenta", "f")}</div>
-  <div id="palavra" class="abs fr" style="left:110px;top:530px;width:860px;height:260px;border-radius:80px;background:#ffd36b;color:#14231c;display:flex;align-items:center;justify-content:center;letter-spacing:-.02em"><span data-cabe="760x260" style="font-size:200px;line-height:1.2">${esc(palavra)}</span></div>
-  <div class="abs" style="left:0;top:850px;width:1080px;font-size:60px;font-weight:500">${palavras("e respondemos com o link.", "f")}</div>
-  <div class="abs" style="left:350px;top:1000px;width:380px;height:380px">${PORCO("porco2", false).replace('style="', 'style="left:0;top:0;width:100%;height:100%;')}</div>
-  <div id="site" class="abs" style="left:0;top:1420px;width:1080px"><div class="fr" style="font-size:92px">poupejá.com</div><div style="font-size:42px;color:#e3efe9;margin-top:16px">Grátis e sem conta</div></div>
-</div>`;
+${fecho(palavra)}`;
   const script = `
 tl.fromTo("#relevo", { scale: .7 }, { scale: 1.05, duration: 9, ease: "none" }, 0)
   .fromTo(".g", { yPercent: 125 }, { yPercent: 0, duration: .5, stagger: .07, ease: E }, .05)
@@ -145,19 +190,9 @@ tl.to(".p", { yPercent: -125, duration: .3, stagger: .03, ease: "power3.in" }, 5
   .fromTo(".r", { yPercent: 125 }, { yPercent: 0, duration: .55, stagger: .1, ease: E }, 5.95)
   .fromTo("#sub", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .45, ease: E }, 6.3);
 contar(document.getElementById("val"), 6.05, .7);
-${j ? `tl.fromTo("#jantar", { y: 2000 }, { y: 0, duration: .65, ease: "power4.inOut" }, 8.5).to("#jantar", { borderRadius: "0px", duration: .2 }, 9.05)
-  .fromTo(".j", { yPercent: 125 }, { yPercent: 0, duration: .5, stagger: .07, ease: E }, 9)
-  .fromTo("#cartao", { y: 500, scale: .92 }, { y: 0, scale: 1, duration: .7, ease: E }, 9.05)
-  .fromTo("#prato", { scale: 1.25 }, { scale: 1.02, duration: 3.2, ease: "power1.out" }, 9.05)
-  .fromTo("#preco", { scale: 0, transformOrigin: "100% 50%" }, { scale: 1, duration: .45, ease: V }, 9.7).set("#jantar", { autoAlpha: 0 }, ${FIM + 0.65});` : ""}
-tl.set(["#caixa", "#nota", "#resp", "#sub", ".barra"], { autoAlpha: 0 }, ${j ? 9.2 : FIM + 0.65});
-tl.fromTo("#fim", { y: 2000 }, { y: 0, duration: .6, ease: "power4.inOut" }, ${FIM}).to("#fim", { borderRadius: "0px", duration: .2 }, ${FIM + 0.5})
-  .fromTo(".f", { yPercent: 125 }, { yPercent: 0, duration: .45, stagger: .07, ease: E }, ${FIM + 0.45})
-  .fromTo("#palavra", { scale: 0, rotation: -8 }, { scale: 1, rotation: 0, duration: .55, ease: "back.out(1.8)" }, ${FIM + 0.6})
-  .fromTo("#porco2", { y: 900 }, { y: 0, duration: .6, ease: "back.out(1.2)" }, ${FIM + 0.9})
-  .fromTo("#site", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: .45, ease: E }, ${FIM + 1.2})
-  .to("#palavra", { scale: 1.05, duration: .25, yoyo: true, repeat: 3, ease: "sine.inOut" }, ${FIM + 1.95});`;
-  return { w: 1080, h: 1920, dur, html: pagina(1080, 1920, dur, corpo, script), moeda: 5.95, fotos: [2, 5.3, 7.9, ...(j ? [11] : []), dur - 0.4] };
+tl.set(["#caixa", "#nota", "#resp", "#sub", ".barra"], { autoAlpha: 0 }, ${FIM + 0.65});
+${animaFecho(FIM)}`;
+  return { w: 1080, h: 1920, dur, html: pagina(1080, 1920, dur, corpo, script), moeda: 5.95, fotos: [2, 5.3, 7.9, dur - 0.4] };
 }
 
 /* ─── Story 16:9, 10 s ─── */
@@ -236,15 +271,18 @@ if (formato === "slides") {
   });
   console.log(`OK ${s.slides.length} imagens em ${resolve(saida)}`);
 } else {
+  if (formato !== "jantar") {
   if (!(s.rows?.length >= 2 && s.rows.length <= 5)) falha("rows: entre 2 e 5 linhas");
   for (const r of s.rows) if (!(typeof r[0] === "string" && typeof r[1] === "string" && r[2] > 0)) falha(`linha inválida: ${JSON.stringify(r)}`);
   for (const c of formato === "reel" ? ["hook", "title", "note", "key_pre", "key_val", "key_sub", "cta1", "foot"] : ["title", "note", "badge", "badge_sub", "foot"]) if (!s[c]) falha(`falta "${c}" no spec`);
-  if (s.jantar) {
-    const foto = join(FOTOS, `${s.jantar.foto}.webp`), foto480 = join(FOTOS, `${s.jantar.foto}-480.webp`);
-    if (existsSync(foto) || existsSync(foto480)) cpSync(existsSync(foto) ? foto : foto480, join(pasta, "assets/prato.webp"));
-    else { console.log(`AVISO: sem fotografia "${s.jantar.foto}"; o vídeo sai sem a cena do jantar`); s.jantar = null; }
+  } else {
+    const j = s.jantar || {};
+    if (!s.hook || !s.note || !j.nome || !/\d,\d\d €$/.test(j.preco || "") || !/^[a-z0-9-]+$/.test(j.foto || "") || !(s.itens?.length >= 3)) falha("jantar: faltam hook, note, itens (3 a 6) ou jantar {nome, preco, foto}");
+    const foto = join(FOTOS, `${j.foto}-1200.webp`);
+    if (!existsSync(foto)) falha(`sem fotografia "${j.foto}"`);
+    cpSync(foto, join(pasta, "assets/prato.webp"));
   }
-  const v = formato === "story" ? story(s) : reel(s);
+  const v = formato === "story" ? story(s) : formato === "jantar" ? jantar(s) : reel(s);
   corre("npm", ["pack", "--silent", "gsap@3.15.0"], { cwd: pasta });
   corre("tar", ["xzf", "gsap-3.15.0.tgz"], { cwd: pasta });
   cpSync(join(pasta, "package/dist/gsap.min.js"), join(pasta, "assets/gsap.min.js"));
@@ -260,6 +298,6 @@ if (formato === "slides") {
   const folha = resolve(saida).replace(/\.mp4$/, "-ver.jpg");
   v.fotos.forEach((t, i) => corre("ffmpeg", ["-y", "-loglevel", "error", "-ss", String(t), "-i", resolve(saida), "-frames:v", "1", "-vf", "scale=iw/2:-1", join(pasta, `v${i}.png`)]));
   corre("ffmpeg", ["-y", "-loglevel", "error", ...v.fotos.flatMap((_, i) => ["-i", join(pasta, `v${i}.png`)]), "-filter_complex", `hstack=inputs=${v.fotos.length}`, "-q:v", "3", folha]);
-  console.log(`OK ${resolve(saida)} (${v.w}x${v.h}, ${v.dur} s, capa sugerida ${Math.round(v.fotos.at(-1 - (s.jantar ? 2 : 1)) * 1000)} ms)\nVER ${folha}`);
+  console.log(`OK ${resolve(saida)} (${v.w}x${v.h}, ${v.dur} s, capa sugerida ${Math.round(v.fotos.at(-2) * 1000)} ms)\nVER ${folha}`);
 }
 rmSync(pasta, { recursive: true, force: true });
