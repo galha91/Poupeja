@@ -1,4 +1,4 @@
-import { pesquisarTudo } from "../../lib/supermercados";
+import { pesquisarTudo, LOJAS_HOJE } from "../../lib/supermercados";
 import { pesquisaCanonica } from "../../lib/supermercados/relevancia";
 import { excedeuLimite } from "../../lib/protecao-api";
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
   let dados = await lerGuardado(admin, termo);
   if (!dados) {
     if (excedeuLimite(req, "preco-ingrediente", 40)) return res.status(429).json({ erro: "Demasiadas pesquisas seguidas." });
-    const r = await pesquisarTudo(termo);
+    const r = await pesquisarTudo(termo, LOJAS_HOJE);
     const todasFalharam = r.lojas.every((l) => !l.ok);
     if (todasFalharam) {
       res.setHeader("Cache-Control", "no-store");

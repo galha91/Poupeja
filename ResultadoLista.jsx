@@ -316,6 +316,7 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
 
   const notas = [
     guardados.length > 0 && `${guardados.length === total ? "preços" : `${guardados.length} preços`} guardados${maisAntigo ? ` de ${quando(maisAntigo)}` : ""}`,
+    linhas.some((l) => Object.values(l.custos).some((c) => c.produto?.vistoEm)) && "Continente: últimos preços conhecidos",
     caladas.length > 0 && `${juntarNomes(caladas)} não ${caladas.length > 1 ? "responderam" : "respondeu"}`,
   ].filter(Boolean);
 
@@ -337,7 +338,7 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
                 : emPromocao(c.produto) && <span style={etiqueta}>promoção</span>}
             </span>
             <span style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {c.produto.nome}{l.porPeso ? ` · ${detalheQuantidade(c.produto, l.referencia.qtd)}` : c.produto.quantidade && !c.produto.aoPeso ? ` · ${c.produto.quantidade}` : c.produto.aoPeso ? " · ao peso" : ""}
+              {c.produto.vistoEm ? `Preço de ${c.produto.vistoEm.slice(8, 10)}/${c.produto.vistoEm.slice(5, 7)} · ` : ""}{c.produto.nome}{l.porPeso ? ` · ${detalheQuantidade(c.produto, l.referencia.qtd)}` : c.produto.quantidade && !c.produto.aoPeso ? ` · ${c.produto.quantidade}` : c.produto.aoPeso ? " · ao peso" : ""}
             </span>
           </span>
           <span style={{ textAlign: "right" }}>
