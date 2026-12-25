@@ -4,6 +4,8 @@ import IngredientesReceita from "./IngredientesReceita";
 import { formatarTempo, rendimento } from "./lib/receitas/motor";
 import { primeiroLink } from "./lib/receitaVideo";
 import { evento } from "./lib/analytics";
+import { temConsentimentoIA } from "./lib/consentimentoIA";
+import ConsentimentoIA from "./ConsentimentoIA";
 import { custoPesquisa, precisaPesquisa, termoPesquisa, totalReceita } from "./lib/receitaPrecosPesquisa";
 
 /*
@@ -41,6 +43,7 @@ export default function ImportarReceita({ partilhado = "" }) {
   const [erro, setErro] = useState(null);
   const [resultado, setResultado] = useState(null); // { receita, origem }
   const [guardadas, setGuardadas] = useState([]);
+  const [porAutorizar, setPorAutorizar] = useState(null); // { corpo, como } à espera do consentimento
   const ficheiro = useRef(null);
   const camara = useRef(null);
   const topo = useRef(null);
@@ -68,6 +71,8 @@ export default function ImportarReceita({ partilhado = "" }) {
 
   async function importar(corpo, como) {
     setErro(null);
+    // Sem autorização, nada segue para a IA (nem o que vem de "Partilhar").
+    if (!temConsentimentoIA("receita")) return setPorAutorizar({ corpo, como });
     setEstado("a-ler");
     evento("receita_importar_tentativa", { como });
     try {
@@ -117,6 +122,18 @@ export default function ImportarReceita({ partilhado = "" }) {
 
   if (estado === "feito" && resultado) {
     return <Resultado {...resultado} topo={topo} outra={() => { setResultado(null); setValor(""); setEstado("pronto"); }} />;
+  }
+
+  if (porAutorizar) {
+    return (
+      <div className="rounded-2xl" style={{ padding: 18, background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
+        <ConsentimentoIA
+          finalidade="receita"
+          onPermitir={() => { const { corpo, como } = porAutorizar; setPorAutorizar(null); importar(corpo, como); }}
+          onRecusar={() => { setPorAutorizar(null); setErro("Nada foi enviado. Sem a leitura por IA, podes escrever os ingredientes na lista de compras."); }}
+        />
+      </div>
+    );
   }
 
   const a_ler = estado === "a-ler";

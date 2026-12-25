@@ -119,6 +119,8 @@ export default function LayoutPublico({ children, destaqueEmentas = false, subsc
               <a href="/fontes">Fontes oficiais</a>
               <a href="/imprensa">Imprensa</a>
               <a href="/privacidade">Privacidade</a>
+              <a href="/termos">Termos de utilização</a>
+              <a href="mailto:poupeja.portugal@gmail.com">Contacto</a>
             </nav>
           </div>
           <p style={{ fontSize: 13, color: "var(--pj-text-faint)", marginTop: 26, lineHeight: 1.55 }}>

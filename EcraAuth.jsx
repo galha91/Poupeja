@@ -141,6 +141,12 @@ function Landing({ onRegister, onLogin, onConvidado, convidadoLoading, convidado
             Os teus talões, listas e poupança ficam guardados na conta — trocas de telemóvel e está tudo lá.
           </p>
         )}
+        <p className="text-center text-[12px] leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>
+          Ao continuar, aceitas os{" "}
+          <Link href="/termos" target="_blank" className="underline underline-offset-2" style={{ color: "var(--pj-brand-ink)" }}>Termos</Link>
+          {" "}e a{" "}
+          <Link href="/privacidade" target="_blank" className="underline underline-offset-2" style={{ color: "var(--pj-brand-ink)" }}>Política de Privacidade</Link>.
+        </p>
         <p className="text-center text-[12.5px] font-medium mt-1.5" style={{ color: "var(--pj-text-faint)" }}>
           Preferes email?{" "}
           <button onClick={onRegister} className="press font-semibold underline underline-offset-2" style={{ color: "var(--pj-brand-ink)" }}>
@@ -293,6 +299,10 @@ function Registo({ onVoltar }) {
             Li e aceito a{" "}
             <Link href="/privacidade" target="_blank" className="pj-tap font-semibold underline underline-offset-2" style={{ color: "var(--pj-brand-ink)" }}>
               Política de Privacidade
+            </Link>
+            {" "}e os{" "}
+            <Link href="/termos" target="_blank" className="pj-tap font-semibold underline underline-offset-2" style={{ color: "var(--pj-brand-ink)" }}>
+              Termos de Utilização
             </Link>
             .
           </p>
