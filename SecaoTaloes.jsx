@@ -1,7 +1,10 @@
 import { useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { comprimirImagem } from "./lib/imagem";
 import { evento } from "./lib/analytics";
+import { temConsentimentoIA } from "./lib/consentimentoIA";
+import ConsentimentoIA from "./ConsentimentoIA";
 import {
   Camera, Upload, Receipt, ShieldCheck, ShoppingCart,
   X, Check, Trash2, Image, Loader2,
@@ -38,6 +41,7 @@ function ModalGuardar({ onFechar, onGuardar, modo }) {
   const [preview, setPreview]         = useState(null);
   const [valorPoupado, setValorPoupado] = useState("");
   const [lendo, setLendo]             = useState(false);
+  const [leitura, setLeitura]         = useState(null); // null (sem IA) | "ok" | "falhou"
   const [nome, setNome]               = useState("");
   const [dataCompra, setDataCompra]   = useState(new Date().toISOString().split("T")[0]);
 
@@ -60,8 +64,15 @@ function ModalGuardar({ onFechar, onGuardar, modo }) {
       if (data.data) setDataCompra(data.data);
     } catch {}
     evento("receipt_scanned", { ok });
+    setLeitura(ok ? "ok" : "falhou");
     setLendo(false);
     setFase("confirmar");
+  }
+
+  function lerComIA(dataUrl) {
+    setLendo(true);
+    setFase("lendo");
+    lerValorTalao(dataUrl);
   }
 
   function handleFile(e) {
@@ -69,9 +80,10 @@ function ModalGuardar({ onFechar, onGuardar, modo }) {
     if (!file) return;
     comprimirImagem(file).then(dataUrl => {
       setPreview(dataUrl);
-      setLendo(true);
-      setFase("lendo");
-      lerValorTalao(dataUrl);
+      setLeitura(null);
+      // Sem autorização, a foto não sai do aparelho.
+      if (temConsentimentoIA("talao")) lerComIA(dataUrl);
+      else setFase("consentimento");
     }).catch(() => {});
     e.target.value = "";
   }
@@ -84,7 +96,8 @@ function ModalGuardar({ onFechar, onGuardar, modo }) {
 
   const fecharSafe = (fase === "foto" || fase === "lendo") ? onFechar : undefined;
 
-  return (
+  // No body: dentro do ecrã, o topo verde tapava o título e o botão de fechar.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-center"
       style={{ background: "rgba(20,35,28,0.45)", backdropFilter: "blur(4px)" }}
@@ -120,7 +133,7 @@ function ModalGuardar({ onFechar, onGuardar, modo }) {
               </div>
             )}
             <p className="mb-4 text-[14px] leading-relaxed" style={{ color: "var(--pj-text-faint)" }}>
-              A foto é lida por uma IA (Anthropic) só para ler o total e os artigos. Não fica guardada nos nossos servidores nem ligada à tua conta: fica apenas neste aparelho.{" "}
+              Se autorizares, a foto é lida por uma IA (Anthropic) só para ler o total e os artigos. Não fica guardada nos nossos servidores nem ligada à tua conta: fica apenas neste aparelho.{" "}
               <a href="/privacidade#resumo" target="_blank" rel="noopener" className="underline">Saber mais</a>
             </p>
             <div className="flex flex-col gap-3">
@@ -148,12 +161,16 @@ function ModalGuardar({ onFechar, onGuardar, modo }) {
               cumpre.
             */}
             <p className="text-[14px] text-center mt-4 leading-relaxed" style={{ color: "var(--pj-text-faint)" }}>
-              A foto é lida uma vez para tirar os valores e depois fica guardada
-              só neste dispositivo — não é enviada para a tua conta.
-              Os preços dos artigos (loja, artigo, preço e data, sem a foto nem
+              A foto fica guardada só neste dispositivo e não é enviada para a tua
+              conta. Se for lida pela IA, os preços dos artigos (loja, artigo, preço e data, sem a foto nem
               quem a tirou) entram na comparação de preços, para todos.
             </p>
           </>
+        )}
+
+        {/* ── fase: autorizar o envio à IA (só na primeira vez) ── */}
+        {fase === "consentimento" && preview && (
+          <ConsentimentoIA finalidade="talao" onPermitir={() => lerComIA(preview)} onRecusar={() => setFase("confirmar")} />
         )}
 
         {/* ── fase: lendo (OCR a decorrer) ── */}
@@ -187,12 +204,12 @@ function ModalGuardar({ onFechar, onGuardar, modo }) {
                 className="w-full px-4 py-3.5 rounded-xl font-semibold text-base focus:outline-none transition-all"
                 style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)", color: "var(--pj-text)" }}
               />
-              {valorPoupado ? (
+              {leitura === "ok" && valorPoupado ? (
                 <p className="text-[14px] font-semibold mt-1.5 flex items-center gap-1" style={{ color: "var(--pj-brand-ink)" }}>
                   <Check size={11} /> Valor lido automaticamente. Podes editar se necessário.
                 </p>
               ) : (
-                <p className="text-[14px] mt-1.5" style={{ color: "var(--pj-text-faint)" }}>Não foi possível ler o valor. Insere manualmente (opcional).</p>
+                <p className="text-[14px] mt-1.5" style={{ color: "var(--pj-text-faint)" }}>{leitura === "falhou" ? "Não foi possível ler o valor. Insere manualmente (opcional)." : "Vem no fim do talão. É opcional."}</p>
               )}
             </div>
 
@@ -206,7 +223,8 @@ function ModalGuardar({ onFechar, onGuardar, modo }) {
         )}
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

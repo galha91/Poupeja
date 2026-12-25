@@ -81,6 +81,11 @@ export default function ConteudoPublicoInicio({ cabaz = null }) {
         Independente: não é um serviço do Estado nem está ligado às cadeias de supermercados.{" "}
         <a href="/fontes" style={{ color: "var(--pj-brand-ink)" }}>Ver fontes</a>
       </p>
+      <nav aria-label="Informação legal" className="flex flex-wrap" style={{ gap: "0 20px", marginTop: 8, fontSize: 14 }}>
+        {[["/privacidade", "Privacidade"], ["/termos", "Termos de utilização"], ["mailto:poupeja.portugal@gmail.com", "Contacto"]].map(([href, t]) => (
+          <a key={href} href={href} className="inline-flex items-center" style={{ minHeight: 44, color: "var(--pj-brand-ink)" }}>{t}</a>
+        ))}
+      </nav>
       </div>
     </main>
   );

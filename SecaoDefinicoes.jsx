@@ -5,6 +5,7 @@ import { partilharApp } from "./lib/partilhar";
 import { emAppNativa } from "./lib/plataforma";
 import { guardarSubscricao } from "./lib/push";
 import { supabase } from "./lib/supabase";
+import { FINALIDADES, temConsentimentoIA, definirConsentimentoIA } from "./lib/consentimentoIA";
 
 // Sem Minipreço: as lojas passaram para a Auchan (ver lib/cobertura).
 const SUPERMERCADOS = ["Continente","Pingo Doce","Lidl","Aldi","Intermarché","Auchan"];
@@ -151,6 +152,12 @@ export default function SecaoDefinicoes({ user, onLogout, onVoltar, onCriarConta
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado]   = useState(false);
   const [modalTermos, setModalTermos] = useState(false);
+  const [ia, setIa] = useState({ talao: false, receita: false });
+  useEffect(() => { setIa({ talao: temConsentimentoIA("talao"), receita: temConsentimentoIA("receita") }); }, []);
+  function mudarIA(finalidade, v) {
+    definirConsentimentoIA(finalidade, v);
+    setIa((a) => ({ ...a, [finalidade]: temConsentimentoIA(finalidade) }));
+  }
   const [modalSobre, setModalSobre]   = useState(false);
   const [feedbackConvite, setFeedbackConvite] = useState("");
 
@@ -604,6 +611,28 @@ export default function SecaoDefinicoes({ user, onLogout, onVoltar, onCriarConta
         </Row>
       </Section>
 
+      {/* Autorizações de envio a IA de terceiros (lib/consentimentoIA) */}
+      <Section label="Privacidade">
+        <Row>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold" style={{ color: "var(--pj-text)" }}>{FINALIDADES.talao.nome}</p>
+              <p className="text-[12px] mt-0.5 leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>Envia a fotografia do talão à Anthropic. Desligado, escreves o valor à mão.</p>
+            </div>
+            <Toggle on={ia.talao} onChange={(v) => mudarIA("talao", v)} />
+          </div>
+        </Row>
+        <Row border={false}>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold" style={{ color: "var(--pj-text)" }}>{FINALIDADES.receita.nome}</p>
+              <p className="text-[12px] mt-0.5 leading-relaxed" style={{ color: "var(--pj-text-muted)" }}>Envia o link, o texto ou a fotografia à Google e à Anthropic; a fala do vídeo pode ir à Cloudflare.</p>
+            </div>
+            <Toggle on={ia.receita} onChange={(v) => mudarIA("receita", v)} />
+          </div>
+        </Row>
+      </Section>
+
       {/* Sobre */}
       <Section label="Sobre">
         <Row>
@@ -733,9 +762,9 @@ export default function SecaoDefinicoes({ user, onLogout, onVoltar, onCriarConta
               </button>
             </div>
             <div className="text-sm leading-relaxed space-y-4" style={{ color: "var(--pj-text-muted)" }}>
-              <p><strong style={{ color: "var(--pj-text)" }}>Última atualização:</strong> novembro 2026. <a href="/privacidade#resumo" target="_blank" rel="noopener" className="underline font-semibold" style={{ color: "var(--pj-brand-ink)" }}>Ver o resumo e a política completa</a></p>
+              <p><strong style={{ color: "var(--pj-text)" }}>Última atualização:</strong> dezembro 2026. <a href="/privacidade#resumo" target="_blank" rel="noopener" className="underline font-semibold" style={{ color: "var(--pj-brand-ink)" }}>Ver o resumo e a política completa</a>{" · "}<a href="/termos" target="_blank" rel="noopener" className="underline font-semibold" style={{ color: "var(--pj-brand-ink)" }}>Termos de utilização</a></p>
               <p><strong style={{ color: "var(--pj-text)" }}>O que guardamos</strong><br/>Os dados da tua conta (nome e e-mail) são guardados em segurança na Supabase. As tuas listas de compras, talões e preferências ficam no teu dispositivo e, se tiveres sessão iniciada, acompanham a tua conta para os teres em qualquer lado. A fotografia do talão é a excepção: fica só no dispositivo onde a tiraste.</p>
-              <p><strong style={{ color: "var(--pj-text)" }}>Para que usamos os dados</strong><br/>Para te mostrar os teus próprios dados dentro da app. Não vendemos dados a ninguém e não te mostramos anúncios. Há dois serviços que recebem dados de navegação: o Google Analytics, para percebermos como a app é usada, e o Awin, que regista as compras feitas através dos links para lojas parceiras (é assim que o PoupeJá se paga). Quando fotografas um talão, a imagem é enviada uma vez para a Anthropic, que lê a loja, a data e o valor poupado — é o que faz o talão aparecer preenchido sozinho.</p>
+              <p><strong style={{ color: "var(--pj-text)" }}>Para que usamos os dados</strong><br/>Para te mostrar os teus próprios dados dentro da app. Não vendemos dados a ninguém e não te mostramos anúncios. Há dois serviços que recebem dados de navegação: o Google Analytics, para percebermos como a app é usada, e o Awin, que regista as compras feitas através dos links para lojas parceiras (é assim que o PoupeJá se paga). Se autorizares, a fotografia do talão é enviada uma vez para a Anthropic, que lê a loja, a data e o valor poupado — é o que faz o talão aparecer preenchido sozinho.</p>
               <p><strong style={{ color: "var(--pj-text)" }}>Cookies</strong><br/>O cookie da sessão de autenticação é essencial. Além desse, o Google Analytics e o Awin gravam cookies próprios — de medição e de atribuição de compras. Podes bloqueá-los nas definições do teu browser sem perder nada da app.</p>
               <p><strong style={{ color: "var(--pj-text)" }}>Os teus direitos</strong><br/>Podes apagar a tua conta a qualquer momento em Definições → Conta. Para questões de privacidade, contacta-nos em poupeja.portugal@gmail.com</p>
               <p><strong style={{ color: "var(--pj-text)" }}>Dados de terceiros</strong><br/>Os preços de combustíveis são fornecidos pela DGEG. Os postos EV e combustíveis usam a API TomTom. Os folhetos são links para os sites oficiais dos supermercados.</p>
