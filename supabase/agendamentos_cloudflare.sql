@@ -34,6 +34,8 @@ begin
   perform public.chamar_api_cron('cron-saude-precos?reserva=1');
   perform public.chamar_api_cron('cron-lembrete-compras?reserva=1');
 end $$;
+revoke all on function public.chamar_reserva_crons() from public, anon, authenticated;
+grant execute on function public.chamar_reserva_crons() to service_role;
 
 select cron.schedule(nome, hora, format('select public.chamar_api_cron(%L)', rota)) from (values
   ('api-email-semanal', '0 7 * * 1', 'cron-email-semanal'),
