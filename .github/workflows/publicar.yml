@@ -16,6 +16,7 @@ on:
       - 'supabase/**'
       - 'scripts/cron/**'
       - 'scripts/cabaz/**'
+      - 'scripts/supermercados/**'
       - 'scripts/fotos-receitas/**'
       - 'data/cabazes-social.json'
   schedule:
