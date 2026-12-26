@@ -32,28 +32,39 @@ export function escolherArtigos(artigos, linhas, lojas, usados = {}) {
   return { escolhidos: ordenados.slice(0, N_ARTIGOS), porQ, suspeitos: ordenados.slice(0, N_ARTIGOS).filter(suspeito).map((a) => a.q) };
 }
 
+// Uma loja sem preços recentes sai do cabaz inteiro, em vez de o impedir: o
+// Continente recusa pedidos automáticos desde 23 dez 2026. Fica se tiver preço
+// em pelo menos metade dos artigos do tema.
+export const MIN_LOJAS = 3;
+export function lojasComPrecos(artigos, linhas, lojas) {
+  const qs = new Set(artigos.map((a) => a.q));
+  return lojas.filter((l) => new Set(linhas.filter((x) => x.loja === l && Number(x.valor) > 0 && qs.has(x.q)).map((x) => x.q)).size >= artigos.length / 2);
+}
+
 export function calcularCabaz({ tema, config, linhas, usados = {} }) {
   const t = config.temas[tema];
   if (!t) throw new Error(`Tema desconhecido: ${tema}`);
-  const { escolhidos, porQ, suspeitos } = escolherArtigos(t.artigos, linhas, config.lojas, usados);
+  const lojas = lojasComPrecos(t.artigos, linhas, config.lojas);
+  if (lojas.length < MIN_LOJAS) throw new Error(`Só ${lojas.length} lojas com preços recentes no tema ${tema}; precisa de ${MIN_LOJAS}.`);
+  const { escolhidos, porQ, suspeitos } = escolherArtigos(t.artigos, linhas, lojas, usados);
   if (escolhidos.length < N_ARTIGOS) throw new Error(`Só ${escolhidos.length} artigos comparáveis no tema ${tema}; precisa de ${N_ARTIGOS}.`);
   const arredondar = (n) => Math.round(n * 100) / 100;
   const itens = escolhidos.map((a) => ({
     q: a.q, nome: a.nome, rotulo: a.rotulo,
-    custos: Object.fromEntries(config.lojas.map((l) => [l, arredondar(porQ[a.q][l] * a.qtd)])),
+    custos: Object.fromEntries(lojas.map((l) => [l, arredondar(porQ[a.q][l] * a.qtd)])),
   }));
-  const totais = Object.fromEntries(config.lojas.map((l) => [l, arredondar(itens.reduce((s, i) => s + i.custos[l], 0))]));
-  const ordem = [...config.lojas].sort((a, b) => totais[a] - totais[b]);
+  const totais = Object.fromEntries(lojas.map((l) => [l, arredondar(itens.reduce((s, i) => s + i.custos[l], 0))]));
+  const ordem = [...lojas].sort((a, b) => totais[a] - totais[b]);
   const maisBarata = ordem[0], maisCara = ordem[ordem.length - 1];
   const poupanca = arredondar(totais[maisCara] - totais[maisBarata]);
   // O vencedor é fiável se não muda ao tirar qualquer artigo e se ganha por >=3%.
-  const vencedorSem = (i) => [...config.lojas].sort((a, b) => (totais[a] - i.custos[a]) - (totais[b] - i.custos[b]))[0];
+  const vencedorSem = (i) => [...lojas].sort((a, b) => (totais[a] - i.custos[a]) - (totais[b] - i.custos[b]))[0];
   const robusto = itens.every((i) => vencedorSem(i) === maisBarata);
   const empate = (totais[ordem[1]] - totais[maisBarata]) / totais[maisBarata] < 0.03;
   const mediaOutras = ordem.slice(0, -1).reduce((s, l) => s + totais[l], 0) / (ordem.length - 1);
   return {
     tema, titulo: t.titulo, social: t.social || null, hashtagsLojas: config.hashtagsLojas || {}, dia: linhas.map((l) => String(l.dia).slice(0, 10)).sort().pop() || null,
-    lojas: config.lojas, nomesLojas: config.nomesLojas, generoLojas: config.generoLojas || {}, itens, totais, ordem, maisBarata, maisCara,
+    lojas, nomesLojas: config.nomesLojas, generoLojas: config.generoLojas || {}, itens, totais, ordem, maisBarata, maisCara,
     poupanca, poupancaPct: Math.round((poupanca / totais[maisCara]) * 100),
     robusto, empate: empate || !robusto, suspeitos,
     // Quanto a mais custa a loja mais cara face à média das outras (para o "quase empate").
