@@ -55,7 +55,17 @@
       { "q": "lentilhas", "nome": "Lentilhas", "qtd": 0.5, "rotulo": "500 g" },
       { "q": "polpa de tomate", "nome": "Polpa de tomate", "qtd": 0.5, "rotulo": "500 g" },
       { "q": "sardinhas em azeite", "nome": "Sardinhas em azeite", "qtd": 0.25, "rotulo": "2 latas" },
-      { "q": "filetes de cavala", "nome": "Filetes de cavala", "qtd": 0.25, "rotulo": "2 latas" }
+      { "q": "filetes de cavala", "nome": "Filetes de cavala", "qtd": 0.25, "rotulo": "2 latas" },
+      { "q": "arroz vaporizado", "nome": "Arroz vaporizado", "qtd": 1, "rotulo": "1 kg" },
+      { "q": "aletria", "nome": "Aletria", "qtd": 0.25, "rotulo": "250 g" },
+      { "q": "flocos de aveia grosso", "nome": "Flocos de aveia", "qtd": 0.5, "rotulo": "500 g" },
+      { "q": "granola", "nome": "Granola", "qtd": 0.375, "rotulo": "375 g" },
+      { "q": "massa integral", "nome": "Massa integral", "qtd": 0.5, "rotulo": "500 g" },
+      { "q": "leite condensado", "nome": "Leite condensado", "qtd": 0.4, "rotulo": "400 g" },
+      { "q": "leite de coco", "nome": "Leite de coco", "qtd": 0.4, "rotulo": "400 ml" },
+      { "q": "puré de batata", "nome": "Puré de batata", "qtd": 0.25, "rotulo": "250 g" },
+      { "q": "bacalhau desfiado", "nome": "Bacalhau desfiado", "qtd": 0.4, "rotulo": "400 g" },
+      { "q": "atum natural", "nome": "Atum ao natural", "qtd": 0.28, "rotulo": "2 latas" }
     ] },
     "jantar-de-semana": { "titulo": "Jantares de semana", "social": { "contexto": "para os jantares de semana", "hashtag": "#jantaresdesemana", "apelo": "Envia a quem faz as compras lá em casa." }, "artigos": [
       { "q": "frango", "nome": "Frango", "qtd": 1.5, "rotulo": "1,5 kg" },
