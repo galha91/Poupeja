@@ -16,7 +16,7 @@ const FORA = new Set(["og", "cron-historico-precos", "cron-historico-precos-2", 
 export const ROTAS_API = fs.readdirSync(path.join(raiz, "pages/api")).filter((f) => f.endsWith(".js")).map((f) => f.slice(0, -3)).filter((n) => !FORA.has(n));
 
 const NODE = new Set(builtinModules);
-const publico = (n) => JSON.stringify(process.env[n] || "");
+const publico = (n) => { if (!process.env[n]) throw new Error(`Falta ${n}`); return JSON.stringify(process.env[n]); };
 
 const r = await build({
   stdin: { contents: `
