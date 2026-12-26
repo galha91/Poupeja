@@ -91,6 +91,20 @@ export async function criarReq(request, url, cabecalhos, extraQuery = {}, cru = 
   return { req };
 }
 
+/*
+ * Os 2 s de CPU são da instância, não do pedido: várias pesquisas pesadas ao
+ * mesmo tempo matavam-na e perdiam-se todas. Duas de cada vez; as outras
+ * esperam e, se a instância acabar entretanto, o Worker repete-as noutra.
+ */
+const PESADAS = new Set(["precos-supermercado", "preco-ingrediente", "combustiveis"]);
+const fila = [];
+let aCorrer = 0;
+async function comVez(nome, f) {
+  if (!PESADAS.has(nome)) return f();
+  if (aCorrer >= 2) await new Promise((r) => fila.push(r)); else aCorrer++;
+  try { return await f(); } finally { const prox = fila.shift(); if (prox) prox(); else aCorrer--; }
+}
+
 const json = (status, erro) => new Response(JSON.stringify({ erro }), { status, headers: { "content-type": "application/json; charset=utf-8" } });
 
 /* Uma pesquisa de preços tem 300 KB: comprimida gasta 8 vezes menos tráfego do Supabase. */
@@ -133,7 +147,7 @@ export async function atender(request, confirmar = segredoInterno) {
 
   const { res, feito } = criarRes();
   try {
-    const p = Promise.resolve(rota.default(req, res));
+    const p = comVez(nome, async () => rota.default(req, res));
     // Rota que termina sem responder: não deixar o pedido pendurado.
     p.then(() => { if (!res.headersSent) res.status(500).end(); }, (e) => { console.error(nome, e); if (!res.headersSent) res.status(500).json({ erro: "Erro interno." }); });
     const resposta = await comprimir(await feito, cabecalhos["accept-encoding"]);

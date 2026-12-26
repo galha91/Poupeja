@@ -11,7 +11,7 @@ const erro = (status, texto) => new Response(JSON.stringify({ erro: texto }), { 
 /* Cabeçalhos para a API: os do cliente, sem os que só nós podemos pôr. */
 export function cabecalhosApi(request, segredo) {
   const h = new Headers();
-  for (const [k, v] of request.headers) if (!/^(x-pj-|x-vercel-|x-forwarded-|x-real-ip|cf-|host$|cookie$|connection$)/i.test(k)) h.set(k, v);
+  for (const [k, v] of request.headers) if (!/^(x-pj-|x-vercel-|x-forwarded-|x-real-ip|cf-|x-region$|host$|cookie$|connection$)/i.test(k)) h.set(k, v);
   const cf = request.cf || {};
   h.set("x-pj-interno", segredo);
   h.set("x-forwarded-for", request.headers.get("cf-connecting-ip") || "");
@@ -23,6 +23,39 @@ export function cabecalhosApi(request, segredo) {
   if (h.get("origin") === new URL(request.url).origin) h.set("origin", "https://xn--poupej-uta.com");
   h.set("accept-encoding", "gzip");
   return h;
+}
+
+/*
+ * Cada zona do Supabase tem as suas instâncias, com 2 s de CPU cada uma. As
+ * rotas pesadas ficam fora da zona das leves e repartem-se pelas outras, a
+ * mesma pesquisa sempre na mesma. A base de dados está em eu-west-1.
+ */
+const LEVES = "eu-west-1";
+const ZONAS = ["eu-west-2", "eu-west-3", "eu-central-1"];
+const PESADAS = /^\/api\/(precos-supermercado|preco-ingrediente|combustiveis)$/;
+export function zonasDe(url) {
+  if (!PESADAS.test(url.pathname)) return [LEVES, LEVES, ZONAS[0]];
+  let n = 0;
+  for (const c of url.search) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  return [0, 1, 2, 3].map((i) => ZONAS[(n + i) % ZONAS.length]);
+}
+/* Instância que acabou a meio (546) ou que não chegou a arrancar. */
+const REPETIR = new Set([503, 504, 546]);
+
+async function pedir(env, url, request) {
+  const cabecalhos = cabecalhosApi(request, env.API_SEGREDO);
+  const ler = ["GET", "HEAD"].includes(request.method);
+  const zonas = zonasDe(url);
+  for (let i = 0; ; i++) {
+    cabecalhos.set("x-region", zonas[i]);
+    const ultima = !ler || i === zonas.length - 1;
+    try {
+      const r = await fetch(env.API_URL + url.pathname.slice(4) + url.search, { method: request.method, headers: cabecalhos, redirect: "manual", body: ler ? undefined : request.body });
+      if (!REPETIR.has(r.status)) return r;
+      if (ultima) return r.status === 546 ? null : r;
+      await r.body?.cancel();
+    } catch { if (ultima) return null; }
+  }
 }
 
 /* s-maxage é para a nossa cache; o browser volta sempre a perguntar. */
@@ -40,13 +73,8 @@ async function api(request, env, ctx, url) {
     const r = await cache.match(chave);
     if (r) { const h = new Headers(r.headers); h.set("cache-control", cacheDoBrowser(h.get("x-pj-cache")) || "no-store"); h.delete("x-pj-cache"); h.set("x-cache", "HIT"); return new Response(r.body, { status: r.status, headers: h }); }
   }
-  let r;
-  try {
-    r = await fetch(env.API_URL + url.pathname.slice(4) + url.search, {
-      method: request.method, headers: cabecalhosApi(request, env.API_SEGREDO), redirect: "manual",
-      body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
-    });
-  } catch { return erro(502, "Serviço indisponível. Tenta daqui a pouco."); }
+  const r = await pedir(env, url, request);
+  if (!r) return erro(502, "Serviço indisponível. Tenta daqui a pouco.");
 
   const h = new Headers(r.headers);
   for (const n of [...h.keys()]) if (/^(sb-|x-sb|x-served|x-deno|cf-|server$|alt-svc|report-to|nel|set-cookie|access-control-|strict-transport)/i.test(n)) h.delete(n);

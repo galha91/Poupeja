@@ -1,4 +1,5 @@
 /*
+ * Só supermercados: as lojas de conveniência (My Auchan e outras) têm preços diferentes.
  * Lista dos supermercados das cadeias comparadas, com a posição, a partir do
  * OpenStreetMap (© colaboradores do OpenStreetMap, ODbL). Corre no GitHub
  * (.github/workflows/supermercados.yml) e grava data/supermercados.json, que
@@ -9,7 +10,7 @@ import { cadeiaDe } from "../../lib/rota.js";
 
 const SERVIDORES = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
 const PEDIDO = `[out:json][timeout:180];area["ISO3166-1"="PT"][admin_level=2]->.pt;
-nwr(area.pt)[shop~"^(supermarket|convenience|department_store|mall)$"][~"^(name|brand|operator)$"~"continente|pingo ?doce|auchan|lidl|aldi|apol[oó]nia|corte ingl",i];
+nwr(area.pt)[shop~"^(supermarket|department_store)$"][~"^(name|brand|operator)$"~"continente|pingo ?doce|auchan|lidl|aldi|apol[oó]nia|corte ingl",i];
 out tags center;`;
 
 async function pedir() {

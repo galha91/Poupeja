@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { registerHooks } from "node:module";
 registerHooks({ load(u, c, n) { return u.endsWith(".json") ? { format: "json", shortCircuit: true, source: fs.readFileSync(new URL(u), "utf8") } : n(u, c); }, resolve(s, c, n) { return n(s, s.endsWith(".json") ? { ...c, importAttributes: { type: "json" } } : c); } });
-const { default: worker, cabecalhosApi, cacheDoBrowser, trocasPartilha } = await import("./worker.mjs");
+const { default: worker, cabecalhosApi, cacheDoBrowser, trocasPartilha, zonasDe } = await import("./worker.mjs");
 const site = new URL("./gerado/site/", import.meta.url);
 const env = { API_URL: "https://api.exemplo/functions/v1/api", API_SEGREDO: "s3gredo", ASSETS: { async fetch(r) {
   const c = new URL(r.url).pathname; const f = [c.slice(1), `${c.slice(1)}.html`].map((x) => new URL(x, site)).find((x) => fs.existsSync(x) && fs.statSync(x).isFile());
@@ -63,4 +63,17 @@ test("imagem de partilha: fotografia da receita quando existe, senão a do site"
 test("assetlinks da app Android e cabeçalhos de segurança estão no site", () => {
   assert.ok(fs.existsSync(new URL(".well-known/assetlinks.json", site)));
   const h = fs.readFileSync(new URL("_headers", site), "utf8"); assert.match(h, /Content-Security-Policy: default-src/); assert.ok(h.split("\n").every((l) => l.length < 2000));
+});
+test("pedido que rebenta o limite do Supabase repete noutra zona; o que grava nunca se repete", async () => {
+  const antes = globalThis.fetch; let zonas = [];
+  globalThis.fetch = async (u, i) => { zonas.push(i.headers.get("x-region")); return zonas.length < 3 ? new Response("{}", { status: 546 }) : new Response("{}", { status: 200 }); };
+  try {
+    assert.equal((await pede("/api/precos-supermercado?q=arroz")).status, 200);
+    assert.equal(new Set(zonas).size, 3); assert.ok(!zonas.includes("eu-west-1"));
+    zonas = [];
+    assert.equal((await pede("/api/convidado", { method: "POST", body: "{}" })).status, 502);
+    assert.deepEqual(zonas, ["eu-west-1"]);
+  } finally { globalThis.fetch = antes; }
+  const qs = ["arroz", "leite", "azeite", "ovos", "massa", "atum", "pao", "queijo", "banana"].map((q) => zonasDe(new URL(`https://x.pt/api/precos-supermercado?q=${q}`))[0]);
+  assert.equal(new Set(qs).size, 3);
 });
