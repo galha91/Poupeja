@@ -30,7 +30,7 @@ on:
       rota:
         description: Tarefa a correr
         type: choice
-        options: [planear, cron-historico-precos, cron-historico-precos-2, cron-historico-precos-3, cron-paginas-marca, ensaio-lojas]
+        options: [planear, cron-historico-precos, cron-historico-precos-2, cron-historico-precos-3, cron-paginas-marca, cron-precos, ensaio-lojas]
         default: planear
   # Mudanças no scraping ou nestes scripts: só o ensaio (não escreve nada).
   push:

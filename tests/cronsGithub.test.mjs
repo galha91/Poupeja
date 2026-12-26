@@ -29,16 +29,18 @@ test("planeador: antes da primeira hora do dia não há nada a fazer", () => {
 
 test("planeador: faz as tarefas pela ordem do dia, uma de cada vez", () => {
   const ontem = "2026-11-08T23:00:00Z";
-  const todasOntem = { "cron-paginas-marca": ontem, "cron-historico-precos": ontem, "cron-historico-precos-2": ontem, "cron-historico-precos-3": ontem };
+  const todasOntem = { "cron-paginas-marca": ontem, "cron-precos": ontem, "cron-historico-precos": ontem, "cron-historico-precos-2": ontem, "cron-historico-precos-3": ontem };
   assert.equal(proximaTarefa(todasOntem, t("2026-11-09T01:07:00Z")), "cron-paginas-marca");
   const paginasHoje = { ...todasOntem, "cron-paginas-marca": "2026-11-09T01:09:00Z" };
   assert.equal(proximaTarefa(paginasHoje, t("2026-11-09T05:07:00Z")), null);
-  assert.equal(proximaTarefa(paginasHoje, t("2026-11-09T08:07:00Z")), "cron-historico-precos");
+  assert.equal(proximaTarefa(paginasHoje, t("2026-11-09T06:37:00Z")), "cron-precos");
+  const combustivelHoje = { ...paginasHoje, "cron-precos": "2026-11-09T06:38:00Z" };
+  assert.equal(proximaTarefa(combustivelHoje, t("2026-11-09T08:07:00Z")), "cron-historico-precos");
 });
 
 test("planeador: uma hora perdida é apanhada na seguinte", () => {
   // A parte 1 (07:17) não correu; às 14:07 ainda vem antes da parte 2.
-  const exec = { "cron-paginas-marca": "2026-11-09T01:09:00Z", "cron-historico-precos": "2026-11-08T07:30:00Z" };
+  const exec = { "cron-paginas-marca": "2026-11-09T01:09:00Z", "cron-precos": "2026-11-09T06:38:00Z", "cron-historico-precos": "2026-11-08T07:30:00Z" };
   assert.equal(proximaTarefa(exec, t("2026-11-09T14:07:00Z")), "cron-historico-precos");
   const depois = { ...exec, "cron-historico-precos": "2026-11-09T14:10:00Z" };
   assert.equal(proximaTarefa(depois, t("2026-11-09T15:07:00Z")), "cron-historico-precos-2");

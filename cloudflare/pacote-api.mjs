@@ -12,7 +12,7 @@ const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const saida = path.resolve(process.argv[2] || path.join(raiz, "supabase/functions/api/pacote.js"));
 
 // Correm no GitHub (lib/cronsGithub) ou noutro sítio: não entram no pacote.
-const FORA = new Set(["og", "cron-historico-precos", "cron-historico-precos-2", "cron-historico-precos-3", "cron-paginas-marca", "cron-catalogo-eci"]);
+const FORA = new Set(["og", "cron-historico-precos", "cron-historico-precos-2", "cron-historico-precos-3", "cron-paginas-marca", "cron-catalogo-eci", "cron-precos"]);
 export const ROTAS_API = fs.readdirSync(path.join(raiz, "pages/api")).filter((f) => f.endsWith(".js")).map((f) => f.slice(0, -3)).filter((n) => !FORA.has(n));
 
 const NODE = new Set(builtinModules);

@@ -43,7 +43,6 @@ select cron.schedule(nome, hora, format('select public.chamar_api_cron(%L)', rot
   ('api-validar-urls', '0 8 * * *', 'cron-validar-urls'),
   ('api-push-quinta', '0 9 * * 4', 'push-enviar'),
   ('api-avisos', '0 18 * * *', 'cron-avisos'),
-  ('api-precos-combustivel', '0 6 * * *', 'cron-precos'),
   ('api-saude-precos', '30 6 * * *', 'cron-saude-precos'),
   ('api-indexnow', '40 7 * * *', 'cron-indexnow'),
   ('api-resumo-admin', '0 8 * * *', 'cron-resumo-admin'),
@@ -52,4 +51,4 @@ select cron.schedule(nome, hora, format('select public.chamar_api_cron(%L)', rot
   ('api-email-cabaz-1', '0 7 * * 3', 'cron-email-cabaz'),
   ('api-email-cabaz-2', '0 9 * * 3', 'cron-email-cabaz')
 ) t(nome, hora, rota);
-select cron.schedule('publicar-site', '15 6 * * *', 'select public.chamar_publicar_site()');
+select cron.schedule('publicar-site', '20 7 * * *', 'select public.chamar_publicar_site()');
