@@ -32,7 +32,7 @@ export function cabecalhosApi(request, segredo) {
  */
 const LEVES = "eu-west-1";
 const ZONAS = ["eu-west-2", "eu-west-3", "eu-central-1"];
-const PESADAS = /^\/api\/(precos-supermercado|preco-ingrediente|combustiveis)$/;
+const PESADAS = /^\/api\/(precos-supermercado|preco-ingrediente)$/;
 export function zonasDe(url) {
   if (!PESADAS.test(url.pathname)) return [LEVES, LEVES, ZONAS[0]];
   let n = 0;

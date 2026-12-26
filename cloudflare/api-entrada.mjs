@@ -93,15 +93,15 @@ export async function criarReq(request, url, cabecalhos, extraQuery = {}, cru = 
 
 /*
  * Os 2 s de CPU são da instância, não do pedido: várias pesquisas pesadas ao
- * mesmo tempo matavam-na e perdiam-se todas. Duas de cada vez; as outras
+ * mesmo tempo matavam-na e perdiam-se todas. Três de cada vez; as outras
  * esperam e, se a instância acabar entretanto, o Worker repete-as noutra.
  */
-const PESADAS = new Set(["precos-supermercado", "preco-ingrediente", "combustiveis"]);
+const PESADAS = new Set(["precos-supermercado", "preco-ingrediente"]);
 const fila = [];
 let aCorrer = 0;
 async function comVez(nome, f) {
   if (!PESADAS.has(nome)) return f();
-  if (aCorrer >= 2) await new Promise((r) => fila.push(r)); else aCorrer++;
+  if (aCorrer >= 3) await new Promise((r) => fila.push(r)); else aCorrer++;
   try { return await f(); } finally { const prox = fila.shift(); if (prox) prox(); else aCorrer--; }
 }
 

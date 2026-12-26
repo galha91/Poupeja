@@ -23,6 +23,11 @@ planos grátis e **deixou de correr código para mostrar páginas**:
   interno do Vault (`segredo_interno`). **Mudar `pages/api` ou `lib` obriga
   a publicar a função:** `cloudflare/publicar-pacote.sh` guarda o pacote no
   ramo `pacote-api` e a função aponta para esse commit.
+- **CPU da API:** os 2 s são da instância, não do pedido. As pesquisas de
+  preços correm 3 de cada vez por instância (`api-entrada.mjs`), repartidas
+  por zonas, e o worker repete noutra zona as leituras que falhem (546).
+- **Supermercados perto:** `data/supermercados.json`, gerado do OpenStreetMap
+  pelo workflow `supermercados.yml` (correr à mão de vez em quando).
 - **Tarefas:** `lib/cronsSupabase.js` (pg_cron) e `lib/cronsGithub.js`.
 - **Página nova com `getServerSideProps`:** só funciona se não depender do
   endereço nem de quem pede. As que dependem são modelos preenchidos pelo
