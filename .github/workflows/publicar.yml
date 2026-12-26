@@ -1,0 +1,73 @@
+name: Publicar site
+
+# Gera todas as páginas aqui (grátis num repositório público) e envia-as
+# prontas para a Cloudflare. Ver "Alojamento" no CLAUDE.md.
+#   - em cada mudança do site no main;
+#   - todos os dias, com os preços novos (acordado pelo pg_cron do Supabase,
+#     função chamar_publicar_site; o agendamento do GitHub é a reserva).
+# Se faltar uma página importante ou os dados, não publica: fica a anterior.
+on:
+  push:
+    branches: [main, teste-cloudflare]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'tests/**'
+      - 'supabase/**'
+      - 'scripts/cron/**'
+      - 'scripts/cabaz/**'
+      - 'scripts/fotos-receitas/**'
+      - 'data/cabazes-social.json'
+      - '.github/workflows/!(publicar).yml'
+  schedule:
+    - cron: '50 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-site
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://qpwzqlswobjryrnqpvsk.supabase.co
+      # Chave pública (vai para o browser de toda a gente); a proteção é o RLS.
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_8NoGng9dbokFIOeLS7ZKiw_nGv4dVfo
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund || (sleep 30 && npm ci --ignore-scripts --no-audit --no-fund)
+      - name: Construir
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: npx next build
+      - name: Gerar as páginas
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node cloudflare/gerar.mjs
+      - name: Testar o worker
+        run: node --test cloudflare/worker.test.mjs
+      - name: Publicar na Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 2e810b2394db7147d27c819dd3a0c11a
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::Falta o segredo CLOUDFLARE_API_TOKEN: páginas geradas, nada publicado."; exit 0
+          fi
+          # O segredo entre o worker e a API vive no Vault do Supabase; passa
+          # daqui para a Cloudflare sem aparecer nos registos.
+          node cloudflare/segredo.mjs > "$RUNNER_TEMP/segredos.json"
+          npx wrangler deploy --config cloudflare/wrangler.jsonc --secrets-file "$RUNNER_TEMP/segredos.json"
+          rm -f "$RUNNER_TEMP/segredos.json"

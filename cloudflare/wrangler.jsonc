@@ -1,0 +1,18 @@
+{
+  "name": "poupeja",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // Pública de propósito: a função só atende quem traz o segredo interno (API_SEGREDO).
+  "vars": { "API_URL": "https://qpwzqlswobjryrnqpvsk.supabase.co/functions/v1/api" },
+  "assets": {
+    "directory": "gerado/site",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+    // Só isto passa pelo worker; as páginas são ficheiros e não gastam nada.
+    "run_worker_first": ["/api/*", "/p", "/lista/*"]
+  }
+}
