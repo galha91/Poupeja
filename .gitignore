@@ -36,3 +36,9 @@ DerivedData/
 # Python
 __pycache__/
 .fotos-geradas/
+
+# Site gerado para a Cloudflare e pacote da API
+cloudflare/gerado/
+supabase/functions/api/pacote.js
+.wrangler/
+cloudflare/.dev.vars
