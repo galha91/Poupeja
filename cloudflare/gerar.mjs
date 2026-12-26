@@ -77,7 +77,25 @@ if (xml.includes("<sitemapindex")) {
 fs.writeFileSync(path.join(site, "sitemap.xml"), xml);
 mapa = mapa.map((u) => decodeURI(u.replace(SITE, "")) || "/");
 const essenciais = [...new Set([...fixas, ...feitas])];
-const todas = [...new Set([...essenciais, ...mapa])].slice(0, LIMITE);
+
+// Os produtos e marcas fora do sitemap (poucos dados para o Google) também
+// têm página: há links para eles. Se um dia não couberem todos no limite de
+// ficheiros, ficam de fora os últimos destes, nunca os do sitemap.
+const extra = [];
+if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  const k = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  for (let de = 0; ; de += 1000) {
+    const r = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/paginas_marca?select=tipo,slug&tipo=in.(produto,marca)&order=indexavel.desc,tipo,slug&offset=${de}&limit=1000`, { headers: { apikey: k, authorization: `Bearer ${k}` } });
+    if (!r.ok) throw new Error(`paginas_marca: HTTP ${r.status}`);
+    const l = await r.json();
+    extra.push(...l.map((x) => `/${x.tipo}/${x.slug}`));
+    if (l.length < 1000) break;
+  }
+}
+const MAX_PAGINAS = 17500;
+const pedidas = [...new Set([...essenciais, ...mapa, ...extra])];
+if (pedidas.length > MAX_PAGINAS) console.log(`::warning::${pedidas.length} páginas: ficaram de fora ${pedidas.length - MAX_PAGINAS} produtos com poucos dados (limite do plano grátis).`);
+const todas = pedidas.slice(0, Math.min(LIMITE, MAX_PAGINAS));
 console.log(`${essenciais.length} essenciais, ${mapa.length} no sitemap, ${todas.length} a gerar`);
 
 // ── gerar ──
@@ -122,7 +140,8 @@ const erros = [];
 const essencialFalhou = falhas.filter((f) => essenciais.includes(f.split(":")[0]) || /^\/(p|lista|uma-pagina)/.test(f));
 if (essencialFalhou.length) erros.push(`Páginas essenciais falharam: ${essencialFalhou.slice(0, 10).join("; ")}`);
 if (falhas.length > Math.max(5, todas.length * 0.01)) erros.push(`${falhas.length} páginas falharam: ${falhas.slice(0, 10).join("; ")}`);
-if (LIMITE === Infinity && naoHa.length > todas.length * 0.02) erros.push(`${naoHa.length} páginas do sitemap não existem: ${naoHa.slice(0, 10).join(", ")}`);
+const noMapa = new Set(mapa), faltam = naoHa.filter((c) => noMapa.has(c));
+if (LIMITE === Infinity && faltam.length > Math.max(5, mapa.length * 0.02)) erros.push(`${faltam.length} páginas do sitemap não existem: ${faltam.slice(0, 10).join(", ")}`);
 let ficheiros = 0, maior = 0;
 for (const e of fs.readdirSync(site, { recursive: true, withFileTypes: true })) if (e.isFile()) { ficheiros++; const t = fs.statSync(path.join(e.parentPath, e.name)).size; if (t > maior) maior = t; }
 if (ficheiros > 19500) erros.push(`${ficheiros} ficheiros: o plano grátis aceita 20 000 por versão.`);
@@ -130,10 +149,12 @@ if (maior > 25 * 1024 * 1024) erros.push("Há um ficheiro com mais de 25 MB.");
 if (!process.env.SEM_DADOS) {
   const s = fs.readFileSync(path.join(site, "index.html"), "utf8");
   const props = JSON.parse(s.match(/__NEXT_DATA__"[^>]*>(.*?)<\/script>/s)[1]).props.pageProps;
-  if (!props.cabaz) erros.push("O Início saiu sem o cabaz: a base de dados não respondeu.");
+  // O cabaz pode faltar de propósito (menos de 3 cadeias); estes dois não.
+  if (!props.custosReceitas || !props.melhores) erros.push("O Início saiu sem preços: a base de dados não respondeu.");
+  if (mapa.length < 1500) erros.push(`Só ${mapa.length} páginas no sitemap: faltam dados.`);
   if (!fs.existsSync(path.join(site, "combustiveis/lisboa.html"))) erros.push("Falta /combustiveis/lisboa.");
 }
-console.log(`${ficheiros} ficheiros, ${falhas.length} falhas, ${naoHa.length} inexistentes, ${Math.round((Date.now() - inicio) / 1000)} s`);
+console.log(`${ficheiros} ficheiros, ${todas.length} páginas pedidas, ${falhas.length} falhas, ${naoHa.length} inexistentes, ${Math.round((Date.now() - inicio) / 1000)} s`);
 if (falhas.length) console.log(falhas.slice(0, 20).join("\n"));
 if (erros.length) { console.error("NÃO PUBLICAR:\n" + erros.join("\n")); process.exit(1); }
 process.exit(0);

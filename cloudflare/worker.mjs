@@ -89,7 +89,7 @@ export function trocasPartilha(q) {
     ["streak=88", `streak=${inteiro("streak", 99)}`], ['"streak":88', `"streak":${inteiro("streak", 99)}`],
   ];
   trocas.push(ref ? ["refmodelo", ref] : ["/?ref=refmodelo", "/"]);
-  if (!ref) trocas.push(['"ref_":"refmodelo"', '"ref_":null']);
+  if (!ref) trocas.push(['"ref_":"refmodelo"', '"ref_":null'], ["refmodelo", ""]);
   return { nome: valor <= 0 ? "p-zero" : retrato ? "p-retrato" : "p-valor", trocas };
 }
 

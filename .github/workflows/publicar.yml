@@ -18,7 +18,6 @@ on:
       - 'scripts/cabaz/**'
       - 'scripts/fotos-receitas/**'
       - 'data/cabazes-social.json'
-      - '.github/workflows/!(publicar).yml'
   schedule:
     - cron: '50 7 * * *'
   workflow_dispatch:
