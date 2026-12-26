@@ -8,11 +8,19 @@
  * do próprio Supabase). Sem isso, qualquer pessoa falsificava o IP e a
  * localização, e passava por cima dos limites por pessoa.
  */
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { getSupabaseAdmin } from "../lib/supabaseAdmin.js";
 import { terminarConsumo } from "../lib/consumoSupabase.js";
 import { ROTAS, LISTA } from "virtual:rotas";
+
+// No Supabase não se podem mudar variáveis de ambiente em execução. O pacote lê
+// o CRON_SECRET daqui (ver o define em cloudflare/pacote-api.mjs). Sem ele
+// configurado, usa-se um derivado do segredo interno: estável entre arranques,
+// porque também assina links de cancelar.
+const NOME_CRON = ["CRON", "SECRET"].join("_");
+globalThis.__PJ_CRON_SECRET = process.env[NOME_CRON] || "";
+const garantirCronSecret = (interno) => { globalThis.__PJ_CRON_SECRET ||= createHmac("sha256", interno).update("cron").digest("hex"); };
 
 let segredo = null;
 async function segredoInterno() {
@@ -98,7 +106,9 @@ async function comprimir(r, aceita) {
 export async function atender(request, confirmar = segredoInterno) {
   const cabecalhos = Object.fromEntries(request.headers);
   try {
-    if (!igual(cabecalhos["x-pj-interno"], await confirmar())) return json(403, "Acesso negado.");
+    const interno = await confirmar();
+    if (!igual(cabecalhos["x-pj-interno"], interno)) return json(403, "Acesso negado.");
+    garantirCronSecret(interno);
   } catch (e) { console.error(String(e?.message || e)); return json(503, "Serviço indisponível."); }
 
   const url = new URL(request.url);
@@ -112,8 +122,7 @@ export async function atender(request, confirmar = segredoInterno) {
 
   // Vindo do agendador (pg_cron): o segredo interno já o provou.
   if (cabecalhos["x-pj-cron"] === "1" && (nome.startsWith("cron-") || nome === "push-enviar")) {
-    process.env.CRON_SECRET ||= crypto.randomUUID();
-    cabecalhos.authorization = `Bearer ${process.env.CRON_SECRET}`;
+    cabecalhos.authorization = `Bearer ${globalThis.__PJ_CRON_SECRET}`;
   }
   delete cabecalhos["x-pj-interno"]; delete cabecalhos["x-pj-cron"];
 

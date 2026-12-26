@@ -30,6 +30,7 @@ const r = await build({
   define: {
     "process.env.NODE_ENV": '"production"',
     "process.env.VERCEL_ENV": '"production"',
+    "process.env.CRON_SECRET": "globalThis.__PJ_CRON_SECRET",
     "process.env.NEXT_PUBLIC_SUPABASE_URL": publico("NEXT_PUBLIC_SUPABASE_URL"),
     "process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY": publico("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
   },
