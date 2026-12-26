@@ -18,6 +18,9 @@ export function cabecalhosApi(request, segredo) {
   // Os nomes da Vercel, para as rotas (e o Next) não precisarem de mudar.
   for (const [nome, valor] of [["country", cf.country], ["country-region", cf.regionCode], ["city", cf.city], ["latitude", cf.latitude], ["longitude", cf.longitude]])
     if (valor) h.set(`x-vercel-ip-${nome}`, encodeURIComponent(valor));
+  // Pedido feito pelo próprio site (também no endereço de teste workers.dev):
+  // a API só conhece o domínio oficial. Outras origens passam tal como vêm.
+  if (h.get("origin") === new URL(request.url).origin) h.set("origin", "https://xn--poupej-uta.com");
   h.set("accept-encoding", "gzip");
   return h;
 }

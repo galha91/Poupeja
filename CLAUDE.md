@@ -5,6 +5,34 @@ novembro de 2026 rebentou os dois: a conta Vercel foi pausada (402) e o
 Supabase passou dos 30 GB de tráfego num mês. Estas regras existem para isso
 não voltar a acontecer. Lê-as antes de mexer em páginas, APIs ou crons.
 
+## Alojamento (desde dezembro de 2026)
+
+A Vercel parou o site a 26 de dezembro (fatura do Pro). O site passou para
+planos grátis e **deixou de correr código para mostrar páginas**:
+
+- **Páginas:** geradas todas no GitHub (`cloudflare/gerar.mjs`, workflow
+  `publicar.yml`: em cada mudança no `main` e uma vez por dia) e entregues
+  como ficheiros pela Cloudflare. Não gastam CPU nem pedidos. Se faltarem
+  dados ou páginas importantes, o workflow falha e fica no ar a versão
+  anterior. O `revalidate` das páginas já não faz nada: os dados mudam
+  quando o site se publica.
+- **`/api`:** o worker (`cloudflare/worker.mjs`, 10 ms de CPU por pedido)
+  só encaminha para a Edge Function `api` do Supabase (2 s de CPU), que
+  corre as rotas de `pages/api` sem alterações (`cloudflare/api-entrada.mjs`
+  + `cloudflare/pacote-api.mjs`). A função só atende quem traz o segredo
+  interno do Vault (`segredo_interno`). **Mudar `pages/api` ou `lib` obriga
+  a publicar a função:** `cloudflare/publicar-pacote.sh` guarda o pacote no
+  ramo `pacote-api` e a função aponta para esse commit.
+- **Tarefas:** `lib/cronsSupabase.js` (pg_cron) e `lib/cronsGithub.js`.
+- **Página nova com `getServerSideProps`:** só funciona se não depender do
+  endereço nem de quem pede. As que dependem são modelos preenchidos pelo
+  worker (`/p` e `/lista`).
+- **Limites:** 20 000 ficheiros por versão, 100 mil pedidos por dia ao
+  worker, 500 mil chamadas por mês à função, 5,5 GB de tráfego do Supabase.
+
+As regras e orçamentos da Vercel, abaixo, contam só se se voltar para lá; as
+do Supabase continuam todas a valer.
+
 ## Orçamentos (por mês, com margem)
 
 | Recurso | Limite grátis | Orçamento diário |

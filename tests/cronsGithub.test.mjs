@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { CRONS_GITHUB, proximaTarefa } from "../lib/cronsGithub.js";
 
 const workflow = readFileSync(new URL("../.github/workflows/historico-precos.yml", import.meta.url), "utf8");
+import { CRONS_SUPABASE } from "../lib/cronsSupabase.js";
 const vercel = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
 const t = (iso) => new Date(iso);
 
@@ -17,8 +18,9 @@ test("crons do GitHub: o workflow acorda de hora a hora e usa o planeador", () =
 });
 
 test("crons do GitHub: não correm também na Vercel", () => {
-  const naVercel = new Set(vercel.crons.map((c) => c.path));
-  for (const { path } of CRONS_GITHUB) assert.ok(!naVercel.has(path), `${path} ainda está no vercel.json`);
+  assert.equal(vercel.crons.length, 0, "a Vercel já não corre tarefas: saíam emails a dobrar");
+  const naVercel = new Set(CRONS_SUPABASE.map((c) => c.path));
+  for (const { path } of CRONS_GITHUB) assert.ok(!naVercel.has(path), `${path} está nas duas listas`);
 });
 
 test("planeador: antes da primeira hora do dia não há nada a fazer", () => {
@@ -46,4 +48,10 @@ test("planeador: tudo feito hoje, nada a fazer", () => {
   const hoje = "2026-11-09T20:00:00Z";
   const exec = Object.fromEntries(CRONS_GITHUB.map((c) => [c.path.split("/").pop(), hoje]));
   assert.equal(proximaTarefa(exec, t("2026-11-09T23:07:00Z")), null);
+});
+
+test("os agendamentos do pg_cron são os de lib/cronsSupabase", () => {
+  const sql = readFileSync(new URL("../supabase/agendamentos_cloudflare.sql", import.meta.url), "utf8");
+  const doSql = [...sql.matchAll(/\('api-[a-z0-9-]+', '([^']+)', '([a-z-]+)'\)/g)].map((m) => `${m[2]} ${m[1]}`).sort();
+  assert.deepEqual(doSql, CRONS_SUPABASE.map((c) => `${c.path.split("/").pop()} ${c.schedule}`).sort());
 });

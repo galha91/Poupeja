@@ -19,6 +19,7 @@ test("o cliente não consegue forjar o IP, a localização nem o segredo", () =>
   const h = cabecalhosApi(r, "certo");
   assert.equal(h.get("x-forwarded-for"), "1.1.1.1"); assert.equal(h.get("x-vercel-ip-country"), "PT");
   assert.equal(decodeURIComponent(h.get("x-vercel-ip-city")), "Évora"); assert.equal(h.get("x-pj-interno"), "certo");
+  assert.equal(cabecalhosApi(new Request("https://x.pt/", { headers: { origin: "https://mau.pt" } }), "s").get("origin"), "https://mau.pt");
   assert.equal(h.get("x-pj-cron"), null); assert.equal(h.get("cookie"), null); assert.equal(h.get("authorization"), "Bearer t");
 });
 test("a cache partilhada não passa para o browser", () => {
