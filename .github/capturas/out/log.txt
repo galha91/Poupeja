@@ -1,0 +1,7 @@
+3-comparar: TimeoutError: locator.fill: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('input:visible').first()
+
+4-lista: TimeoutError: locator.click: Timeout 5000ms exceeded.
+Call log:
+  - waiting for locator('button:visible').filter({ hasText: /compar|mais barat|onde/i }).first()
