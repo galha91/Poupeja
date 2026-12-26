@@ -73,4 +73,5 @@ jobs:
           # daqui para a Cloudflare sem aparecer nos registos.
           node cloudflare/segredo.mjs > "$RUNNER_TEMP/segredos.json"
           npx wrangler deploy --config cloudflare/wrangler.jsonc --secrets-file "$RUNNER_TEMP/segredos.json"
+          npx wrangler deploy --config cloudflare/wrangler-www.jsonc
           rm -f "$RUNNER_TEMP/segredos.json"
