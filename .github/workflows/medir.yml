@@ -1,0 +1,16 @@
+name: Medir CPU
+on: { push: { branches: [medir-cpu] } }
+permissions: { contents: read }
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund --silent
+      - run: node medir.mjs
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://qpwzqlswobjryrnqpvsk.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
