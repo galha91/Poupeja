@@ -54,6 +54,13 @@ jobs:
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: npx next build
+      # Cópia da tabela paginas_marca da publicação anterior: assim só se pede
+      # ao Supabase o que mudou (cloudflare/paginasLocais.mjs).
+      - uses: actions/cache@v4
+        with:
+          path: .cache/paginas-marca.json
+          key: paginas-marca-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: paginas-marca-
       - name: Gerar as páginas
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

@@ -13,6 +13,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { atualizarPaginasLocais } from "./paginasLocais.mjs";
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const gerado = path.join(raiz, "cloudflare/gerado");
@@ -53,8 +54,16 @@ fs.writeFileSync(path.join(site, "_redirects"), [
   ...redes.map((r) => `/${r}/:tema /?atalho=mercados&q=:tema&o=${r}-:tema 302`), "",
 ].join("\n"));
 
+// ── produtos e marcas: só se pede ao Supabase o que mudou desde a última vez ──
+let locais = null;
+const ficheiroLocal = path.join(raiz, ".cache/paginas-marca.json");
+if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  locais = await atualizarPaginasLocais(ficheiroLocal, { url: process.env.NEXT_PUBLIC_SUPABASE_URL, chave: process.env.SUPABASE_SERVICE_ROLE_KEY });
+  console.log(`paginas_marca: ${locais.linhas.length} linhas, ${locais.pedidas} pedidas ao Supabase`);
+}
+
 // ── servidor ──
-const srv = spawn(process.execPath, [path.join(raiz, "node_modules/next/dist/bin/next"), "start", "-p", String(PORTA)], { cwd: raiz, stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, NODE_ENV: "production" } });
+const srv = spawn(process.execPath, [path.join(raiz, "node_modules/next/dist/bin/next"), "start", "-p", String(PORTA)], { cwd: raiz, stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, NODE_ENV: "production", ...(locais ? { PAGINAS_MARCA_LOCAL: ficheiroLocal } : {}) } });
 srv.stderr.on("data", (d) => { const t = String(d); if (process.env.VERBOSO) process.stderr.write(t); });
 const fechar = () => { try { srv.kill("SIGKILL"); } catch {} };
 process.on("exit", fechar);
@@ -78,20 +87,12 @@ fs.writeFileSync(path.join(site, "sitemap.xml"), xml);
 mapa = mapa.map((u) => decodeURI(u.replace(SITE, "")) || "/");
 const essenciais = [...new Set([...fixas, ...feitas])];
 
+const chave = (l) => `/${l.tipo}/${l.slug}`;
 // Os produtos e marcas fora do sitemap (poucos dados para o Google) também
 // têm página: há links para eles. Se um dia não couberem todos no limite de
 // ficheiros, ficam de fora os últimos destes, nunca os do sitemap.
-const extra = [];
-if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-  const k = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  for (let de = 0; ; de += 1000) {
-    const r = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/paginas_marca?select=tipo,slug&tipo=in.(produto,marca)&order=indexavel.desc,tipo,slug&offset=${de}&limit=1000`, { headers: { apikey: k, authorization: `Bearer ${k}` } });
-    if (!r.ok) throw new Error(`paginas_marca: HTTP ${r.status}`);
-    const l = await r.json();
-    extra.push(...l.map((x) => `/${x.tipo}/${x.slug}`));
-    if (l.length < 1000) break;
-  }
-}
+const extra = (locais?.linhas || []).filter((l) => l.tipo === "produto" || l.tipo === "marca")
+  .sort((a, b) => Number(b.indexavel) - Number(a.indexavel) || (chave(a) < chave(b) ? -1 : 1)).map(chave);
 const MAX_PAGINAS = 17500;
 const pedidas = [...new Set([...essenciais, ...mapa, ...extra])];
 if (pedidas.length > MAX_PAGINAS) console.log(`::warning::${pedidas.length} páginas: ficaram de fora ${pedidas.length - MAX_PAGINAS} produtos com poucos dados (limite do plano grátis).`);

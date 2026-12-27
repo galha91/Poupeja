@@ -15,7 +15,10 @@ planos grátis e **deixou de correr código para mostrar páginas**:
   como ficheiros pela Cloudflare. Não gastam CPU nem pedidos. Se faltarem
   dados ou páginas importantes, o workflow falha e fica no ar a versão
   anterior. O `revalidate` das páginas já não faz nada: os dados mudam
-  quando o site se publica.
+  quando o site se publica. Produtos e marcas vêm de uma cópia da tabela
+  `paginas_marca` guardada na cache do GitHub (`cloudflare/paginasLocais.mjs`):
+  cada publicação só pede ao Supabase as linhas que mudaram. Sem isso eram
+  ~35 MB por publicação; mesmo assim, juntar os merges.
 - **`/api`:** o worker (`cloudflare/worker.mjs`, 10 ms de CPU por pedido)
   só encaminha para a Edge Function `api` do Supabase (2 s de CPU), que
   corre as rotas de `pages/api` sem alterações (`cloudflare/api-entrada.mjs`
@@ -29,6 +32,12 @@ planos grátis e **deixou de correr código para mostrar páginas**:
 - **Supermercados perto:** `data/supermercados.json`, gerado do OpenStreetMap
   pelo workflow `supermercados.yml` (correr à mão de vez em quando).
 - **Tarefas:** `lib/cronsSupabase.js` (pg_cron) e `lib/cronsGithub.js`.
+- **Se o Supabase parar:** o worker mostra a última resposta boa (até 24 h)
+  das leituras públicas em `COM_RESERVA`. Só entram rotas sem dados de
+  pessoas e que não mudem ao minuto.
+- **Erros num ecrã:** `LimiteErro.jsx` prende-os a esse ecrã (o menu continua).
+  Chave nova em `localStorage` com lista ou objeto: juntar a forma dela a
+  `lib/repararGuardados.js`.
 - **Página nova com `getServerSideProps`:** só funciona se não depender do
   endereço nem de quem pede. As que dependem são modelos preenchidos pelo
   worker (`/p` e `/lista`).

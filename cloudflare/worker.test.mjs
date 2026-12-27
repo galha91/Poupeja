@@ -77,3 +77,29 @@ test("pedido que rebenta o limite do Supabase repete noutra zona; o que grava nu
   const qs = ["arroz", "leite", "azeite", "ovos", "massa", "atum", "pao", "queijo", "banana"].map((q) => zonasDe(new URL(`https://x.pt/api/precos-supermercado?q=${q}`))[0]);
   assert.equal(new Set(qs).size, 3);
 });
+test("Supabase em baixo: mostra a última resposta boa; sem ela, ou em dados ao minuto, dá erro", async () => {
+  const antes = globalThis.fetch, agora = Date.now, guardado = new Map(), espera = [];
+  globalThis.caches = { default: { async match(k) { return guardado.get(k.url)?.clone(); }, async put(k, r) { guardado.set(k.url, new Response(await r.text(), r)); } } };
+  const c = { waitUntil: (p) => espera.push(p) };
+  const pedeCom = async (u, i) => { const r = await worker.fetch(new Request("https://xn--poupej-uta.com" + u, i), env, c); const t = await r.text(); await Promise.all(espera); return [r.status, r.headers.get("x-cache"), t, r]; };
+  let estado = 200, pedidos = 0;
+  globalThis.fetch = async () => { pedidos++; if (!estado) throw new DOMException("x", "TimeoutError"); return new Response(estado === 200 ? "bom" : "mau", { status: estado, headers: { "cache-control": "s-maxage=600" } }); };
+  try {
+    assert.deepEqual((await pedeCom("/api/combustiveis")).slice(0, 3), [200, "MISS", "bom"]);
+    await pedeCom("/api/ev");
+    assert.equal((await pedeCom("/api/combustiveis"))[1], "HIT"); assert.equal(pedidos, 2);
+    Date.now = () => agora() + 700e3;
+    for (estado of [500, 402, 503, 0]) {
+      const r = await pedeCom("/api/combustiveis");
+      assert.deepEqual(r.slice(0, 3), [200, "STALE", "bom"], String(estado));
+      assert.equal(r[3].headers.get("cache-control"), "no-store"); assert.equal(r[3].headers.get("x-pj-ate"), null);
+    }
+    pedidos = 0;
+    assert.equal((await pedeCom("/api/folhetos"))[0], 502); assert.equal(pedidos, 1); // prazo esgotado: não repete
+    assert.equal((await pedeCom("/api/combustiveis", { headers: { authorization: "Bearer t" } }))[0], 502);
+    assert.equal(guardado.get("https://xn--poupej-uta.com/api/ev").headers.get("cache-control"), "public, max-age=600");
+    assert.match(guardado.get("https://xn--poupej-uta.com/api/combustiveis").headers.get("cache-control"), /86400/);
+    estado = 200;
+    assert.equal((await pedeCom("/api/combustiveis"))[1], "MISS");
+  } finally { globalThis.fetch = antes; Date.now = agora; delete globalThis.caches; }
+});

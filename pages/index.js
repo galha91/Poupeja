@@ -26,6 +26,7 @@ const SecaoIRS         = dynamic(() => import("../SecaoIRS"), { loading: carrega
 const SecaoPoupanca    = dynamic(() => import("../SecaoPoupanca"), { loading: carregandoSeccao });
 import { registarUso } from "../lib/usos";
 import EcraInicio from "../EcraInicio";
+import LimiteErro from "../LimiteErro";
 import ModalCriarConta from "../ModalCriarConta";
 import PedirNotificacoes from "../PedirNotificacoes";
 import { ativarPush, guardarSubscricao } from "../lib/push";
@@ -825,6 +826,7 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
             {/* Conteúdo */}
             <main className="pj-main">
               <div key={`${tab}-${syncTick}`} data-dir={dir}>
+                <LimiteErro pagina="/" chave={tab}>
                 {tab === "inicio"     && <EcraInicio cabaz={cabaz} melhores={melhores} jantares={jantares} custos={custosReceitas} user={user} setTab={go} goGarantias={goGarantias} abrirEmentas={goEmentas} onAbrirAvisos={() => { calcGarantiasAviso(); setVerAvisos(true); }} onAbrirDefinicoes={() => { setDir("up"); setVerDefs(true); setTabRaw("inicio"); }} onCriarConta={() => setModalConta(true)} onEntrar={() => setEcraEntrar(true)} retratoDisponivel={bannerRetrato} onAbrirRetrato={() => setRetratoAberto(true)} avisosCount={garantiasAviso.length} garantiasCount={garantiasAviso.filter(a => a.tipo === "garantia").length} />}
                 {tab === "mercados"   && <SecaoMercados inicioAba={subTabMercados} melhores={melhores} />}
                 {tab === "receitas"   && <div className="pb-28 pt-4"><SecaoEmentas setTab={go} custos={custosReceitas} /></div>}
@@ -840,6 +842,7 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
                     <SecaoListaCompras onCriarConta={user?.convidado ? () => setModalConta(true) : null} />
                   </div>
                 )}
+                </LimiteErro>
               </div>
             </main>
 
