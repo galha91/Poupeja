@@ -15,7 +15,10 @@ planos grátis e **deixou de correr código para mostrar páginas**:
   como ficheiros pela Cloudflare. Não gastam CPU nem pedidos. Se faltarem
   dados ou páginas importantes, o workflow falha e fica no ar a versão
   anterior. O `revalidate` das páginas já não faz nada: os dados mudam
-  quando o site se publica.
+  quando o site se publica. Produtos e marcas vêm de uma cópia da tabela
+  `paginas_marca` guardada na cache do GitHub (`cloudflare/paginasLocais.mjs`):
+  cada publicação só pede ao Supabase as linhas que mudaram. Sem isso eram
+  ~35 MB por publicação; mesmo assim, juntar os merges.
 - **`/api`:** o worker (`cloudflare/worker.mjs`, 10 ms de CPU por pedido)
   só encaminha para a Edge Function `api` do Supabase (2 s de CPU), que
   corre as rotas de `pages/api` sem alterações (`cloudflare/api-entrada.mjs`

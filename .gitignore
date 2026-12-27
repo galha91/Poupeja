@@ -42,3 +42,4 @@ cloudflare/gerado/
 supabase/functions/api/pacote.js
 .wrangler/
 cloudflare/.dev.vars
+.cache/
