@@ -32,6 +32,12 @@ planos grátis e **deixou de correr código para mostrar páginas**:
 - **Supermercados perto:** `data/supermercados.json`, gerado do OpenStreetMap
   pelo workflow `supermercados.yml` (correr à mão de vez em quando).
 - **Tarefas:** `lib/cronsSupabase.js` (pg_cron) e `lib/cronsGithub.js`.
+- **Se o Supabase parar:** o worker mostra a última resposta boa (até 24 h)
+  das leituras públicas em `COM_RESERVA`. Só entram rotas sem dados de
+  pessoas e que não mudem ao minuto.
+- **Erros num ecrã:** `LimiteErro.jsx` prende-os a esse ecrã (o menu continua).
+  Chave nova em `localStorage` com lista ou objeto: juntar a forma dela a
+  `lib/repararGuardados.js`.
 - **Página nova com `getServerSideProps`:** só funciona se não depender do
   endereço nem de quem pede. As que dependem são modelos preenchidos pelo
   worker (`/p` e `/lista`).

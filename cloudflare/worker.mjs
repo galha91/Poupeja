@@ -42,6 +42,9 @@ export function zonasDe(url) {
 /* Instância que acabou a meio (546) ou que não chegou a arrancar. */
 const REPETIR = new Set([503, 504, 546]);
 
+/* Quem lê sem conta não fica pendurado: ao fim disto, a reserva ou uma mensagem. */
+const PRAZO_MS = 25000;
+
 async function pedir(env, url, request) {
   const cabecalhos = cabecalhosApi(request, env.API_SEGREDO);
   const ler = ["GET", "HEAD"].includes(request.method);
@@ -50,11 +53,11 @@ async function pedir(env, url, request) {
     cabecalhos.set("x-region", zonas[i]);
     const ultima = !ler || i === zonas.length - 1;
     try {
-      const r = await fetch(env.API_URL + url.pathname.slice(4) + url.search, { method: request.method, headers: cabecalhos, redirect: "manual", body: ler ? undefined : request.body });
+      const r = await fetch(env.API_URL + url.pathname.slice(4) + url.search, { method: request.method, headers: cabecalhos, redirect: "manual", body: ler ? undefined : request.body, signal: ler && !request.headers.has("authorization") ? AbortSignal.timeout(PRAZO_MS) : undefined });
       if (!REPETIR.has(r.status)) return r;
       if (ultima) return r.status === 546 ? null : r;
       await r.body?.cancel();
-    } catch { if (ultima) return null; }
+    } catch (e) { if (ultima || e?.name === "TimeoutError") return null; }
   }
 }
 
@@ -65,15 +68,33 @@ export function cacheDoBrowser(cc) {
   return resto.some((x) => /^max-age/i.test(x)) ? ["public", ...resto].join(", ") : "public, max-age=0, must-revalidate";
 }
 
+/*
+ * Se o Supabase parar (avaria, limite do plano grátis), estas leituras
+ * públicas mostram a última resposta boa, até um dia. Fica fora o que muda ao
+ * minuto (/api/ev) e tudo o que é de uma pessoa.
+ */
+const COM_RESERVA = /^\/api\/(precos-supermercado|preco-ingrediente|combustiveis|folhetos|folheto-viewer|euribor)$/;
+const RESERVA_S = 86400;
+
+function daCache(r, estado) {
+  const h = new Headers(r.headers);
+  h.set("cache-control", (estado === "HIT" && cacheDoBrowser(h.get("x-pj-cache"))) || "no-store");
+  h.delete("x-pj-cache"); h.delete("x-pj-ate"); h.set("x-cache", estado);
+  return new Response(r.body, { status: r.status, headers: h });
+}
+
 async function api(request, env, ctx, url) {
   const guardavel = request.method === "GET" && !request.headers.has("authorization");
   const chave = new Request(url.toString(), { method: "GET" });
   const cache = globalThis.caches?.default;
+  let reserva = null;
   if (guardavel && cache) {
     const r = await cache.match(chave);
-    if (r) { const h = new Headers(r.headers); h.set("cache-control", cacheDoBrowser(h.get("x-pj-cache")) || "no-store"); h.delete("x-pj-cache"); h.set("x-cache", "HIT"); return new Response(r.body, { status: r.status, headers: h }); }
+    if (r && Date.now() < (Number(r.headers.get("x-pj-ate")) || Infinity)) return daCache(r, "HIT");
+    reserva = r || null;
   }
   const r = await pedir(env, url, request);
+  if (reserva && (!r || r.status >= 500 || r.status === 402)) { ctx.waitUntil(r?.body?.cancel().catch(() => {}) || Promise.resolve()); return daCache(reserva, "STALE"); }
   if (!r) return erro(502, "Serviço indisponível. Tenta daqui a pouco.");
 
   const h = new Headers(r.headers);
@@ -86,7 +107,8 @@ async function api(request, env, ctx, url) {
   if (guardavel && cache && r.status === 200 && segundos > 0) {
     const [a, b] = r.body ? r.body.tee() : [null, null];
     const g = new Headers(h);
-    g.set("cache-control", `public, max-age=${segundos}`); g.set("x-pj-cache", cc); g.delete("vary");
+    const dura = COM_RESERVA.test(url.pathname) ? Math.max(segundos, RESERVA_S) : segundos;
+    g.set("cache-control", `public, max-age=${dura}`); g.set("x-pj-ate", String(Date.now() + segundos * 1000)); g.set("x-pj-cache", cc); g.delete("vary");
     ctx.waitUntil(cache.put(chave, new Response(b, { status: 200, headers: g })).catch(() => {}));
     h.set("cache-control", cacheDoBrowser(cc)); h.set("x-cache", "MISS");
     return new Response(a, { status: 200, headers: h });

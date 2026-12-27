@@ -6,6 +6,9 @@ import { URL_SITE } from '../lib/site';
 import { modoExecucao } from '../lib/plataforma';
 import AvisoCookies from '../AvisoCookies';
 import { metrica } from '../lib/analytics';
+import LimiteErro from '../LimiteErro';
+import { recarregarSeChunk } from '../lib/recargaChunk';
+import { repararGuardados } from '../lib/repararGuardados';
 import { classificarOrigem, origemEtiqueta, campanhaValida } from '../lib/visitas';
 
 /*
@@ -40,6 +43,9 @@ function temSessaoGuardada() {
   return false;
 }
 import '../styles/globals.css'
+
+// Antes de qualquer ecrã ler o que está guardado no aparelho.
+if (typeof window !== 'undefined') { try { repararGuardados(window.localStorage); } catch (_) {} }
 
 function MyApp({ Component, pageProps }) {
   const router = useRouter();
@@ -188,19 +194,7 @@ function MyApp({ Component, pageProps }) {
     const IGNORAR = /ResizeObserver loop|Script error\.|Load failed|NetworkError|Failed to fetch|AbortError|Java object is gone|ethereum|MetaMask|__firefox__|Object Not Found Matching Id|menus\.update|runtime\.sendMessage|M_ID/i;
     const registar = (msg, ficheiro) => {
       if (!msg || IGNORAR.test(msg) || /extension:\/\//.test(ficheiro || '')) return;
-      // Depois de um deploy, a página aberta pede pedaços (chunks) que já não
-      // existem e o ecrã fica partido. Recarrega uma vez (por 10 min) e
-      // apanha a versão nova.
-      if (/Loading chunk|ChunkLoadError|Loading CSS chunk/i.test(msg)) {
-        try {
-          const ultima = +sessionStorage.getItem('poupeja_recarga_chunk') || 0;
-          if (Date.now() - ultima > 10 * 60 * 1000) {
-            sessionStorage.setItem('poupeja_recarga_chunk', String(Date.now()));
-            window.location.reload();
-            return;
-          }
-        } catch {}
-      }
+      if (recarregarSeChunk(msg)) return;
       if (n >= 5) return;
       n++;
       metrica({ tipo: 'erro', chave: paginaAtual(), detalhe: String(msg) });
@@ -261,7 +255,9 @@ function MyApp({ Component, pageProps }) {
         :root { --font-texto: ${fonteTexto.style.fontFamily}; --font-titulos: ${fonteTitulos.style.fontFamily}; }
       `}</style>
       <AvisoCookies />
-      <Component {...pageProps} />
+      <LimiteErro pagina={router.pathname} chave={router.asPath}>
+        <Component {...pageProps} />
+      </LimiteErro>
     </>
   )
 }
