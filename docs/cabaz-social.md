@@ -20,6 +20,7 @@ Vídeo vertical de 10 artigos comparados em 4 supermercados, às segundas, quart
 - Entre 2 e 3 vezes o artigo é "suspeito": só entra se não houver artigos de preço consistente que cheguem a 10.
 - Se o vencedor muda ao tirar qualquer artigo, ou ganha por menos de 3%, o vídeo e a legenda não declaram vencedor: dizem que as lojas do topo quase empatam e quanto a mais custa a mais cara (`empate`, `extraMaisCaraPct`).
 - Um artigo que falte numa das lojas também sai.
+- Uma loja sem preços recentes em metade dos artigos do tema sai do cabaz inteiro (mínimo de 3 lojas). É o caso do Continente, que recusa pedidos automáticos desde 23/12/2026. Não se contorna o bloqueio nem se usam preços velhos.
 - A legenda e o vídeo mostram a data dos preços.
 
 ## Legenda

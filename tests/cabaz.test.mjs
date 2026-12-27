@@ -123,3 +123,17 @@ test("a legenda cumpre a regra em todos os temas, com e sem empate", () => {
     }
   }
 });
+
+test("loja sem preços recentes sai do cabaz em vez de o impedir", () => {
+  const l = linhas("despensa", {}).filter((x) => x.loja !== "continente");
+  const c = calcularCabaz({ tema: "despensa", config, linhas: l });
+  assert.deepEqual(c.lojas, config.lojas.filter((x) => x !== "continente"));
+  assert.equal(c.itens.length, 10);
+  assert.ok(!("continente" in c.totais));
+  assert.doesNotMatch(legenda(c), /continente|undefined|NaN|4 supermercados/i);
+});
+
+test("com menos de 3 lojas não há cabaz", () => {
+  const l = linhas("despensa", {}).filter((x) => !["continente", "auchan"].includes(x.loja));
+  assert.throws(() => calcularCabaz({ tema: "despensa", config, linhas: l }), /lojas com preços/);
+});
