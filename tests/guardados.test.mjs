@@ -1,16 +1,57 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { juntarGuardados, juntarTaloes, regexSemAcentos } from "../lib/supermercados/guardados.js";
-import { LOJAS, LOJAS_HOJE } from "../lib/supermercados/index.js";
+import { juntarGuardados, juntarTaloes, regexSemAcentos, comReserva, PAUSA_RECUSA_MS } from "../lib/supermercados/guardados.js";
+import { LOJAS, LOJAS_HOJE, pesquisarTudo } from "../lib/supermercados/index.js";
 import { linhasMarca } from "../lib/supermercados/historico.js";
 import { artigosDeTalao } from "../lib/precosTalao.js";
 
-test("o Continente mostra preços guardados e não entra nos preços de hoje", () => {
+test("o Continente entra ao vivo nos preços de hoje, sem a reserva", () => {
   const c = LOJAS.find((l) => l.id === "continente");
-  assert.equal(c.guardada, true);
+  const h = LOJAS_HOJE.find((l) => l.id === "continente");
   assert.equal(c.aoVivo.id, "continente");
-  assert.ok(!LOJAS_HOJE.some((l) => l.id === "continente"));
-  assert.equal(LOJAS_HOJE.length, LOJAS.length - 1);
+  assert.equal(h, c.hoje);
+  assert.equal(LOJAS_HOJE.length, LOJAS.length);
+});
+
+const leite = (extra = {}) => ({ id: "1", nome: "Leite Meio Gordo 1 L", marca: "X", quantidade: "1 L", preco: 0.82, precoUnidade: 0.82, unidade: "l", ...extra });
+function cenario(erro) {
+  const c = { pedidos: 0, relogio: 0, erro };
+  const viva = { id: "continente", nome: "Continente", async pesquisar() { c.pedidos++; if (c.erro) throw new Error(c.erro); return [leite()]; } };
+  c.loja = comReserva(viva, { guardados: async () => [leite({ preco: 0.9, precoUnidade: 0.9, vistoEm: "2026-12-22" })], agora: () => c.relogio });
+  return c;
+}
+
+test("site a responder: preço de hoje, sem data", async () => {
+  const r = await pesquisarTudo("leite meio gordo", [cenario().loja]);
+  assert.equal(r.produtos[0].preco, 0.82);
+  assert.equal(r.produtos[0].vistoEm, undefined);
+  assert.equal(r.lojas[0].guardada, undefined);
+});
+
+test("site a recusar: preço guardado com data, e não se insiste durante a pausa", async () => {
+  const c = cenario("HTTP 403");
+  for (let i = 0; i < 3; i++) {
+    const r = await pesquisarTudo("leite meio gordo", [c.loja]);
+    assert.deepEqual([r.produtos[0].preco, r.produtos[0].vistoEm, r.lojas[0].guardada], [0.9, "2026-12-22", true]);
+  }
+  assert.equal(c.pedidos, 1);
+  c.erro = null;
+  c.relogio = PAUSA_RECUSA_MS + 1;
+  assert.equal((await pesquisarTudo("leite meio gordo", [c.loja])).produtos[0].preco, 0.82);
+});
+
+test("preços de hoje: a recusa é uma falha, nunca um preço guardado", async () => {
+  const r = await pesquisarTudo("leite meio gordo", [cenario("HTTP 403").loja.hoje]);
+  assert.equal(r.produtos.length, 0);
+  assert.equal(r.lojas[0].ok, false);
+});
+
+test("uma recusa no histórico não tira a reserva a quem pesquisa", async () => {
+  const c = cenario("HTTP 403");
+  await pesquisarTudo("leite meio gordo", [c.loja.hoje]);
+  const r = await pesquisarTudo("leite meio gordo", [c.loja]);
+  assert.equal(r.produtos[0].vistoEm, "2026-12-22");
+  assert.equal(c.pedidos, 1);
 });
 
 test("junta marca e embalagem num só produto, com a data do preço mais recente", () => {
