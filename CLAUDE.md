@@ -153,6 +153,16 @@ pesquisar, a montra usa `melhores`, que já vem no `getStaticProps`: não faz
 pedidos. Entre lojas só se comparam artigos que todas têm; o total em grande é
 o que se paga mesmo (`custoForaDaComparacao`).
 
+Na lista, a poupança é sempre face à segunda loja mais barata (nunca à mais
+cara) e o total diz quantos artigos da lista tem ("2 de 3 artigos").
+"Leite", "pão" e outras palavras soltas contam como o tipo habitual
+(`tipoHabitual` em `lib/comparacao.js`), dito à vista e com troca num toque.
+Cada artigo diz "bom preço" ou "acima do habitual" (`lib/seloLista.js`, com o
+histórico que já vem na resposta); o habitual não se diz. **Modo loja**
+(`ModoLoja.jsx`): letra grande, só com os preços já guardados no telemóvel, sem
+pedidos; só o código de barras usa a rede. **Colar lista** (`lib/colarLista.js`)
+lê o texto no telemóvel e mostra o que percebeu antes de juntar.
+
 **Símbolos de lojas e postos:** `LogoMini`, `LogoLoja` e `LogoPosto` usam o
 ícone do site da própria marca, com um ícone neutro quando falha. Nunca
 iniciais nem logótipos desenhados por nós.

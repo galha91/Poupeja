@@ -147,6 +147,11 @@ let ficheiros = 0, maior = 0;
 for (const e of fs.readdirSync(site, { recursive: true, withFileTypes: true })) if (e.isFile()) { ficheiros++; const t = fs.statSync(path.join(e.parentPath, e.name)).size; if (t > maior) maior = t; }
 if (ficheiros > 19500) erros.push(`${ficheiros} ficheiros: o plano grátis aceita 20 000 por versão.`);
 if (maior > 25 * 1024 * 1024) erros.push("Há um ficheiro com mais de 25 MB.");
+// Um só ficheiro em falta na lista do service worker faz falhar a instalação:
+// a app deixa de abrir sem internet e não há notificações.
+const precache = [...fs.readFileSync(path.join(site, "sw.js"), "utf8").matchAll(/\{url:"([^"]+)",revision/g)].map((x) => x[1].split("?")[0]);
+const semFicheiro = precache.filter((u) => !fs.existsSync(path.join(site, u)) && !fs.existsSync(path.join(site, decodeURIComponent(u))));
+if (!precache.length || semFicheiro.length) erros.push(`Service worker: ${precache.length} ficheiros na lista, em falta: ${semFicheiro.slice(0, 5).join(", ") || "todos"}`);
 if (!process.env.SEM_DADOS) {
   const s = fs.readFileSync(path.join(site, "index.html"), "utf8");
   const props = JSON.parse(s.match(/__NEXT_DATA__"[^>]*>(.*?)<\/script>/s)[1]).props.pageProps;

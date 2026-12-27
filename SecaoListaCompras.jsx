@@ -1,19 +1,23 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
-import { Bookmark, ShoppingBasket, BookmarkCheck, BookmarkPlus, Check, ChevronDown, ChevronRight, Minus, Plus, Share2, Trash2, X } from "lucide-react";
+import { Bookmark, ShoppingBasket, BookmarkCheck, BookmarkPlus, Check, ChevronDown, ChevronRight, ClipboardPaste, Minus, Plus, Share2, ShoppingCart, Trash2, X } from "lucide-react";
 import { N_COMPARADAS } from "./lib/cobertura";
-import { eGenerico, opcoesGenerico, perguntaComCatalogo } from "./lib/comparacao";
+import { eGenerico, opcoesGenerico, perguntaComCatalogo, tipoHabitual } from "./lib/comparacao";
 import { eur } from "./lib/formato";
 import { evento } from "./lib/analytics";
 import { textoPeso } from "./lib/quantidadeFresca";
 import { agruparPorCategoria, adicionar, alterarQty, alterarKg, definirQty, limitarQty, retirar, repor, semAcentos, sugestoesIniciais, juntarPartilhada, ID_PARTILHA_RE, MAX_ARTIGOS } from "./lib/listaCompras";
 import { lerResumo, guardarResumo } from "./lib/resumoLista";
+import SeloPreco from "./SeloPreco";
+import { seloDaLinha } from "./lib/seloLista";
 import LembreteCompras from "./LembreteCompras";
 import FoiUtil from "./FoiUtil";
 import { LS_LISTAS_GUARDADAS, LISTA_ARRANQUE, completarPronta, marcarUsada, nArtigos, prontasPorGuardar, quando, usarLista, validarListas, mesmaLista } from "./lib/listasGuardadas";
 
 // A folha "As minhas listas" só se descarrega quando se abre.
+const ModoLoja = dynamic(() => import("./ModoLoja"), { ssr: false, loading: () => null });
+const ColarLista = dynamic(() => import("./ColarLista"), { ssr: false, loading: () => null });
 const ListasGuardadas = dynamic(() => import("./ListasGuardadas"), { ssr: false, loading: () => null });
 
 /*
@@ -90,10 +94,11 @@ function gerarShareId() {
   return Array.from(bytes, b => alfabeto[b % alfabeto.length]).join("");
 }
 
+const botaoLista = { gap: 8, minHeight: 46, padding: "0 10px", borderRadius: 14, border: "1px solid var(--pj-border)", background: "var(--pj-card)", fontSize: 15.5, fontWeight: 600, color: "var(--pj-brand-ink)" };
 const rotulo = { fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.09em", color: "var(--pj-text-faint)" };
 
 /* ── Uma linha da lista ─────────────────────────────────────────── */
-function Linha({ item, aSair = false, primeira, editando, onMarcar, onEditar, onQty, onDefinirQty, onRemover }) {
+function Linha({ item, selo = null, aSair = false, primeira, editando, onMarcar, onEditar, onQty, onDefinirQty, onRemover }) {
   const feito = item.feito || aSair;
   const qty = item.qty || 1;
   // Fruta e legumes ao kg: o peso que se quer levar, em vez de unidades.
@@ -115,6 +120,7 @@ function Linha({ item, aSair = false, primeira, editando, onMarcar, onEditar, on
         </span>
         <span className="truncate" style={{ fontSize: 17, fontWeight: 500, color: feito ? "var(--pj-text-faint)" : "var(--pj-text)", textDecoration: feito ? "line-through" : "none", transition: "color .15s ease" }}>
           {item.nome}
+          {selo && !feito && <span className="block" style={{ marginTop: 2 }}><SeloPreco selo={selo} /></span>}
         </span>
       </button>
 
@@ -176,6 +182,7 @@ function Linha({ item, aSair = false, primeira, editando, onMarcar, onEditar, on
 export default function SecaoListaCompras({ onCriarConta = null }) {
   const [itens, setItens]       = useState(lerItens);
   const [texto, setTexto]       = useState("");
+  const [habitual, setHabitual] = useState(null);        // "leite" entrou como meio-gordo: { palavra, nome, antes, depois }
   const [perguntou, setPerguntou] = useState(false);   // tentou juntar uma palavra geral: as opções ficam à vista
   const [focado, setFocado]     = useState(false);
   const [editando, setEditando] = useState(null);
@@ -208,6 +215,8 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
   // Listas guardadas (semanal, mensal…).
   const [guardadas, setGuardadas] = useState(lerGuardadas);
   const [verGuardadas, setVerGuardadas] = useState(null);  // null, ou { modo: "guardar" } / { detalhe: id } / {}
+  const [colar, setColar] = useState(null);         // null, ou o texto com que a folha "Colar lista" abre
+  const [verLoja, setVerLoja] = useState(null);     // modo loja: null, ou { linhas, loja } da comparação de quando abriu
   const guardadasRef   = useRef(null);   // o foco volta aqui ao fechar "As minhas listas"
 
   function push(novosItens, id) {
@@ -401,7 +410,20 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
     if (!String(nome || "").trim()) return;
     // O nome e a categoria certos vêm do catálogo (já carregado, quase sempre).
     const doCatalogo = (catalogo || await carregarCatalogo())?.doCatalogo;
-    // Palavra geral demais ("pão", "leite", "queijo"): não entra às cegas, pede-se
+    // "Leite", "pão", "queijo": entra o tipo habitual, com os outros a um toque.
+    const tipo = !forcar && !doCatalogo?.(nome) ? tipoHabitual(nome) : null;
+    if (tipo) {
+      const depois = adicionar(itens, tipo, { doCatalogo, categoria });
+      setPerguntou(false);
+      setTexto("");
+      if (foco) inputRef.current?.focus();
+      if (!pendentes.length) evento("lista_criada", { origem: "catalogo" });
+      setItens(depois);
+      setHabitual({ palavra: String(nome).trim(), nome: tipo, antes: itens, depois });
+      return;
+    }
+    setHabitual(null);
+    // Palavra geral demais ("carne", "fruta", "vinho"): não entra às cegas, pede-se
     // o artigo ali mesmo, com as opções por baixo do campo. (O catálogo manda: "Esponjas" entra.)
     if (!forcar && !doCatalogo?.(nome) && eGenerico(nome) && opcoesGenerico(nome).length) {
       setPerguntou(true);
@@ -415,6 +437,14 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
     // Primeiro artigo de uma lista vazia = lista criada (GA4).
     if (!pendentes.length) evento("lista_criada", { origem: doCatalogo?.(nome) ? "catalogo" : "texto" });
     setItens(prev => adicionar(prev, nome, { doCatalogo, categoria }));
+  }
+
+  // Trocar o tipo habitual por outro: volta à lista de antes e junta o escolhido.
+  async function trocarHabitual(nome) {
+    const doCatalogo = (catalogo || await carregarCatalogo())?.doCatalogo;
+    const depois = adicionar(habitual.antes, nome, { doCatalogo });
+    setItens(depois);
+    setHabitual({ ...habitual, nome, depois });
   }
 
   // Ao marcar, vê-se o visto e o risco antes de o artigo passar aos comprados.
@@ -480,12 +510,33 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
   }
 
 
+  // ── Colar uma lista do WhatsApp ou das notas ──
+  function abrirColar(texto = "") {
+    carregarCatalogo();
+    setColar(texto);
+  }
+  async function juntarColada(artigos) {
+    const [doCatalogo, { juntarColados }] = [(catalogo || await carregarCatalogo())?.doCatalogo, await import("./lib/colarLista")];
+    const antes = itens;
+    if (!pendentes.length) evento("lista_criada", { origem: "colada" });
+    evento("lista_colada", { artigos: artigos.length });
+    setItens(juntarColados(itens, artigos, { doCatalogo }));
+    setHabitual(null);
+    setColar(null);
+    avisarAnular({ texto: artigos.length === 1 ? "1 artigo juntado" : `${artigos.length} artigos juntados`, antes });
+  }
+
   // ── Comparar (lista otimizada) ──
   // O último resultado (desta lista, de hoje) — `resumo` só serve para redesenhar.
   const resumoAtual = useMemo(() => lerResumo(pendentes), [itens, resumo]);
   // Os artigos mudaram desde a última comparação: o resultado em memória já não vale.
   const chaveAtual = JSON.stringify(pendentes.map(i => [i.nome, i.qty || 1, i.kg || 0]));
   const linhasValidas = comparacao.linhas && comparacao.chave === chaveAtual;
+  // "bom preço" / "acima do habitual" em cada artigo, na loja mais barata da lista.
+  const selos = useMemo(() => {
+    const loja = resumoAtual?.loja;
+    return new Map(loja && comparacao.linhas ? comparacao.linhas.map(l => [String(l.item.id), seloDaLinha(l, loja)]) : []);
+  }, [comparacao.linhas, resumoAtual?.loja]);
 
   /*
    * 02/12/2026: a lista compara-se sozinha. Antes era juntar artigos,
@@ -617,6 +668,11 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
             type="text"
             value={texto}
             onChange={e => { setTexto(e.target.value); setPerguntou(false); carregarCatalogo(); }}
+            onPaste={e => {
+              // Várias linhas coladas no campo: é uma lista, não um artigo.
+              const t = e.clipboardData?.getData("text") || "";
+              if (/\S[\r\n]+\s*\S/.test(t)) { e.preventDefault(); abrirColar(t); }
+            }}
             onFocus={() => { setFocado(true); setEditando(null); }}
             onBlur={() => setFocado(false)}
             onKeyDown={e => e.key === "Escape" && (setTexto(""), e.currentTarget.blur())}
@@ -672,6 +728,18 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
         )}
       </div>
 
+      {/* "Leite" entrou como meio-gordo: diz-se, e muda-se num toque. */}
+      {habitual && habitual.depois === itens && !texto && (
+        <div className="px-4" role="status" style={{ paddingBottom: 12 }}>
+          <p style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.45 }}>«{habitual.palavra}» entrou como <strong style={{ color: "var(--pj-text)" }}>{habitual.nome}</strong>. Era outro?</p>
+          <div className="flex flex-wrap" style={{ gap: 8, marginTop: 6 }}>
+            {[...new Set([tipoHabitual(habitual.palavra), ...opcoesGenerico(habitual.palavra)])].filter(o => semAcentos(o) !== semAcentos(habitual.nome)).slice(0, 4).map(o => (
+              <button key={o} type="button" onClick={() => trocarHabitual(o)} className="pj-tap press" style={{ minHeight: 44, padding: "0 14px", borderRadius: 13, border: "1px solid var(--pj-border)", background: "var(--pj-card)", fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)" }}>{o}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Lista vazia */}
       {!itens.length && (
         <div className="px-4">
@@ -689,6 +757,9 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
           <p className="px-1" style={{ marginTop: 14, fontSize: 14.5, color: "var(--pj-text-muted)", lineHeight: 1.5 }}>
             Ou escreve os teus artigos acima.
           </p>
+          <button onClick={() => abrirColar()} className="pj-tap press w-full flex items-center justify-center" style={{ ...botaoLista, marginTop: 10 }}>
+            <ClipboardPaste size={18} aria-hidden /> Colar lista do WhatsApp
+          </button>
           {/* As minhas listas e, por baixo, as listas prontas recomendadas */}
           {(() => {
             // As minhas primeiro; a recomendada fica sempre por baixo (até ser copiada).
@@ -769,13 +840,24 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
         </div>
       )}
 
+      {nPend > 0 && (
+        <div className="px-4 flex" style={{ gap: 8, marginTop: 4 }}>
+          <button onClick={() => setVerLoja({ linhas: linhasValidas ? comparacao.linhas : null, loja: resumoAtual?.loja || null })} aria-haspopup="dialog" className="pj-tap press flex-1 flex items-center justify-center" style={botaoLista}>
+            <ShoppingCart size={18} aria-hidden /> Modo loja
+          </button>
+          <button onClick={() => abrirColar()} aria-haspopup="dialog" className="pj-tap press flex-1 flex items-center justify-center" style={botaoLista}>
+            <ClipboardPaste size={18} aria-hidden /> Colar lista
+          </button>
+        </div>
+      )}
+
       {/* Por comprar */}
       {grupos.map(g => (
         <section key={g.categoria || "todos"} className="px-4" style={{ marginTop: g.categoria ? 14 : 4 }} aria-label={g.categoria || "Por comprar"}>
           {g.categoria && <h3 style={{ ...rotulo, padding: "6px 0 2px" }}>{g.categoria}</h3>}
           <ul>
             {g.itens.map((it, i) => (
-              <Linha key={it.id} item={it} aSair={aSair.has(it.id)} primeira={!i} editando={editando === it.id}
+              <Linha key={it.id} item={it} selo={selos.get(String(it.id))} aSair={aSair.has(it.id)} primeira={!i} editando={editando === it.id}
                 onMarcar={() => marcar(it.id)}
                 onEditar={() => setEditando(e => e === it.id ? null : it.id)}
                 onQty={d => setItens(prev => (it.kg ? alterarKg : alterarQty)(prev, it.id, d))}
@@ -856,7 +938,7 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
                         Mais barata no {resumoAtual.nome} · <span className="pj-num">{eur(resumoAtual.total, 2)} €</span>
                       </span>
                       <span style={{ display: "block", fontSize: 13, opacity: 0.85, marginTop: 2 }}>
-                        {resumoAtual.poupanca >= 0.01 ? <>Poupas <span className="pj-num">{eur(resumoAtual.poupanca, 2)} €</span> · ver detalhe</> : "Ver detalhe"}
+                        {resumoAtual.com < resumoAtual.de ? `${resumoAtual.com} de ${resumoAtual.de} artigos · ` : ""}{resumoAtual.poupanca >= 0.01 ? <>Poupas <span className="pj-num">{eur(resumoAtual.poupanca, 2)} €</span> · ver detalhe</> : resumoAtual.com < resumoAtual.de ? "ver detalhe" : "Ver detalhe"}
                       </span>
                     </>
                   ) : (
@@ -886,6 +968,20 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
             onAtualizar={() => comparar(true)}
             depoisDaAcao={<LembreteCompras itens={pendentes} compacto />} />
           <FoiUtil contexto="lista" />
+        </Folha>,
+        document.body,
+      )}
+
+      {colar !== null && createPortal(
+        <Folha titulo="Colar lista" onFechar={() => setColar(null)}>
+          <ColarLista inicial={colar} catalogo={catalogo} onJuntar={juntarColada} />
+        </Folha>,
+        document.body,
+      )}
+
+      {verLoja && createPortal(
+        <Folha titulo="Modo loja" cheia onFechar={() => setVerLoja(null)}>
+          <ModoLoja itens={itens} aSair={aSair} linhas={verLoja.linhas} lojaSugerida={verLoja.loja} onMarcar={marcar} />
         </Folha>,
         document.body,
       )}
@@ -1025,7 +1121,7 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
  * "voltar" do Android (empilha uma entrada no histórico enquanto está
  * aberta — senão o "voltar" saía da lista com a folha por cima).
  */
-function Folha({ titulo, alta = false, onFechar, children }) {
+function Folha({ titulo, alta = false, cheia = false, onFechar, children }) {
   const fecharRef = useRef(null);
   const fechar = () => {
     if (window.history.state?.pj === "folha") window.history.back(); // o popstate fecha
@@ -1051,7 +1147,7 @@ function Folha({ titulo, alta = false, onFechar, children }) {
   return (
     <div className="pj-folha fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={titulo}>
       <div className="pj-folha-fundo absolute inset-0" onClick={fechar} style={{ background: "rgba(20,35,28,0.45)" }} />
-      <div className="pj-folha-painel relative w-full max-w-md overflow-y-auto" style={{ maxHeight: "88vh", height: alta ? "88vh" : undefined, borderRadius: "20px 20px 0 0", background: "var(--pj-card)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <div className="pj-folha-painel relative w-full max-w-md overflow-y-auto" style={{ maxHeight: cheia ? "100dvh" : "88vh", height: cheia ? "100dvh" : alta ? "88vh" : undefined, borderRadius: cheia ? 0 : "20px 20px 0 0", background: "var(--pj-card)", paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="sticky top-0 z-10 flex items-center justify-between" style={{ padding: "6px 6px 6px 16px", background: "var(--pj-card)", borderBottom: "1px solid var(--pj-subtle)" }}>
           <h2 style={{ fontSize: 15, fontWeight: 600, color: "var(--pj-text)" }}>{titulo}</h2>
           <button ref={fecharRef} onClick={fechar} aria-label="Fechar" className="pj-tap flex items-center justify-center"

@@ -10,6 +10,7 @@ import { dadosMunicipio } from "../../lib/municipios";
 import { URL_SITE } from "../../lib/site";
 import { FONTES } from "../../lib/fontes";
 import { slugify } from "../../lib/slug";
+import { urlNavegar } from "../../lib/tipoCombustivel";
 import SubscreverCombustivel from "../../SubscreverCombustivel";
 import GraficoPreco from "../../GraficoPreco";
 import { lerSerie } from "../../lib/precosSnapshot";
@@ -28,6 +29,24 @@ import { jsonLdSeguro } from "../../lib/escapar";
  * postos concretos — senão são centenas de páginas iguais e o Google
  * trata-as como tal.
  */
+const A_VISTA = 10; // os outros postos ficam a um toque
+
+function LinhaPosto({ e, grupo, primeira = false }) {
+  return (
+    <LinhaPreco
+      nome={e.nome || e.marca}
+      contexto={e.marca && !(e.nome || "").toLowerCase().includes(e.marca.toLowerCase()) ? e.marca : null}
+      valor={e.preco}
+      min={grupo.min}
+      max={grupo.max}
+      destaque={primeira}
+      primeira={primeira}
+      href={urlNavegar(e)}
+      externo
+    />
+  );
+}
+
 export default function CombustiveisConcelho({ dados, serieGasoleo = [] }) {
   const { municipio, destaques, amplitude, ranking, noConcelho, proximos, vizinhos, frescura } = dados;
   const idade = descreverFrescura(frescura);
@@ -166,21 +185,19 @@ export default function CombustiveisConcelho({ dados, serieGasoleo = [] }) {
               </span>
             </div>
             <div className="rounded-2xl overflow-hidden" style={{ background: "var(--pj-card)", border: "1px solid var(--pj-border)" }}>
-              {grupo.postos.map((e, i) => (
-                <LinhaPreco
-                  key={`${e.id}-${e.tipoLabel}`}
-                  nome={e.nome || e.marca}
-                  contexto={e.marca && !(e.nome || "").toLowerCase().includes(e.marca.toLowerCase()) ? e.marca : null}
-                  valor={e.preco}
-                  min={grupo.min}
-                  max={grupo.max}
-                  destaque={i === 0}
-                  primeira={i === 0}
-                />
-              ))}
+              {grupo.postos.slice(0, A_VISTA).map((e, i) => <LinhaPosto key={`${e.id}-${e.tipoLabel}`} e={e} grupo={grupo} primeira={i === 0} />)}
+              {grupo.postos.length > A_VISTA && (
+                <details>
+                  <summary className="pj-tap flex items-center justify-center" style={{ minHeight: 48, padding: "0 16px", borderTop: "1px solid var(--pj-subtle)", fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)", cursor: "pointer" }}>
+                    Ver os outros {grupo.postos.length - A_VISTA} postos
+                  </summary>
+                  {grupo.postos.slice(A_VISTA).map((e) => <LinhaPosto key={`${e.id}-${e.tipoLabel}`} e={e} grupo={grupo} />)}
+                </details>
+              )}
             </div>
           </section>
         ))}
+        <p style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 10 }}>Toca num posto para ver o caminho no Google Maps.</p>
         <p style={{ fontSize: 12, color: "var(--pj-text-faint)", marginTop: 10 }}>
           Fonte: <a href={FONTES.dgeg.href} target="_blank" rel="noopener noreferrer" style={{ color: "var(--pj-brand-ink)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2 }}>DGEG — Direção-Geral de Energia e Geologia</a> — preços comunicados pelos próprios postos. {idade.rotulo}.
           O preço no posto pode variar.

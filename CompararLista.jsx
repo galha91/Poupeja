@@ -1,7 +1,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import LogoMini from "./LogoMini";
-import { termoDePesquisa, custoPorLoja, eGenerico } from "./lib/comparacao";
+import { termoDePesquisa, custoPorLoja, eGenerico, tipoHabitual } from "./lib/comparacao";
 import { pesquisarComRecurso } from "./lib/precosLocais";
 import { eFrescoAoKg, QUANTIDADE_PADRAO } from "./lib/quantidadeFresca";
 import { evento } from "./lib/analytics";
@@ -32,7 +32,7 @@ const LOJAS_VISTA = ["Continente", "Pingo Doce", "Auchan", "Lidl"];
 // `auto`: a lista a comparar-se sozinha (não conta como comparação da
 // pessoa: o evento e o marco saem quando ela abre o resultado).
 // `fresco`: o "Atualizar" — ignora os preços em memória.
-export async function compararArtigos(itens, aoAvancar = () => {}, { auto = false, fresco = false } = {}) {
+export async function compararArtigos(itens, aoAvancar = () => {}, { auto = false, fresco = false, soGuardados = false } = {}) {
   const artigos = itens.slice(0, MAX_ARTIGOS);
   if (!auto) {
     evento("comparar_lista", { artigos: artigos.length });
@@ -49,20 +49,23 @@ export async function compararArtigos(itens, aoAvancar = () => {}, { auto = fals
     while (proximo < artigos.length) {
       const i = proximo++;
       const it = artigos[i];
-      const doCat = catalogo?.doCatalogo(it.nome);
-      const q = it.q || doCat?.q || termoDePesquisa(it.nome);
+      // "Leite" (listas antigas ou partilhadas): conta como o tipo habitual, e o resultado di-lo.
+      const direto = catalogo?.doCatalogo(it.nome);
+      const habitual = !direto && !it.escolha ? tipoHabitual(it.nome) : null;
+      const doCat = direto || (habitual && catalogo?.doCatalogo(habitual)) || null;
+      const q = habitual ? doCat?.q || termoDePesquisa(habitual) : it.q || doCat?.q || termoDePesquisa(it.nome);
       // "Fruta", "Carne": geral demais para escolher um produto. Não se pesquisa.
-      if (!doCat && !it.escolha && eGenerico(it.nome)) {
+      if (!doCat && !habitual && !it.escolha && eGenerico(it.nome)) {
         resultado[i] = { item: it, q, custos: {}, generico: true };
         aoAvancar();
         continue;
       }
       try {
-        const { dados, guardado } = await pesquisarComRecurso(q, { fresco });
+        const { dados, guardado } = await pesquisarComRecurso(q, { fresco, soGuardados });
         // Fruta e legumes: o peso escolhido na lista (1 kg nas listas antigas).
         const kg = it.kg || (eFrescoAoKg(doCat) ? QUANTIDADE_PADRAO : null);
         const item = kg && !it.kg ? { ...it, kg } : it;
-        resultado[i] = { item, q, dados, guardado, ...custoPorLoja(dados, it.qty || 1, it.escolha, { kg }) };
+        resultado[i] = { item, q, dados, guardado, habitual, ...custoPorLoja(dados, it.qty || 1, it.escolha, { kg }) };
       } catch {
         resultado[i] = { item: it, q, custos: {}, erro: true };
       }

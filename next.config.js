@@ -5,7 +5,11 @@ const withPWA = require("next-pwa")({
   disable: process.env.NODE_ENV === "development",
   // O leitor de códigos de barras (1 MB de WebAssembly) não vai para a
   // cache de toda a gente: só se descarrega quando alguém o usa.
-  publicExcludes: ["!noprecache/**", "!zxing/**"],
+  // Nem as fotografias (36 MB): guardam-se à medida que se veem.
+  publicExcludes: ["!noprecache/**", "!zxing/**", "!receitas/**", "!imprensa/**", "!screenshots/**"],
+  // O Next lista este ficheiro mas não o serve. Um só 404 na lista faz falhar
+  // a instalação toda: sem app offline e sem notificações (dezembro de 2026).
+  buildExcludes: [/dynamic-css-manifest\.json$/],
 });
 
 /*

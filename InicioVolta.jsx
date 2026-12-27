@@ -49,7 +49,7 @@ function AMinhaLista({ lista, onAbrir }) {
             <span style={{ minWidth: 0 }}>
               <span className="font-display pj-num" style={{ display: "block", fontSize: 38, fontWeight: 600, lineHeight: 1, letterSpacing: "-0.03em", color: "#fff", whiteSpace: "nowrap" }}>{eur(resumo.total, 2)} €</span>
               <span className="pj-num" style={{ display: "block", marginTop: 6, fontSize: 15, color: "#e3efe9" }}>
-                {resumo.poupanca >= 0.01 ? <b style={{ color: "var(--pj-acao)" }}>{resumo.fresco ? "poupas" : "poupavas"} {eur(resumo.poupanca, 2)} €</b> : artigos} · preços {quandoFoi(resumo.em)}
+                {resumo.com < resumo.de ? `${resumo.com} de ${resumo.de} artigos · ` : ""}{resumo.poupanca >= 0.01 ? <b style={{ color: "var(--pj-acao)" }}>{resumo.fresco ? "poupas" : "poupavas"} {eur(resumo.poupanca, 2)} €</b> : resumo.com < resumo.de ? null : artigos}{resumo.poupanca >= 0.01 || !(resumo.com < resumo.de) ? " · " : ""}preços {quandoFoi(resumo.em)}
               </span>
             </span>
           </div>
