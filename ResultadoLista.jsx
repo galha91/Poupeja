@@ -12,7 +12,7 @@ import { detalheQuantidade } from "./lib/quantidadeFresca";
 import { evento } from "./lib/analytics";
 import { registarMarcoConvidado } from "./lib/convidado";
 import { melhoresPorLoja, custoPorLoja, alternativas, exemplosGenerico, textoReferencia, emPromocao } from "./lib/comparacao";
-import { otimizarCabaz, poupancaDaEscolha, custoForaDaComparacao } from "./lib/cabaz";
+import { otimizarCabaz, custoForaDaComparacao } from "./lib/cabaz";
 import { NA_CONTA, nomeCadeia, juntarNomes, TEXTO_COBERTURA } from "./lib/cobertura";
 import { resumoAtual, avaliarVigia } from "./lib/alertas";
 import { registarEscolha, chaveLista, lerRegistos, somarPeriodos } from "./lib/poupancaListas";
@@ -91,13 +91,15 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
   ), [linhas]);
 
   // ── Resultado ──
-  const { unica, maisCara, porLoja, divisao, parciais, comparaveis, grupo } = r;
+  const { unica, porLoja, divisao, comparaveis } = r;
+  // Quantos artigos da lista têm preço em cada loja (os sem preço em lado nenhum também contam na lista).
+  const comPrecoEm = (loja) => linhas.filter((l) => l.custos[loja]).length;
 
   // O resumo vai para o bloco de baixo da lista e para o cartão do Início.
   useEffect(() => {
     onResumo?.(unica ? {
       loja: unica.loja, nome: nomeCadeia(unica.loja), total: Math.round((unica.total + custoForaDaComparacao(linhas, comparaveis, unica.loja)) * 100) / 100,
-      poupanca: grupo.length > 1 ? r.poupancaUnica : 0, artigos: comparaveis.length,
+      poupanca: r.poupancaSegunda, artigos: comparaveis.length, com: comPrecoEm(unica.loja), de: linhas.length,
     } : null);
   }, [r]);
   const total = linhas.length;
@@ -116,12 +118,9 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
   });
 
   function escolher(plano, loja = unica.loja, divisaoFeita = null) {
-    // Outra loja que não a mais barata (ganhou com o combustível): poupança face à mais cara.
-    // Divisão à medida: a poupança dela face a tudo na loja mais barata.
-    const valor = divisaoFeita ? Math.max(0, divisaoFeita.poupanca)
-      : plano === "unica" && loja !== unica.loja
-      ? Math.max(0, Math.round((maisCara.total - (porLoja.find((t) => t.loja === loja)?.total ?? maisCara.total)) * 100) / 100)
-      : poupancaDaEscolha(r, plano);
+    // O mesmo número que está no ecrã: na mais barata, face à segunda; a dividir,
+    // face a tudo na mais barata. Numa loja mais cara não se poupa nada.
+    const valor = divisaoFeita || loja === maisBarata ? Math.max(0, Math.round(poupanca * 100) / 100) : 0;
     const lojasEscolha = divisaoFeita ? divisaoFeita.lojas : plano === "divisao" ? divisao.lojas : [loja];
     registarEscolha({ plano, lojas: lojasEscolha, valor, artigos: comparaveis.length, lista: chaveLista(linhas.map((l) => l.item.nome)) });
     registarMarcoConvidado("escolheu");
@@ -133,7 +132,7 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
   async function partilharResultado() {
     const r2 = await partilharResultadoLista({
       artigos: comparaveis.length, loja: nomeCadeia(unica.loja), total: unica.total,
-      poupanca: grupo.length > 1 ? r.poupancaUnica : 0, lojaCara: maisCara ? nomeCadeia(maisCara.loja) : "",
+      poupanca: r.poupancaSegunda, outraLoja: r.segunda ? nomeCadeia(r.segunda.loja) : "",
     });
     if (r2 === "copiado") { setPartilhado("Copiado ✓"); setTimeout(() => setPartilhado(""), 2500); }
   }
@@ -282,7 +281,7 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
   const aMaisDe = (loja) => custoForaDaComparacao(linhas, comparaveis, loja);
   const parcial = lojasVistas.some((t) => t.emFalta?.length) || linhas.some((l) => Object.keys(l.custos).length && !comparaveis.includes(String(l.item.id)));
   const maisBarata = lojasVistas[0]?.loja;
-  const maisCaraVista = lojasVistas[lojasVistas.length - 1]?.loja;
+  const segundaVista = lojasVistas[1]?.loja;
 
   // O plano à vista: uma loja (a mais barata, por omissão) ou "divisao".
   // Tocar noutra loja mostra a lista nessa loja — a mais perto, a do costume.
@@ -298,12 +297,20 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
   // Na divisão, a poupança conta-se face a tudo na loja mais barata (com carro, se ligado).
   const poupanca = eDivisao
     ? (carroDivisao ? carroDivisao.saldo : dv.poupanca)
-    : maisCaraVista && atual ? Math.max(0, totalDe(maisCaraVista) - totalDe(atual)) : 0;
+    : segundaVista && atual === maisBarata ? Math.max(0, totalDe(segundaVista) - totalDe(atual)) : 0;
   const aMais = !eDivisao && atual && totalMaisBarata != null ? totalDe(atual) - totalMaisBarata : 0;
 
   // A lista de compras do plano: em cada loja, o produto e o preço a pegar.
   const daDivisao = (l) => dv?.atrib[String(l.item.id)];
   const naoHa = eDivisao ? linhas.filter((l) => !daDivisao(l)) : linhas.filter((l) => !l.custos[atual]);
+  // O que falta no plano à vista, para nunca parecer que o total é da lista inteira.
+  const comPreco = total - naoHa.length;
+  // Na caixa: as embalagens inteiras (a comparação é à mesma quantidade).
+  const doPlano = linhas.map((l) => l.custos[eDivisao ? daDivisao(l) : atual]).filter(Boolean);
+  const caixa = doPlano.reduce((t, c) => t + (c.caixa ?? c.custo), 0);
+  const caixaDifere = Math.abs(caixa - doPlano.reduce((t, c) => t + c.custo, 0)) >= 0.05;
+  // Lojas com algum preço, mas com artigos a menos para entrar na comparação.
+  const deFora = LOJAS.filter((s) => comPrecoEm(s) > 0 && !porLoja.some((t) => t.loja === s));
   // Promoções na lista: os artigos que, no plano à vista, se levam em promoção.
   const emPromo = linhas.filter((l) => {
     const s = eDivisao ? daDivisao(l) : atual;
@@ -409,8 +416,19 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
                   : poupanca >= 0.01 ? <><Poupa v={poupanca} /> face a tudo no {nomeCadeia(unica.loja)}{carroDivisao ? ", já com o carro" : ""}</>
                   : `Fica ${eur(-poupanca, 2)} € mais caro que tudo no ${nomeCadeia(unica.loja)}`)
                 : aMais > 0.005 ? `+${eur(aMais, 2)} € que no ${nomeCadeia(maisBarata)}`
-                : poupanca >= 0.01 ? <><Poupa v={poupanca} /> face ao {nomeCadeia(maisCaraVista)}{d.ligado ? ", já com o carro" : ""}</> : "O mais barato"}
+                : poupanca >= 0.01 ? <><Poupa v={poupanca} /> face ao {nomeCadeia(segundaVista)}{d.ligado ? ", já com o carro" : ""}</>
+                : segundaVista ? `O mesmo preço no ${nomeCadeia(segundaVista)}` : "A única loja com estes preços"}
             </p>
+            {comPreco < total && (
+              <p style={{ fontSize: 15, lineHeight: 1.4, marginTop: 6, color: "#fff", fontWeight: 600 }}>
+                {comPreco} de {total} artigos. Sem preço{eDivisao || naoHa.every((l) => !Object.keys(l.custos).length) ? "" : ` no ${nomeCadeia(atual)}`}: {naoHa.slice(0, 3).map((l) => l.item.nome).join(", ")}{naoHa.length > 3 ? ` e mais ${naoHa.length - 3}` : ""}.
+              </p>
+            )}
+            {caixaDifere && (
+              <p className="pj-num" style={{ fontSize: 15, lineHeight: 1.4, marginTop: 6, color: "#e3efe9" }}>
+                Na caixa pagas cerca de {eur(caixa, 2)} €, com embalagens inteiras.
+              </p>
+            )}
             {!escolha ? (
               <button onClick={() => (eDivisao && dividido ? escolher("divisao", null, dv) : escolher("unica", eDivisao ? unica.loja : atual))} className="pj-tap press w-full"
                 style={{ minHeight: 52, marginTop: 16, background: "var(--pj-acao)", color: "var(--pj-acao-texto)", border: 0, borderRadius: 16, padding: "8px 14px", fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>
@@ -419,13 +437,13 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
             ) : (
               <p role="status" className="flex items-start gap-2" style={{ fontSize: 15, marginTop: 14, lineHeight: 1.5 }}>
                 <Check size={19} strokeWidth={2.6} style={{ flexShrink: 0, marginTop: 2 }} />
-                <span>Poupança de <strong className="pj-num">{eur(escolha.valor, 2)} €</strong> registada. Esta semana: <strong className="pj-num">{eur(escolha.semana, 2)} €</strong>.</span>
+                <span>{escolha.valor >= 0.01 ? <>Poupança de <strong className="pj-num">{eur(escolha.valor, 2)} €</strong> registada.</> : "Escolha registada."} Esta semana: <strong className="pj-num">{eur(escolha.semana, 2)} €</strong>.</span>
               </p>
             )}
           </div>
 
           {escolha && <div style={{ padding: "0 14px 14px" }}>
-            {escolha && onCriarConta && (
+            {escolha.valor >= 0.01 && onCriarConta && (
               // O momento certo: acabou de poupar. Guardar isto é o que a conta dá.
               <div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 14, background: "var(--pj-brand-wash)" }}>
                 <p style={{ fontSize: 15, fontWeight: 700, color: "var(--pj-text)", lineHeight: 1.35 }}>
@@ -448,9 +466,14 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
           <div style={{ padding: "0 8px" }}>
             <CorridaLojas visiveis={4} soDiferenca={parcial} rotulo="Onde comprar" linhas={lojasVistas.map((t) => ({
               id: t.loja, nome: nomeCadeia(t.loja), valor: totalDe(t.loja), sufixo: "", ativo: atual === t.loja, onClick: () => setPlano(t.loja),
-              sub: t.emFalta?.length ? `Sem ${t.emFalta.length} ${t.emFalta.length === 1 ? "artigo" : "artigos"}` : "Tem a lista toda",
+              sub: comPrecoEm(t.loja) < total ? `Tem ${comPrecoEm(t.loja)} de ${total} artigos` : "Tem a lista toda",
             }))} />
             {parcial && <p style={{ fontSize: 14, lineHeight: 1.45, color: "var(--pj-text-muted)", padding: "4px 10px 8px" }}>Diferença nos {comparaveis.length} artigos que todas têm.</p>}
+            {deFora.length > 0 && (
+              <p style={{ fontSize: 14, lineHeight: 1.45, color: "var(--pj-text-muted)", padding: "4px 10px 8px" }}>
+                Fora da comparação, por terem poucos artigos da lista: {deFora.map((s) => `${nomeCadeia(s)} (${comPrecoEm(s)} de ${total})`).join(", ")}.
+              </p>
+            )}
             {dv && (
               <button type="button" aria-pressed={eDivisao} onClick={() => setPlano("divisao")} className="pj-tap press flex items-center w-full text-left" style={{ gap: 12, minHeight: 60, marginTop: 4, padding: "0 10px", border: 0, borderRadius: 16, background: eDivisao ? "var(--pj-brand-wash)" : "var(--pj-subtle)", color: "var(--pj-text)" }}>
                 <span className="flex" style={{ width: 40, flex: "none" }}>{(dividido ? dv.lojas : porLoja.slice(0, 2).map((t) => t.loja)).slice(0, 2).map((s, i) => <span key={s} style={{ marginLeft: i ? -14 : 0 }}><LogoMini loja={nomeCadeia(s)} px={27} /></span>)}</span>

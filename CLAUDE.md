@@ -153,6 +153,9 @@ pesquisar, a montra usa `melhores`, que já vem no `getStaticProps`: não faz
 pedidos. Entre lojas só se comparam artigos que todas têm; o total em grande é
 o que se paga mesmo (`custoForaDaComparacao`).
 
+Na lista, a poupança é sempre face à segunda loja mais barata (nunca à mais
+cara) e o total diz quantos artigos da lista tem ("2 de 3 artigos").
+
 **Símbolos de lojas e postos:** `LogoMini`, `LogoLoja` e `LogoPosto` usam o
 ícone do site da própria marca, com um ícone neutro quando falha. Nunca
 iniciais nem logótipos desenhados por nós.

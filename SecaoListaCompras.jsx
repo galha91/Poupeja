@@ -856,7 +856,7 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
                         Mais barata no {resumoAtual.nome} · <span className="pj-num">{eur(resumoAtual.total, 2)} €</span>
                       </span>
                       <span style={{ display: "block", fontSize: 13, opacity: 0.85, marginTop: 2 }}>
-                        {resumoAtual.poupanca >= 0.01 ? <>Poupas <span className="pj-num">{eur(resumoAtual.poupanca, 2)} €</span> · ver detalhe</> : "Ver detalhe"}
+                        {resumoAtual.com < resumoAtual.de ? `${resumoAtual.com} de ${resumoAtual.de} artigos · ` : ""}{resumoAtual.poupanca >= 0.01 ? <>Poupas <span className="pj-num">{eur(resumoAtual.poupanca, 2)} €</span> · ver detalhe</> : resumoAtual.com < resumoAtual.de ? "ver detalhe" : "Ver detalhe"}
                       </span>
                     </>
                   ) : (

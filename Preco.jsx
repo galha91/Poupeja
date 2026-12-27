@@ -70,6 +70,7 @@ export function LinhaPreco({
   href,
   onClick,
   primeira = false,
+  externo = false,
 }) {
   const amplitude = (max ?? 0) - (min ?? 0);
   // Sem amplitude (preços todos iguais, ou um só) o traço não diz nada:
@@ -81,7 +82,7 @@ export function LinhaPreco({
   const mostraDiferenca = temEscala && diferencaCent >= 1;
 
   const Elemento = href ? "a" : onClick ? "button" : "div";
-  const props = href ? { href } : onClick ? { onClick, type: "button" } : {};
+  const props = href ? { href, ...(externo ? { target: "_blank", rel: "noopener noreferrer" } : {}) } : onClick ? { onClick, type: "button" } : {};
 
   return (
     <Elemento

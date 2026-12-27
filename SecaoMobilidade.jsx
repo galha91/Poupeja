@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import CARROS_EV from "./data/carrosEV";
 import { Preco } from "./Preco";
@@ -9,6 +9,8 @@ import { Deslizar, Opcoes, paraNumero } from "./PecasSimulador";
 import { NUMERO_GRANDE, BotaoPrincipal, Separadores } from "./UiSimples";
 import { eur } from "./lib/formato";
 import { FONTES } from "./lib/fontes";
+import EscolherTerra from "./EscolherTerra";
+import { concelhoPorNome, LS_TERRA } from "./lib/concelhos";
 import DescontosCombustivel from "./DescontosCombustivel";
 import { lerDescontos, guardarDescontos, aplicarDesconto } from "./lib/descontosCombustivel";
 import { lerTipoCombustivel, guardarTipoCombustivel, urlNavegar } from "./lib/tipoCombustivel";
@@ -385,6 +387,10 @@ function SubCombustiveis() {
   const [loc, setLoc]               = useState(null);
   const [locNome, setLocNome]       = useState(null);
   const [locPedido, setLocPedido]   = useState(false);
+  const [terra, setTerra]           = useState(null);      // concelho escrito à mão, em vez do GPS
+  const [mudarTerra, setMudarTerra] = useState(false);
+  const terraRef = useRef(null);                            // o GPS pode responder depois da escolha
+  const pedidoRef = useRef(0);                              // só conta a resposta do último pedido
   const [raio, setRaio]             = useState(10);
   const [verRaio, setVerRaio]       = useState(false); // slider do raio: escondido por omissão
   const [historico, setHistorico]   = useState({});
@@ -423,6 +429,7 @@ function SubCombustiveis() {
     setLocPedido(true);
     navigator.geolocation.getCurrentPosition(
       pos => {
+        if (terraRef.current) return;
         setLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
         setLocNome("A tua localização");
       },
@@ -430,17 +437,32 @@ function SubCombustiveis() {
     );
   }
 
+  function escolherTerra(c) {
+    terraRef.current = c;
+    setTerra(c); setLoc({ lat: c.lat, lon: c.lon }); setLocNome(c.nome); setMudarTerra(false);
+    try { localStorage.setItem(LS_TERRA, c.nome); } catch {}
+  }
+  function usarGps() {
+    terraRef.current = null;
+    setTerra(null); setLoc(null); setLocNome(null); setMudarTerra(false);
+    try { localStorage.removeItem(LS_TERRA); } catch {}
+    carregar(0, 0);
+    obterLocalizacao();
+  }
+
   function carregar(latArg, lonArg, raioArg) {
     const useLat  = latArg  ?? loc?.lat;
     const useLon  = lonArg  ?? loc?.lon;
     const useRaio = raioArg ?? raio;
     setLoading(true); setErro(null);
+    const pedido = ++pedidoRef.current;
     const url = useLat && useLon
       ? `/api/combustiveis?lat=${useLat}&lon=${useLon}&raio=${useRaio}`
       : "/api/combustiveis";
     fetch(url)
       .then(r => r.json())
       .then(json => {
+        if (pedido !== pedidoRef.current) return;
         if (!json.success) { setErro(json.erro || "Sem dados"); setLoading(false); return; }
         const items = json.estacoes || json.dados || [];
         setEstacoes(items);
@@ -471,15 +493,20 @@ function SubCombustiveis() {
           if (Object.keys(precosPorTipo).length) setHistorico(registarSnapshots(precosPorTipo));
         }
       })
-      .catch(e => { setErro(e.message); setLoading(false); });
+      .catch(e => { if (pedido !== pedidoRef.current) return; setErro(e.message); setLoading(false); });
   }
 
-  useEffect(() => { obterLocalizacao(); }, []);
+  useEffect(() => {
+    let nome = null;
+    try { nome = localStorage.getItem(LS_TERRA); } catch {}
+    const c = concelhoPorNome(nome);
+    if (c) escolherTerra(c); else obterLocalizacao();
+  }, []);
   useEffect(() => {
     if (loc) carregar(loc.lat, loc.lon, raio);
   }, [loc]);
   useEffect(() => {
-    if (!loc && !locPedido) carregar();
+    if (!loc && !locPedido && !terraRef.current) carregar();
   }, []);
 
   const tiposDisponiveis = tipos.length ? tipos : [...new Set(estacoes.map(e => e.tipoLabel || e.tipo).filter(Boolean))];
@@ -541,7 +568,7 @@ function SubCombustiveis() {
       <div className="mx-4 mb-4 pj-claro" style={{ borderRadius: 24, background: "#084c39", color: "#fff", overflow: "hidden" }}>
         <div className="px-5 pt-4 pb-5">
           <div className="flex items-center justify-between" style={{ gap: 10 }}>
-            <p style={{ fontSize: 15, color: "#cfe3d9" }}>{locNome && loc ? `Melhor preço a ${raio} km` : "Melhor preço do país"}</p>
+            <p style={{ fontSize: 15, color: "#cfe3d9" }}>{terra ? `Melhor preço · ${terra.nome}, até ${raio} km` : locNome && loc ? `Melhor preço a ${raio} km` : "Melhor preço do país"}</p>
             <button onClick={() => carregar()} aria-label="Atualizar preços" className="press pj-tap flex items-center justify-center" style={{ width: 44, height: 44, margin: "-6px -10px -6px 0", border: 0, background: "none", color: "#cfe3d9" }}>
               <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
             </button>
@@ -559,7 +586,7 @@ function SubCombustiveis() {
                   {/* Sem localização isto é uma marca, não um posto: nada de morada. */}
                   <p className="truncate" style={{ fontSize: 16, fontWeight: 600 }}>{melhor.nome || melhor.posto}</p>
                   <p className="pj-num" style={{ fontSize: 14, color: "#cfe3d9" }}>
-                    {melhor.desconto ? `Já com ${String(melhor.desconto).replace(".", ",")} cênt. de desconto` : melhor.distancia ? `a ${km(melhor.distancia)}` : tipoAtivo}
+                    {melhor.desconto ? `Já com ${String(melhor.desconto).replace(".", ",")} cênt. de desconto` : melhor.distancia && !terra ? `a ${km(melhor.distancia)}` : terra && melhor.municipio ? melhor.municipio : tipoAtivo}
                   </p>
                 </div>
                 {/* Um toque até ao posto: antes era descer à lista e procurá-lo. */}
@@ -590,7 +617,7 @@ function SubCombustiveis() {
           <Deslizar rotulo="Quantos litros?" valor={litros} onChange={mudarLitros} min={5} max={90} sufixo="L" />
           <p style={{ fontSize: 16, lineHeight: 1.45, color: "var(--pj-text)", marginTop: 2 }}>
             Pagas <strong className="pj-num"><ValorVivo v={melhor.preco * nLitros} /> €</strong>
-            {(max - min) * nLitros >= 0.05 && <>, menos <strong className="pj-num" style={{ color: "var(--pj-brand-ink)" }}><ValorVivo v={(max - min) * nLitros} /> €</strong> do que no mais caro {loc ? "à tua volta" : "da lista"}</>}.
+            {(max - min) * nLitros >= 0.05 && <>, menos <strong className="pj-num" style={{ color: "var(--pj-brand-ink)" }}><ValorVivo v={(max - min) * nLitros} /> €</strong> do que no mais caro {loc && !terra ? "à tua volta" : "da lista"}</>}.
           </p>
         </div>
       )}
@@ -615,7 +642,7 @@ function SubCombustiveis() {
               style={{ color: "var(--pj-text-muted)", padding: "2px 2px" }}
             >
               <MapPin size={13} style={{ color: "var(--pj-text-faint)" }} />
-              <span>Postos a menos de <strong style={{ color: "var(--pj-text)" }}>{raio} km</strong></span>
+              <span>Postos a menos de <strong style={{ color: "var(--pj-text)" }}>{raio} km</strong>{terra ? ` do centro de ${terra.nome}` : ""}</span>
               <span style={{ color: "var(--pj-brand-ink)", fontWeight: 600 }}>ajustar</span>
             </button>
           ) : (
@@ -638,10 +665,10 @@ function SubCombustiveis() {
               </div>
               <div className="flex gap-2">
                 <button
-                  onClick={obterLocalizacao}
+                  onClick={terra ? usarGps : obterLocalizacao}
                   className="press flex-1 py-2.5 rounded-xl bg-[color:var(--pj-subtle)] text-[color:var(--pj-text)] text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
-                  <MapPin size={13} className="text-[color:var(--pj-accent)]" /> Atualizar localização
+                  <MapPin size={13} className="text-[color:var(--pj-accent)]" /> {terra ? "Usar a minha localização" : "Atualizar localização"}
                 </button>
                 <button
                   onClick={() => setVerRaio(false)}
@@ -660,11 +687,24 @@ function SubCombustiveis() {
       {!loc && !loading && (
         <div className="mx-4 mb-4">
           <button
-            onClick={obterLocalizacao}
+            onClick={usarGps}
             className="press w-full py-3 rounded-2xl bg-[color:var(--pj-brand)] text-white text-sm font-semibold flex items-center justify-center gap-2"
           >
             <MapPin size={15} /> Usar a minha localização
           </button>
+        </div>
+      )}
+
+      {/* Sem GPS, ou para ver outra zona: escreve-se o concelho. */}
+      {(!loc ? !loading : true) && (
+        <div className="mx-4 mb-4">
+          {!loc || mudarTerra
+            ? <EscolherTerra onEscolher={escolherTerra} foco={mudarTerra} />
+            : (
+              <button type="button" onClick={() => setMudarTerra(true)} className="pj-tap press inline-flex items-center" style={{ gap: 7, minHeight: 44, padding: 0, border: 0, background: "none", fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)" }}>
+                <MapPin size={16} aria-hidden="true" /> Procurar noutro concelho
+              </button>
+            )}
         </div>
       )}
 
@@ -686,7 +726,7 @@ function SubCombustiveis() {
       {/* Mapa */}
       {!erro && vista === "mapa" && doTipo.length > 0 && (
         <div className="px-4 mb-4">
-          <MapaPostos postos={doTipo} userLoc={loc} min={min} onNavegar={(lat, lon) => navegarPara({ lat, lon })} />
+          <MapaPostos postos={doTipo} userLoc={terra ? null : loc} min={min} onNavegar={(lat, lon) => navegarPara({ lat, lon })} />
           <p className="text-[10px] text-[color:var(--pj-text-faint)] mt-1.5 text-center">
             Toca num pino para ver o preço e navegar · <span className="text-[color:var(--pj-accent)] font-semibold">laranja = mais barato</span>
           </p>
@@ -714,7 +754,7 @@ function SubCombustiveis() {
               onClick={() => setOrdenar("distancia")}
               disabled={!loc}
               className={`press flex-1 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${ordenar === "distancia" ? "bg-[color:var(--pj-brand)] text-white" : "text-[color:var(--pj-text-muted)]"} ${!loc ? "opacity-40" : ""}`}
-            >Mais perto</button>
+            >{terra ? "Perto do centro" : "Mais perto"}</button>
           </div>
           <button
             onClick={() => setSoFavoritos(v => !v)}
@@ -770,7 +810,7 @@ function SubCombustiveis() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p className="truncate" style={{ fontSize: 16, fontWeight: 600, color: "var(--pj-text)" }}>{nome}</p>
                     <p className="truncate pj-num" style={{ fontSize: 14, color: "var(--pj-text-muted)", marginTop: 1 }}>
-                      {[c.municipio, c.distancia ? `a ${km(c.distancia)}` : null].filter(Boolean).join(" · ")}
+                      {[c.municipio, c.distancia ? `a ${km(c.distancia)}${terra ? " do centro" : ""}` : null].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <div className="text-right" style={{ flex: "none" }}>
@@ -782,8 +822,8 @@ function SubCombustiveis() {
                 <div className="flex items-center" style={{ gap: 10, marginTop: 6, marginBottom: -8 }}>
                   <span aria-hidden="true" style={{ flex: 1, height: 6, borderRadius: 3, background: "var(--pj-subtle)" }}><span className="pj-barra-cheia" style={{ display: "block", height: 6, borderRadius: 3, width: `${pct}%`, background: "#a9cbbd" }} /></span>
                   <span className="pj-num" style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", color: isBest ? "var(--pj-brand-ink)" : "var(--pj-text-muted)" }}>
-                    {isBest ? "Mais barato" : `${c.nome}__${c.distancia}` === keyMaisProximo ? "Mais perto" : null}
-                    {!isBest && nLitros > 0 && (c.preco - min) * nLitros >= 0.05 ? `${`${c.nome}__${c.distancia}` === keyMaisProximo ? " · " : ""}+${eur((c.preco - min) * nLitros, 2)} €` : null}
+                    {isBest ? "Mais barato" : !terra && `${c.nome}__${c.distancia}` === keyMaisProximo ? "Mais perto" : null}
+                    {!isBest && nLitros > 0 && (c.preco - min) * nLitros >= 0.05 ? `${!terra && `${c.nome}__${c.distancia}` === keyMaisProximo ? " · " : ""}+${eur((c.preco - min) * nLitros, 2)} €` : null}
                   </span>
                   <button onClick={() => toggleFavorito(c)} aria-label={fav ? "Remover dos favoritos" : "Guardar nos favoritos"} aria-pressed={fav}
                     className="press pj-tap flex items-center justify-center" style={{ width: 44, height: 44, marginRight: -10, border: 0, background: "none", color: fav ? "var(--pj-accent)" : "var(--pj-text-muted)" }}>
