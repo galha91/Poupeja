@@ -155,6 +155,8 @@ o que se paga mesmo (`custoForaDaComparacao`).
 
 Na lista, a poupança é sempre face à segunda loja mais barata (nunca à mais
 cara) e o total diz quantos artigos da lista tem ("2 de 3 artigos").
+"Leite", "pão" e outras palavras soltas contam como o tipo habitual
+(`tipoHabitual` em `lib/comparacao.js`), dito à vista e com troca num toque.
 
 **Símbolos de lojas e postos:** `LogoMini`, `LogoLoja` e `LogoPosto` usam o
 ícone do site da própria marca, com um ícone neutro quando falha. Nunca

@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { Bookmark, ShoppingBasket, BookmarkCheck, BookmarkPlus, Check, ChevronDown, ChevronRight, Minus, Plus, Share2, Trash2, X } from "lucide-react";
 import { N_COMPARADAS } from "./lib/cobertura";
-import { eGenerico, opcoesGenerico, perguntaComCatalogo } from "./lib/comparacao";
+import { eGenerico, opcoesGenerico, perguntaComCatalogo, tipoHabitual } from "./lib/comparacao";
 import { eur } from "./lib/formato";
 import { evento } from "./lib/analytics";
 import { textoPeso } from "./lib/quantidadeFresca";
@@ -176,6 +176,7 @@ function Linha({ item, aSair = false, primeira, editando, onMarcar, onEditar, on
 export default function SecaoListaCompras({ onCriarConta = null }) {
   const [itens, setItens]       = useState(lerItens);
   const [texto, setTexto]       = useState("");
+  const [habitual, setHabitual] = useState(null);        // "leite" entrou como meio-gordo: { palavra, nome, antes, depois }
   const [perguntou, setPerguntou] = useState(false);   // tentou juntar uma palavra geral: as opções ficam à vista
   const [focado, setFocado]     = useState(false);
   const [editando, setEditando] = useState(null);
@@ -401,7 +402,20 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
     if (!String(nome || "").trim()) return;
     // O nome e a categoria certos vêm do catálogo (já carregado, quase sempre).
     const doCatalogo = (catalogo || await carregarCatalogo())?.doCatalogo;
-    // Palavra geral demais ("pão", "leite", "queijo"): não entra às cegas, pede-se
+    // "Leite", "pão", "queijo": entra o tipo habitual, com os outros a um toque.
+    const tipo = !forcar && !doCatalogo?.(nome) ? tipoHabitual(nome) : null;
+    if (tipo) {
+      const depois = adicionar(itens, tipo, { doCatalogo, categoria });
+      setPerguntou(false);
+      setTexto("");
+      if (foco) inputRef.current?.focus();
+      if (!pendentes.length) evento("lista_criada", { origem: "catalogo" });
+      setItens(depois);
+      setHabitual({ palavra: String(nome).trim(), nome: tipo, antes: itens, depois });
+      return;
+    }
+    setHabitual(null);
+    // Palavra geral demais ("carne", "fruta", "vinho"): não entra às cegas, pede-se
     // o artigo ali mesmo, com as opções por baixo do campo. (O catálogo manda: "Esponjas" entra.)
     if (!forcar && !doCatalogo?.(nome) && eGenerico(nome) && opcoesGenerico(nome).length) {
       setPerguntou(true);
@@ -415,6 +429,14 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
     // Primeiro artigo de uma lista vazia = lista criada (GA4).
     if (!pendentes.length) evento("lista_criada", { origem: doCatalogo?.(nome) ? "catalogo" : "texto" });
     setItens(prev => adicionar(prev, nome, { doCatalogo, categoria }));
+  }
+
+  // Trocar o tipo habitual por outro: volta à lista de antes e junta o escolhido.
+  async function trocarHabitual(nome) {
+    const doCatalogo = (catalogo || await carregarCatalogo())?.doCatalogo;
+    const depois = adicionar(habitual.antes, nome, { doCatalogo });
+    setItens(depois);
+    setHabitual({ ...habitual, nome, depois });
   }
 
   // Ao marcar, vê-se o visto e o risco antes de o artigo passar aos comprados.
@@ -671,6 +693,18 @@ export default function SecaoListaCompras({ onCriarConta = null }) {
           </ul>
         )}
       </div>
+
+      {/* "Leite" entrou como meio-gordo: diz-se, e muda-se num toque. */}
+      {habitual && habitual.depois === itens && !texto && (
+        <div className="px-4" role="status" style={{ paddingBottom: 12 }}>
+          <p style={{ fontSize: 15, color: "var(--pj-text-muted)", lineHeight: 1.45 }}>«{habitual.palavra}» entrou como <strong style={{ color: "var(--pj-text)" }}>{habitual.nome}</strong>. Era outro?</p>
+          <div className="flex flex-wrap" style={{ gap: 8, marginTop: 6 }}>
+            {[...new Set([tipoHabitual(habitual.palavra), ...opcoesGenerico(habitual.palavra)])].filter(o => semAcentos(o) !== semAcentos(habitual.nome)).slice(0, 4).map(o => (
+              <button key={o} type="button" onClick={() => trocarHabitual(o)} className="pj-tap press" style={{ minHeight: 44, padding: "0 14px", borderRadius: 13, border: "1px solid var(--pj-border)", background: "var(--pj-card)", fontSize: 15, fontWeight: 600, color: "var(--pj-brand-ink)" }}>{o}</button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Lista vazia */}
       {!itens.length && (

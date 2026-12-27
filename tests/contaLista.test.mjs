@@ -49,3 +49,15 @@ test("ao peso, na caixa paga-se o mesmo", () => {
   const { custos: c } = custoPorLoja({ produtos: [p("continente", 2, 1, { unidade: "kg", aoPeso: true })] }, 1);
   assert.equal(c.continente.caixa, c.continente.custo);
 });
+
+test("palavras gerais: o tipo habitual existe no catálogo e não é outra palavra geral", async () => {
+  const { tipoHabitual, eGenerico } = await import("../lib/comparacao.js");
+  const { ITENS } = await import("../data/catalogo-lista.js");
+  const nomes = new Set(ITENS.map((i) => i.nome));
+  for (const w of ["leite", "Leite", "pão", "queijo", "iogurtes", "café", "bolachas", "sumo", "feijão", "ervilhas", "milho", "salsichas", "aveia"]) {
+    const t = tipoHabitual(w);
+    assert.ok(t && nomes.has(t), `${w}: ${t}`);
+    assert.ok(eGenerico(w) && !eGenerico(t), w);
+  }
+  for (const w of ["carne", "fruta", "vinho", "detergente", "leite magro", "arroz", "constructor"]) assert.equal(tipoHabitual(w), null, w);
+});

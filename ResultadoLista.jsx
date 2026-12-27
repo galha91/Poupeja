@@ -345,7 +345,7 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
                 : emPromocao(c.produto) && <span style={etiqueta}>promoção</span>}
             </span>
             <span style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {c.produto.vistoEm ? `Preço de ${c.produto.vistoEm.slice(8, 10)}/${c.produto.vistoEm.slice(5, 7)} · ` : ""}{c.produto.nome}{l.porPeso ? ` · ${detalheQuantidade(c.produto, l.referencia.qtd)}` : c.produto.quantidade && !c.produto.aoPeso ? ` · ${c.produto.quantidade}` : c.produto.aoPeso ? " · ao peso" : ""}
+              {l.habitual && !c.escolhido ? `Contado como ${l.habitual.toLowerCase()} · ` : ""}{c.produto.vistoEm ? `Preço de ${c.produto.vistoEm.slice(8, 10)}/${c.produto.vistoEm.slice(5, 7)} · ` : ""}{c.produto.nome}{l.porPeso ? ` · ${detalheQuantidade(c.produto, l.referencia.qtd)}` : c.produto.quantidade && !c.produto.aoPeso ? ` · ${c.produto.quantidade}` : c.produto.aoPeso ? " · ao peso" : ""}
             </span>
           </span>
           <span style={{ textAlign: "right" }}>
