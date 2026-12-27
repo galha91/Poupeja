@@ -32,7 +32,7 @@ const LOJAS_VISTA = ["Continente", "Pingo Doce", "Auchan", "Lidl"];
 // `auto`: a lista a comparar-se sozinha (não conta como comparação da
 // pessoa: o evento e o marco saem quando ela abre o resultado).
 // `fresco`: o "Atualizar" — ignora os preços em memória.
-export async function compararArtigos(itens, aoAvancar = () => {}, { auto = false, fresco = false } = {}) {
+export async function compararArtigos(itens, aoAvancar = () => {}, { auto = false, fresco = false, soGuardados = false } = {}) {
   const artigos = itens.slice(0, MAX_ARTIGOS);
   if (!auto) {
     evento("comparar_lista", { artigos: artigos.length });
@@ -61,7 +61,7 @@ export async function compararArtigos(itens, aoAvancar = () => {}, { auto = fals
         continue;
       }
       try {
-        const { dados, guardado } = await pesquisarComRecurso(q, { fresco });
+        const { dados, guardado } = await pesquisarComRecurso(q, { fresco, soGuardados });
         // Fruta e legumes: o peso escolhido na lista (1 kg nas listas antigas).
         const kg = it.kg || (eFrescoAoKg(doCat) ? QUANTIDADE_PADRAO : null);
         const item = kg && !it.kg ? { ...it, kg } : it;

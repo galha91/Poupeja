@@ -4,6 +4,8 @@ import LogoLoja from "./LogoLoja";
 import ConviteInstalar from "./ConviteInstalar";
 import { useDeslocacao, BotaoCombustivel } from "./DeslocacaoLista";
 import LogoMini from "./LogoMini";
+import SeloPreco from "./SeloPreco";
+import { seloDaLinha } from "./lib/seloLista";
 import ValorVivo from "./ValorVivo";
 import CorridaLojas from "./CorridaLojas";
 import { NotaCobertura } from "./Cobertura";
@@ -334,6 +336,7 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
     const aviso = atualV && atualV.unidade === alerta.unidade ? avaliarVigia(alerta, atualV) : null;
     const desceu = aviso && (aviso.motivo === "desceu" || aviso.motivo === "promo");
     const aberto = aEscolher === `${l.item.id}|${loja}`;
+    const selo = seloDaLinha(l, loja);
     return (
       <div style={{ padding: "10px 0", borderTop: "1px solid var(--pj-subtle)" }}>
         <div className="flex items-center gap-2">
@@ -347,6 +350,11 @@ export default function ResultadoLista({ linhas: linhasOrig, nota = true, onAtua
             <span style={{ display: "block", fontSize: 14, color: "var(--pj-text-muted)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {l.habitual && !c.escolhido ? `Contado como ${l.habitual.toLowerCase()} · ` : ""}{c.produto.vistoEm ? `Preço de ${c.produto.vistoEm.slice(8, 10)}/${c.produto.vistoEm.slice(5, 7)} · ` : ""}{c.produto.nome}{l.porPeso ? ` · ${detalheQuantidade(c.produto, l.referencia.qtd)}` : c.produto.quantidade && !c.produto.aoPeso ? ` · ${c.produto.quantidade}` : c.produto.aoPeso ? " · ao peso" : ""}
             </span>
+            {selo && (
+              <span style={{ display: "block", marginTop: 4, fontSize: 14, color: "var(--pj-text-muted)", lineHeight: 1.5 }}>
+                <SeloPreco selo={selo} /> <span className="pj-num">30 dias: {eur(selo.min, 2)} a {eur(selo.max, 2)} €{selo.unidade ? `/${selo.unidade}` : ""}</span>
+              </span>
+            )}
           </span>
           <span style={{ textAlign: "right" }}>
             <span className="pj-num" style={{ display: "block", fontSize: 16, fontWeight: 700, color: "var(--pj-text)" }}>{eur(c.custo, 2)} €</span>
