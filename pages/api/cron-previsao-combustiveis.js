@@ -1,4 +1,5 @@
 import webpush from "web-push";
+import { prepararPush } from "../../lib/vapidServidor";
 import { Resend } from "resend";
 import { enviarEmail, etiqueta } from "../../lib/enviarEmail";
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
@@ -22,7 +23,7 @@ import { comRegisto } from "../../lib/cronRegisto";
  * nem gravar nada (devolve o texto do push).
  *
  * Requer: SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, ANTHROPIC_API_KEY,
- * CRON_SECRET e as VAPID_* (para o push).
+ * CRON_SECRET.
  */
 const EMAIL_ADMIN = process.env.EMAIL_ADMIN || "poupeja.portugal@gmail.com";
 
@@ -122,12 +123,10 @@ async function handler(req, res) {
 
 /* Broadcast, como o /api/admin-push. Remove as subscrições expiradas. */
 async function enviarPush(admin, mensagem) {
-  const publica = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  if (!publica || !process.env.VAPID_PRIVATE_KEY || !process.env.VAPID_EMAIL) {
-    console.error("cron-previsao-combustiveis: VAPID em falta, sem push.");
+  try { await prepararPush(admin); } catch (e) {
+    console.error("cron-previsao-combustiveis: sem push:", e.message);
     return 0;
   }
-  webpush.setVapidDetails(process.env.VAPID_EMAIL, publica, process.env.VAPID_PRIVATE_KEY);
   const { data: subs, error } = await admin.from("push_subscriptions").select("id, subscription");
   if (error) {
     console.error("cron-previsao-combustiveis: erro a ler push_subscriptions:", error.message);

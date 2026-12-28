@@ -7,7 +7,7 @@ a base de dados Supabase de produção (RLS, permissões, funções).
 
 | Regra | Estado |
 |---|---|
-| 1. Chaves fora do frontend | ✅ Só `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (pública por desenho), `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (pública por desenho) e `NEXT_PUBLIC_URL`. Anthropic, Resend, service role, VAPID privada e `CRON_SECRET` só no servidor. `.env*` no `.gitignore`. Nenhuma chave encontrada no código nem no histórico disponível. |
+| 1. Chaves fora do frontend | ✅ Só `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (pública por desenho), a chave pública das notificações em `lib/vapidPublica.js` (pública por desenho) e `NEXT_PUBLIC_URL`. Anthropic, Resend, service role, VAPID privada e `CRON_SECRET` só no servidor. `.env*` no `.gitignore`. Nenhuma chave encontrada no código nem no histórico disponível. |
 | 2. Validação de inputs | ✅ com correções (ver abaixo) |
 | 2. Row Level Security | ✅ Todas as 33 tabelas com RLS. Só `dados_utilizador` e `push_subscriptions` têm políticas, ambas `auth.uid() = user_id`. As outras não têm políticas = ninguém lhes chega pela anon key; só o servidor (service role). Funções `security definer` sem `EXECUTE` para `anon`/`authenticated`. |
 | 3. Autenticação | ✅ Supabase Auth. Nada de passwords ou sessões feitas à mão. Rotas com conta (`apagar-conta`, `push-subscribe`, `admin-*`) validam o token no servidor com `auth.getUser`. Crons com `CRON_SECRET` em tempo constante. |

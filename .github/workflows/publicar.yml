@@ -41,7 +41,6 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: https://qpwzqlswobjryrnqpvsk.supabase.co
       # Chave pública (vai para o browser de toda a gente); a proteção é o RLS.
       NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_8NoGng9dbokFIOeLS7ZKiw_nGv4dVfo
-      NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4

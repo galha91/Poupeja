@@ -3,7 +3,7 @@ import { Fuel, MapPin, Bell, ShieldCheck, Info, ChevronRight, Check, ArrowLeft, 
 import { apagarConta } from "./lib/apagarConta";
 import { partilharApp } from "./lib/partilhar";
 import { emAppNativa } from "./lib/plataforma";
-import { guardarSubscricao } from "./lib/push";
+import { estadoPush, guardarSubscricao, subscricaoAtual } from "./lib/push";
 import { supabase } from "./lib/supabase";
 import { FINALIDADES, temConsentimentoIA, definirConsentimentoIA } from "./lib/consentimentoIA";
 
@@ -185,17 +185,15 @@ export default function SecaoDefinicoes({ user, onLogout, onVoltar, onCriarConta
   const [pushEstado, setPushEstado] = useState("a-verificar"); // a-verificar | inativo | ativo | sem-suporte
   const [pushLoading, setPushLoading] = useState(false);
 
-  const VAPID_PUBLIC = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-
   useEffect(() => {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !VAPID_PUBLIC) {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
       setPushEstado("sem-suporte");
       return;
     }
     if (Notification.permission === "denied") { setPushEstado("bloqueado"); return; }
-    navigator.serviceWorker.ready.then(reg =>
-      reg.pushManager.getSubscription().then(sub => {
-        if (sub) { setPushEstado("ativo"); return; }
+    navigator.serviceWorker.ready.then(() =>
+      estadoPush().then(estado => {
+        if (estado === "ativo") { setPushEstado("ativo"); return; }
         // Permissão já concedida mas sem subscrição — subscreve automaticamente
         if (Notification.permission === "granted") {
           ativarPush();
@@ -204,22 +202,17 @@ export default function SecaoDefinicoes({ user, onLogout, onVoltar, onCriarConta
         }
       })
     ).catch(() => setPushEstado("inativo"));
-  }, [VAPID_PUBLIC]);
+  }, []);
 
   async function ativarPush() {
-    if (!VAPID_PUBLIC) return; // convidados também: recebem os avisos gerais
+    // Convidados também: recebem os avisos gerais.
     setPushLoading(true);
     try {
       const perm = await Notification.requestPermission();
       if (perm !== "granted") { setPushEstado("bloqueado"); setPushLoading(false); return; }
 
       const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC),
-      });
-
-      await guardarSubscricao(sub);
+      await guardarSubscricao(await subscricaoAtual(reg));
       setPushEstado("ativo");
     } catch (e) {
       console.error("Push subscribe error:", e);
@@ -241,13 +234,6 @@ export default function SecaoDefinicoes({ user, onLogout, onVoltar, onCriarConta
       console.error("Push unsubscribe error:", e);
     }
     setPushLoading(false);
-  }
-
-  function urlBase64ToUint8Array(base64String) {
-    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-    const raw = atob(base64);
-    return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
   }
 
   async function enviarEmailSemanal() {

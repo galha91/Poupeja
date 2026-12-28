@@ -200,8 +200,9 @@ IA, XSS, RLS…). Regras para manter:
    (`lib/subscritoresToken.js`). IDs públicos (listas partilhadas) são
    aleatórios e com limite de pedidos.
 4. **Segredos nunca na app.** Só `NEXT_PUBLIC_SUPABASE_URL`,
-   `NEXT_PUBLIC_SUPABASE_ANON_KEY` e `NEXT_PUBLIC_VAPID_PUBLIC_KEY` vão para
-   o browser. Se um segredo chegar ao Git, revogar e criar outro — apagar
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY` e a chave pública das notificações
+   (`lib/vapidPublica.js`) vão para o browser; a privada está só no Vault
+   (`vapid_privada`, `lib/vapidServidor.js`). Se um segredo chegar ao Git, revogar e criar outro — apagar
    do código não chega (o repositório é público).
 5. **RLS em todas as tabelas.** Tabela nova = `enable row level security`
    sem políticas (só o servidor lê/escreve com a service role), ou com

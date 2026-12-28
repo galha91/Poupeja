@@ -31,9 +31,6 @@ const r = await build({
     "process.env.NODE_ENV": '"production"',
     "process.env.VERCEL_ENV": '"production"',
     "process.env.CRON_SECRET": "globalThis.__PJ_CRON_SECRET",
-    // O contacto das notificações é público; a chave privada (VAPID_PRIVATE_KEY)
-    // é um segredo da Edge Function.
-    "process.env.VAPID_EMAIL": '"mailto:poupeja.portugal@gmail.com"',
     "process.env.NEXT_PUBLIC_SUPABASE_URL": publico("NEXT_PUBLIC_SUPABASE_URL"),
     "process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY": publico("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
   },

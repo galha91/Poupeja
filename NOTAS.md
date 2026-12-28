@@ -43,13 +43,13 @@ Ir a vercel.com → PoupeJá → Settings → Environment Variables
 | Nome | Onde obter o valor |
 |------|--------------------|
 | `CRON_SECRET` | segredo privado — ver no painel do Vercel (NÃO guardar aqui) |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | chave pública VAPID — ver no painel do Vercel |
-| `VAPID_PRIVATE_KEY` | segredo privado — ver no painel do Vercel (NÃO guardar aqui) |
-| `VAPID_EMAIL` | mailto:poupeja.portugal@gmail.com |
 | `RESEND_API_KEY` | segredo privado — ver no painel do Vercel / resend.com |
 
-> ⚠️ Nunca colocar segredos (CRON_SECRET, VAPID_PRIVATE_KEY, RESEND_API_KEY) neste
+> ⚠️ Nunca colocar segredos (CRON_SECRET, RESEND_API_KEY) neste
 > ficheiro — o repositório é público. Os valores vivem só no Vercel/cron-job.org.
+
+As chaves das notificações já não são variáveis: a pública está em
+`lib/vapidPublica.js` e a privada no Vault do Supabase (`supabase/vapid.sql`).
 
 ### GitHub — Secrets (Actions)
 Ir a github.com/galha91/Poupeja/settings/secrets/actions

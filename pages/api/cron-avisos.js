@@ -1,4 +1,5 @@
 import webpush from "web-push";
+import { prepararPush } from "../../lib/vapidServidor";
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
 import { bearerValido } from "../../lib/seguranca";
 import { DESAFIOS_MENSAIS } from "../../lib/desafios";
@@ -36,7 +37,7 @@ import { comRegisto } from "../../lib/cronRegisto";
  * 'poupeja_avisos_notificados' (fora do CHAVES_SYNC do cliente — só o
  * servidor lhe toca).
  *
- * Requer: VAPID_*, SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET.
+ * Requer: SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET.
  */
 
 const CHAVES = ["poupeja_alertas_precos", "poupeja_avisos", "poupeja_taloes", "poupeja_contas", "poupeja_contas_pago", "poupeja_meta", "poupeja_avisos_notificados", "poupeja_lembretes_push"];
@@ -61,16 +62,9 @@ async function handler(req, res) {
     return res.status(401).json({ erro: "Não autorizado." });
   }
 
-  const VAPID_PUBLIC_KEY  = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
-  const VAPID_EMAIL       = process.env.VAPID_EMAIL;
-  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_EMAIL) {
-    return res.status(500).json({ erro: "Env vars VAPID em falta." });
-  }
-  webpush.setVapidDetails(VAPID_EMAIL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
-
   const admin = getSupabaseAdmin();
   if (!admin) return res.status(503).json({ erro: "Supabase indisponível." });
+  try { await prepararPush(admin); } catch (e) { return res.status(500).json({ erro: e.message }); }
 
   // 1. Só interessam utilizadores com push ativo
   const { data: subs, error: errSubs } = await admin
