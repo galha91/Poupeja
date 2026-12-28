@@ -29,7 +29,7 @@ import EcraInicio from "../EcraInicio";
 import LimiteErro from "../LimiteErro";
 import ModalCriarConta from "../ModalCriarConta";
 import PedirNotificacoes from "../PedirNotificacoes";
-import { ativarPush, guardarSubscricao } from "../lib/push";
+import { ativarPush, guardarSubscricao, subscricaoAtual } from "../lib/push";
 import { podeMostrar, adiar, lerEstado, guardarEstado, jaTemMotivo, lerMotivo } from "../lib/pushSoft";
 import { ModalInstalar, useInstallDetect, BarraInstalacao } from "../InstalarApp";
 import { registarModo, EVENTO_PEDIR_INSTALAR } from "../lib/conviteInstalar";
@@ -368,24 +368,14 @@ function PoupeJa({ cabaz, melhores, custosReceitas, jantares }) {
     // Convidados também: recebem os avisos gerais (combustível à sexta, folhetos à quinta).
     if (!user?.id && !user?.convidado) return;
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
-    const VAPID_PUBLIC = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-    if (!VAPID_PUBLIC) return;
 
-    // Se já tem permissão concedida, subscreve sem pedir de novo (VAPID podem ter sido adicionadas depois).
+    // Se já tem permissão concedida, subscreve sem pedir de novo (e troca a que tenha a chave antiga).
     // Uma subscrição que já existe volta a ser enviada: assim, quem era convidado e
     // entrou numa conta passa a subscrição para a conta (o servidor tira a de convidado).
     if (Notification.permission === "granted") {
       navigator.serviceWorker.ready.then(async reg => {
-        function urlBase64ToUint8Array(b) {
-          const pad = "=".repeat((4 - (b.length % 4)) % 4);
-          const base64 = (b + pad).replace(/-/g, "+").replace(/_/g, "/");
-          const raw = atob(base64);
-          return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
-        }
         try {
-          const sub = (await reg.pushManager.getSubscription())
-            || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC) }));
-          await guardarSubscricao(sub);
+          await guardarSubscricao(await subscricaoAtual(reg));
         } catch {}
       });
       return;

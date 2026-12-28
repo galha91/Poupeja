@@ -1,4 +1,5 @@
 import webpush from "web-push";
+import { prepararPush } from "../../lib/vapidServidor";
 import { getSupabaseAdmin } from "../../lib/supabaseAdmin";
 import { bearerValido } from "../../lib/seguranca";
 import { lerFolhetos } from "../../lib/emailFolhetos";
@@ -9,9 +10,6 @@ import { comRegisto } from "../../lib/cronRegisto";
  * Protegido por CRON_SECRET (mesmo mecanismo do email semanal).
  *
  * Requer env vars:
- *   VAPID_PUBLIC_KEY   — chave pública VAPID
- *   VAPID_PRIVATE_KEY  — chave privada VAPID
- *   VAPID_EMAIL        — email de contacto (ex: mailto:poupeja.portugal@gmail.com)
  *   SUPABASE_SERVICE_ROLE_KEY
  *   CRON_SECRET
  *
@@ -25,17 +23,9 @@ async function handler(req, res) {
     return res.status(401).json({ erro: "Não autorizado." });
   }
 
-  const VAPID_PUBLIC_KEY  = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
-  const VAPID_EMAIL       = process.env.VAPID_EMAIL;
-  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_EMAIL) {
-    return res.status(500).json({ erro: "Env vars VAPID em falta." });
-  }
-
-  webpush.setVapidDetails(VAPID_EMAIL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
-
   const admin = getSupabaseAdmin();
   if (!admin) return res.status(503).json({ erro: "Supabase indisponível." });
+  try { await prepararPush(admin); } catch (e) { return res.status(500).json({ erro: e.message }); }
 
   // Blast manual do admin (com body explícito) mantém-se broadcast igual para todos.
   const manual = !!(req.body?.title || req.body?.body);

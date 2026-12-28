@@ -359,7 +359,9 @@ e "Partilhar a semana" (ver registo). Fila: 11 e 12.
 - **Medida:** menos 1 envio por segunda. O email do combustível ainda pode
   falhar na mesma: a medida a ver é `cron-email-combustiveis` sem
   `daily_quota_exceeded` nas segundas.
-- **Resultado:** por medir.
+- **Resultado:** não chegou. A 28 dez falharam 5 dos 22 emails de combustível
+  por `daily_quota_exceeded` (o resumo semanal enviou 243). O email do
+  combustível passou para terça às 08:00 UTC.
 
 ### 20 dez 2026: robôs de Singapura fora das contas
 

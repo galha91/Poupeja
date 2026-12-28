@@ -1,4 +1,5 @@
 import webpush from "web-push";
+import { prepararPush } from "../../lib/vapidServidor";
 import { exigirAdmin } from "../../lib/adminAuth";
 
 // Notificação manual do /admin para todas as subscrições.
@@ -27,14 +28,7 @@ export default async function handler(req, res) {
   const url = linkInterno(req.body?.url);
   if (url === null) return res.status(400).json({ erro: "O link tem de ser uma página do PoupeJá (ex.: /folhetos)." });
 
-  const VAPID_PUBLIC_KEY  = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
-  const VAPID_EMAIL       = process.env.VAPID_EMAIL;
-  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_EMAIL) {
-    return res.status(500).json({ erro: "Env vars VAPID em falta." });
-  }
-
-  webpush.setVapidDetails(VAPID_EMAIL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+  try { await prepararPush(admin); } catch (e) { return res.status(500).json({ erro: e.message }); }
 
   const payload = JSON.stringify({ title: titulo || "PoupeJá", body: corpo, url });
 
