@@ -43,6 +43,14 @@ test("email do cabaz: na época junta uma linha da ceia de Natal", () => {
   assert.match(e.html, /Olá, o cabaz vai de/);
 });
 
+test("email do cabaz: o aviso das notificações só vai a quem precisa", () => {
+  const dados = { nome: "Ana", cabaz: cabaz(false), base, unsubscribeUrl: `${base}/u` };
+  const com = construirEmailCabaz({ ...dados, reativar: true }), sem = construirEmailCabaz(dados);
+  for (const t of [com.html, com.text]) assert.match(t, /notificações do PoupeJá estiveram paradas/);
+  assert.match(com.html, /\?o=email-cabaz-avisos/);
+  for (const t of [sem.html, sem.text]) assert.doesNotMatch(t, /estiveram paradas/);
+});
+
 test("cancelamento: o link do cabaz só desliga o cabaz", () => {
   process.env.UNSUBSCRIBE_SECRET ||= "segredo-de-teste";
   assert.match(urlUnsub(base, "abc", "cabaz"), /&tipo=cabaz$/);

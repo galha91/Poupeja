@@ -70,6 +70,18 @@ async function handler(req, res) {
     for (const r of data || []) jaRecebeu.add(r.user_id);
   }
 
+  // Só a 30/12/2026: a chave das notificações mudou a 28/12 às 16:49 UTC e
+  // cada aparelho só volta a recebê-las depois de abrir a app. O aviso vai a
+  // quem as tinha e ainda não voltou. Se a leitura falhar, o email segue sem ele.
+  const reativar = new Set();
+  if (dia === "2026-12-30") {
+    const { data, error } = await admin.from("push_subscriptions").select("user_id, criado_em").not("user_id", "is", null);
+    if (error) console.error("cron-email-cabaz: erro a ler push_subscriptions:", error.message);
+    const novas = new Set();
+    for (const s of data || []) (Date.parse(s.criado_em) < Date.parse("2026-12-28T16:49:00Z") ? reativar : novas).add(s.user_id);
+    for (const id of novas) reativar.delete(id);
+  }
+
   // Primeiro junta os destinatários, depois envia em lotes de 100 (uma
   // chamada ao Resend por lote): 150 contas cabem em poucos segundos.
   const destinatarios = [];
@@ -95,7 +107,7 @@ async function handler(req, res) {
     const lote = destinatarios.slice(i, i + LOTE);
     const mensagens = lote.map((u) => {
       const unsubscribeUrl = urlUnsub(base, u.id, "cabaz");
-      const { subject, html, text } = construirEmailCabaz({ nome: u.user_metadata?.nome || "", cabaz, variacao: v, natal, base, unsubscribeUrl });
+      const { subject, html, text } = construirEmailCabaz({ nome: u.user_metadata?.nome || "", cabaz, variacao: v, natal, reativar: reativar.has(u.id), base, unsubscribeUrl });
       return {
         tags: etiqueta("cabaz"),
         from: "PoupeJá <noreply@xn--poupej-uta.com>",
