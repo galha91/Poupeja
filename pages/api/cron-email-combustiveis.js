@@ -9,12 +9,18 @@ import { construirEmailCombustivel } from "../../lib/emailCombustivel";
 import { comRegisto } from "../../lib/cronRegisto";
 
 /*
- * Email semanal de combustível por concelho (segundas-feiras — ver
- * vercel.json). Quem recebe é quem o pediu nas páginas /combustiveis/<concelho>.
- * O de folhetos é outro, noutro dia (cron-email-semanal).
+ * Email semanal de combustível por concelho (terças-feiras — ver
+ * lib/cronsSupabase.js). Quem recebe é quem o pediu nas páginas
+ * /combustiveis/<concelho>. À segunda sai o resumo semanal
+ * (cron-email-semanal), que sozinho esgota o limite diário do Resend.
+ *
+ * Quem recebeu há menos de 4 dias fica de fora: repetir a tarefa manda só
+ * aos que falharam.
  *
  * Requer: SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, CRON_SECRET.
  */
+const INTERVALO_MS = 4 * 24 * 3600e3;
+
 async function handler(req, res) {
   if (!bearerValido(req.headers.authorization, process.env.CRON_SECRET)) {
     return res.status(401).json({ erro: "Não autorizado." });
@@ -29,6 +35,7 @@ async function handler(req, res) {
     .from("subscritores_combustivel")
     .select("id, email, concelho, ultimo_gasoleo, ultima_gasolina")
     .is("cancelado_em", null)
+    .or(`ultimo_envio.is.null,ultimo_envio.lt.${new Date(Date.now() - INTERVALO_MS).toISOString()}`)
     .limit(2000);
   if (error) {
     console.error("cron-email-combustiveis: erro a ler subscritores:", error.message);

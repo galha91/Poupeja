@@ -39,7 +39,7 @@ grant execute on function public.chamar_reserva_crons() to service_role;
 
 select cron.schedule(nome, hora, format('select public.chamar_api_cron(%L)', rota)) from (values
   ('api-email-semanal', '0 7 * * 1', 'cron-email-semanal'),
-  ('api-email-combustiveis', '0 8 * * 1', 'cron-email-combustiveis'),
+  ('api-email-combustiveis', '0 8 * * 2', 'cron-email-combustiveis'),
   ('api-previsao-sexta', '30 16 * * 5', 'cron-previsao-combustiveis'),
   ('api-previsao-sabado', '30 9 * * 6', 'cron-previsao-combustiveis'),
   ('api-validar-urls', '0 8 * * *', 'cron-validar-urls'),

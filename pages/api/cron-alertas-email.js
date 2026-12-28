@@ -73,7 +73,8 @@ function textoNotificacao(itens) {
 
 // Avisos por notificação dos convidados. Devolve quantas notificações saíram.
 async function avisarPorPush(admin, alertas, precos, hoje) {
-  const { VAPID_PRIVATE_KEY, VAPID_EMAIL } = process.env;
+  const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
+  const VAPID_EMAIL = process.env.VAPID_EMAIL;
   const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   if (!alertas.length || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_EMAIL) return 0;
   webpush.setVapidDetails(VAPID_EMAIL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
