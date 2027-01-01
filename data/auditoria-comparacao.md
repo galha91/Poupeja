@@ -1,0 +1,241 @@
+# Auditoria da comparação — 2027-01-01
+
+353 pesquisas (250 do catálogo, 103 escritas à mão) · 37 com preço fora do normal · 14 com menos de 2 lojas · 0 com produto diferente da última vez · 0 falharam.
+
+46 palavras soltas pedem ao utilizador o artigo, em vez de comparar às cegas (pão, leite, carne, peixe, queijo, iogurte, café, sumo, vinho, refrigerante, bolachas, salsichas…).
+
+Rever sobretudo os ⚠: quase sempre é outro produto (ou outra embalagem) a passar pelo artigo. Corrige-se em lib/supermercados/relevancia.js e junta-se o caso a tests/relevancia.test.mjs. Uma pesquisa que falhou na vida real acrescenta-se a data/pesquisas-livres.js.
+
+## Preço fora do normal (37)
+- **Maçãs** (`maçãs`)
+  - pingo-doce: Maçã Gala Embalada — 1.33 €/kg
+  - aldi: Maçã Fuji — 1.33 €/kg
+  - auchan: Maçã golden beira alta igp 1kg — 1.49 €/kg
+  - continente: Maçã Golden Sem Resíduos de Pesticidas Continente — 1.79 €/kg
+  - lidl: Maçã Gala — 1.99 €/kg
+  - **⚠ apolonia: Maçã Reineta Bio Biofrade 500g — 6.98 €/kg**
+- **Laranjas** (`laranjas`)
+  - continente: Laranja Citrinos do Algarve - IGP IGP Algarve — 1.19 €/kg
+  - auchan: Laranja algarve igp auchan 3kg — 0.99 €/kg
+  - aldi: Laranja — 1 €/kg
+  - pingo-doce: Laranja — 1.19 €/kg
+  - **⚠ apolonia: Laranja Bio 500g — 6.38 €/kg**
+- **Ananás** (`ananás`)
+  - **⚠ continente: Abacaxi Continente — 0.99 €/kg**
+  - **⚠ pingo-doce: Abacaxi — 0.99 €/kg**
+  - auchan: Ananas cimarrom 820 grs — 6.51 €/kg
+  - **⚠ apolonia: Ananás Biofrade 600g — 30.98 €/kg**
+- **Couve portuguesa** (`couve portuguesa`)
+  - pingo-doce: Couve Portuguesa — 0.69 €/kg
+  - continente: Couve Portuguesa / Penca Continente — 0.99 €/kg
+  - auchan: Couve portuguesa kg — 0.99 €/kg
+  - **⚠ apolonia: Couve Portuguesa Embalada Kg — 3.75 €/kg**
+- **Espinafres** (`espinafres`)
+  - **⚠ auchan: Espinafres auchan folhas porções 1kg — 1.69 €/kg**
+  - **⚠ continente: Espinafres em Folha Continente — 1.72 €/kg**
+  - pingo-doce: Espinafres Embalados — 5.99 €/kg
+  - apolonia: Espinafres Folhas Iglo 450g — 7.31 €/kg
+- **Frango inteiro** (`frango inteiro`)
+  - continente: Frango Inteiro com Miúdos Continente — 2.49 €/kg
+  - pingo-doce: Frango Inteiro com Miúdos — 2.49 €/kg
+  - auchan: Frango inteiro com miúdos em saco auchan kg — 2.49 €/kg
+  - aldi: Frango Inteiro sem Miúdos — 2.49 €/kg
+  - **⚠ apolonia: Frango Inteiro Biologic Kg — 16.95 €/kg**
+- **Bifes de peru** (`bifes de peru`)
+  - pingo-doce: Peito/Bife de Peru Embalado — 8.49 €/kg
+  - auchan: Bife de peru auchan emb.familiar kg — 8.79 €/kg
+  - continente: Bifes de Peru Continente — 8.99 €/kg
+  - **⚠ apolonia: Bife de Peru com Tomilho & Limão bio Kg — 37.95 €/kg**
+- **Mexilhão** (`mexilhão`)
+  - **⚠ auchan: Mexilhão 1kg — 1.49 €/kg**
+  - **⚠ pingo-doce: Mexilhão Fresco — 1.99 €/kg**
+  - apolonia: Mexilhão Kg — 7.95 €/kg
+  - **⚠ continente: Mexilhão à Marinheira Minerva — 38.99 €/kg**
+- **Postas de pescada** (`postas de pescada`)
+  - pingo-doce: Rabos de Pescada para Cozer Embalados — 4.27 €/kg
+  - auchan: Pescada congelada argentina:900/1200 kg — 4.99 €/kg
+  - continente: Rabos de Pescada MSC Ultracongelada Pack Poupança Continente — 5.13 €/kg
+  - **⚠ apolonia: Pescada Chile Nº5 Posta Pescanova 800g — 24.94 €/kg**
+- **Bebida vegetal** (`bebida de aveia`)
+  - auchan: Bebida aveia uht auchan barista sem adição de açúcares 1l — 1.19 €/l
+  - apolonia: Bebida Aveia Pleno 1L — 2.15 €/l
+  - **⚠ pingo-doce: Bebida Láctea Cappuccino de Aveia — 8.22 €/l**
+- **Margarina** (`creme vegetal`)
+  - auchan: Creme vegetal banquete culinária 1kg — 1.5 €/kg
+  - continente: Creme Vegetal Culinário Continente — 2.49 €/kg
+  - pingo-doce: Creme Vegetal Culinário — 2.49 €/kg
+  - aldi: Creme Vegetal para Cozinhar — 2.49 €/kg
+  - **⚠ apolonia: Creme Vegetal Schlagfix 200g — 8.75 €/kg**
+- **Ovos** (`ovos`)
+  - aldi: Ovos do Solo Classe L — 0.21 €/un
+  - continente: Ovos Classe S Casa do Aido — 0.24 €/un
+  - auchan: Ovos saborosos classe m 2 duzias — 0.24 €/un
+  - pingo-doce: Ovos de Solo Classe M — 0.25 €/un
+  - apolonia: Ovos de Oiro Categoria A Classe L 6un — 0.33 €/un
+  - **⚠ lidl: Ovos M Galinha Criadas Solo — 3.59 €/un**
+- **Vinagre** (`vinagre`)
+  - continente: Vinagre de Vinho Branco Continente — 0.75 €/l
+  - pingo-doce: Vinagre de Vinho Branco — 0.75 €/l
+  - auchan: Vinagre auchan de vinho branco 1l — 0.75 €/l
+  - **⚠ apolonia: Vinagre Vinho Branco Leziria 500ml — 2.3 €/l**
+- **Louro** (`louro`)
+  - continente: Louro Fresco Continente — 54.5 €/kg
+  - auchan: Louro 25g — 43.6 €/kg
+  - **⚠ apolonia: Louro Fresco Louriplanta 20g — 174.5 €/kg**
+- **Canela** (`canela`)
+  - **⚠ auchan: Canela auchan frasco 32 g — 20.31 €/kg**
+  - continente: Canela em Pau em Frasco Margão — 72.42 €/kg
+  - pingo-doce: Canela em Pau Especial Café — 72.42 €/kg
+  - apolonia: Canela Condimar Pacote Pequeno 14g — 89.29 €/kg
+- **Pão ralado** (`pão ralado`)
+  - aldi: Pão Ralado — 1.89 €/kg
+  - continente: Pão Ralado — 1.97 €/kg
+  - pingo-doce: Pão Ralado — 2 €/kg
+  - auchan: Pão ralado auchan 240g — 2 €/kg
+  - **⚠ apolonia: Pão Ralado Espiga 200g — 7.45 €/kg**
+- **Frutos secos** (`frutos secos`)
+  - continente: Mix Frutos Secos Mediterrâneo Continente — 7.95 €/kg
+  - auchan: Mistura frutos secos polegar party 500 g — 7.98 €/kg
+  - pingo-doce: Mix 5 Frutos Secos — 11.81 €/kg
+  - **⚠ apolonia: Frutos Secos Mix Florette 70g — 35.57 €/kg**
+- **Água com gás** (`água com gás`)
+  - auchan: Água com gás auchan 1.5l — 0.33 €/l
+  - continente: Água com Gás Continente — 0.33 €/l
+  - apolonia: Água com Gás Cristaline Volta 1.5L — 0.5 €/l
+  - lidl: SAN CELESTINO Água com Gás — 0.66 €/l
+  - pingo-doce: Água com Gás Pack 4 — 0.79 €/l
+  - **⚠ aldi: Água com Gás Limão — 1.99 €/l**
+- **Vinho tinto** (`vinho tinto`)
+  - pingo-doce: Vinho Tinto Pingo Doce — 0.99 €/l
+  - auchan: Vinho tinto colheita secular tinto 1l — 0.99 €/l
+  - continente: Vinhas do Sul Vinho Tinto — 1.3 €/l
+  - lidl: ALMOCREVE Vinho Tinto Regional Alentejano — 1.8 €/l
+  - aldi: Vinho Tinto Regional — 2.52 €/l
+  - **⚠ apolonia: Vinho Tinto Meandro 75cl — 21.27 €/l**
+- **Vinho branco** (`vinho branco`)
+  - continente: Continente Vinho Branco — 0.99 €/l
+  - pingo-doce: Vinho Branco Pingo Doce — 0.99 €/l
+  - auchan: Vinho branco colheita secular brick 1l — 0.99 €/l
+  - aldi: Vinho Branco Moscatel — 2.52 €/l
+  - lidl: MONTE VELHO Vinho Branco Regional Alentejano — 3.93 €/l
+  - **⚠ apolonia: Vinho Branco Apolónia 75cl — 7.99 €/l**
+- **Chá** (`chá`)
+  - continente: Chá Preto Saquetas Continente — 0.04 €/un
+  - pingo-doce: Chá Preto — 0.04 €/un
+  - auchan: Chá preto auchan english breakfast 25 saq (50 — 0.04 €/un
+  - **⚠ aldi: Caixa para Chá — 8.99 €/un**
+- **Filetes de pescada** (`filetes pescada`)
+  - continente: Filetes de Pescada Congelada — 6.99 €/kg
+  - auchan: Filete de pescada congelado 800g — 7.49 €/kg
+  - pingo-doce: Filetes de Pescada do Cabo Congelados — 8.74 €/kg
+  - **⚠ apolonia: Pescada Média Filete Kg — 32.95 €/kg**
+- **Gelado** (`gelado`)
+  - pingo-doce: Gelado Tripla Delícia — 1.65 €/l
+  - continente: Gelado Nata Continente — 2.69 €/l
+  - auchan: Gelado auchan de nata 1l — 2.69 €/l
+  - aldi: Gelado — 2.89 €/l
+  - **⚠ apolonia: Gelado Brookies & Cream Ben & Jerry`s 465ml — 15.03 €/l**
+- **Champô** (`champô`)
+  - auchan: Champô polegar amêndoa 1l — 1.99 €/l
+  - continente: Champô Brilho e Vitalidade MYLABEL — 2.21 €/l
+  - aldi: Champô/ Condicionador Profissional — 2.21 €/l
+  - pingo-doce: Champô de Camomila — 3.98 €/l
+  - **⚠ apolonia: Champô Pele Delicada Chicco 500ml — 11.98 €/l**
+- **Gel de banho** (`gel de banho`)
+  - pingo-doce: Gel de Banho Frutado — 0.99 €/l
+  - continente: Gel de Banho Multifrutos MYLABEL — 1.05 €/l
+  - aldi: Gel de Banho Formato Familiar — 1.19 €/l
+  - auchan: Gel de banho cosmia recarga amora e romã 1l — 1.59 €/l
+  - **⚠ apolonia: Gel de Banho Leite de Burra Confiança 800ml — 5.61 €/l**
+- **Escova de dentes** (`escova de dentes`)
+  - pingo-doce: Escovas de Dentes Clássicas Médias Pack 4 — 0.32 €/un
+  - auchan: Escova dentes auchan clássica média 4 un — 0.32 €/un
+  - continente: Escova de Dentes Freshstart Continente — 0.4 €/un
+  - aldi: Escova de Dentes para Criança — 0.5 €/un
+  - **⚠ apolonia: Escova Dentífrica Dentes Leite Aquafresh — 3.49 €/un**
+- **Protetor solar** (`protetor solar`)
+  - continente: Protetor Solar Batom Aloe Vera FPS 30 Babaria — 60 €/l
+  - apolonia: Protetor Solar Protect & Moisture FP30 Nivea 400ml — 64.88 €/l
+  - auchan: Protetor solar ambre solaire sensitive adv ip50+ 270ml — 87 €/l
+  - **⚠ pingo-doce: Protetor Solar Primer Sérum UV FPS50+ — 766.33 €/l**
+- **Guardanapos** (`guardanapos`)
+  - continente: Guardanapo 1 Folha Branco Continente — 0.01 €/un
+  - pingo-doce: Guardanapos 2 Folhas - 100un — 0.01 €/un
+  - auchan: Guardanapos actuel folha dupla 22x22cm 100 unidades — 0.01 €/un
+  - aldi: Guardanapos — 0.01 €/un
+  - **⚠ apolonia: Guardanapos Vermelho Hodecor 40x40cm 50un — 0.07 €/un**
+- **Esponjas** (`esponjas`)
+  - pingo-doce: Esponja Puff — 0.99 €/un
+  - **⚠ auchan: Esponjas banho neosanit com sabão uso único 25un — 0.28 €/un**
+  - continente: Esponja Cozinha Natsil — 1.19 €/un
+  - apolonia: Esponja Salva Unhas Scotch-Brite 2un — 1.04 €/un
+  - aldi: Esponja com Dispensador — 2.99 €/un
+- **Fraldas** (`fraldas`)
+  - aldi: Fraldas Tamanho 3 Midi — 0.11 €/un
+  - pingo-doce: Fraldas Sensitive&Dry 3-6kg T2 — 0.11 €/un
+  - **⚠ apolonia: Fraldas Dodot Bebé Seco T3 62Un — 0.34 €/un**
+- **Ração para cão** (`ração cão`)
+  - auchan: Ração para cão furacão adult 20kg — 0.7 €/kg
+  - continente: Ração para Cão Adulto Mypet — 0.72 €/kg
+  - pingo-doce: Comida Seca para Cão — 0.74 €/kg
+  - aldi: Ração para Cão Adulto de Raça Média / Grande com Vaca — 1 €/kg
+  - **⚠ apolonia: Ração Húmida de Borrego para Cão Bribon 410g — 5.59 €/kg**
+- **Ração para gato** (`ração gato`)
+  - auchan: Ração para gato auchan essencial mix cereais carne e peixe 7kg — 1.21 €/kg
+  - continente: Ração para Gato Adulto Croquetes Peixe Continente Pet Basic — 1.25 €/kg
+  - pingo-doce: Comida Seca para Gato com Carne — 1.45 €/kg
+  - **⚠ apolonia: Ração Original Fish Select para Gato Felix 12x85g — 8.32 €/kg**
+- **leite achocolatado** (`leite achocolatado`, escrita à mão)
+  - continente: Leite Achocolatado Continente — 1.58 €/l
+  - pingo-doce: Leite Achocolatado Pack 4 — 1.65 €/l
+  - **⚠ auchan: Leite meio gordo uht grandeur nature achocolatado bio 200ml — 6.95 €/l**
+- **ovo** (`ovo`, escrita à mão)
+  - aldi: Ovos do Solo Classe L — 0.21 €/un
+  - continente: Ovos Classe S Casa do Aido — 0.24 €/un
+  - auchan: Ovos saborosos classe m 2 duzias — 0.24 €/un
+  - pingo-doce: Ovos de Solo Classe M — 0.25 €/un
+  - apolonia: Ovos de Oiro Categoria A Classe L 6un — 0.33 €/un
+  - **⚠ lidl: Ovos M Galinha Criadas Solo — 3.59 €/un**
+- **chá verde** (`chá verde`, escrita à mão)
+  - continente: Chá Verde Saquetas Continente — 0.04 €/un
+  - pingo-doce: Chá Verde — 0.04 €/un
+  - **⚠ auchan: Chá lipton verde menta 20 pyramides — 0.14 €/un**
+- **meloa** (`meloa`, escrita à mão)
+  - **⚠ auchan: Meloa kg produto local — 0.99 €/kg**
+  - continente: Meloa Cantalupe/Charentais Continente — 2.99 €/kg
+  - pingo-doce: Meloa Galia — 2.99 €/kg
+  - apolonia: Meloa Gália Kg — 3.49 €/kg
+- **tampões** (`tampões`, escrita à mão)
+  - aldi: Tampões Normal/ Super — 0.04 €/un
+  - auchan: Tampões auchan normal sem aplicador 24un — 0.06 €/un
+  - continente: Tampão sem Aplicador Regular MYLABEL — 0.06 €/un
+  - pingo-doce: Tampão Digital Normal — 0.06 €/un
+  - **⚠ apolonia: Tampões O.B. Pro Comfort Super 16un — 0.21 €/un**
+
+## Produto diferente da última auditoria (0)
+
+## Menos de 2 lojas (14)
+- **Couve galega** (`couve galega`)
+  - apolonia: Couve Galega Embalada Kg — 9.99 €/kg
+- **Carne picada de vitela** (`carne picada de vitela`)
+  - pingo-doce: Carne Picada de Vitelão Embalada — 12.71 €/un
+- **Febras de porco** (`febras`)
+  - apolonia: Febra de Porco Kg — 5.95 €/kg
+- **Sardinha** (`sardinha fresca`) — nenhuma
+- **Legumes para sopa** (`legumes para sopa`)
+  - auchan: Legumes para sopa auchan 1kg — 2.2 €/kg
+- **Espinafres congelados** (`espinafres congelados`)
+  - pingo-doce: Espinafres em Folha Congelados — 1.88 €/kg
+- **Multiusos** (`multiusos`)
+  - continente: Multiusos com Lixívia Spray Power+ Continente — 2.12 €/l
+- **Puré de fruta para bebé** (`boião fruta`)
+  - auchan: Boião de fruta auchan bio cultivamos o bom de maçã 580g — 4.12 €/kg
+- **planta** (`planta`, escrita à mão) — nenhuma
+- **torradas** (`torradas`, escrita à mão) — nenhuma
+- **cereais crianças** (`cereais crianças`, escrita à mão)
+  - auchan: Cereais nacional criança chocomax 650g — 5.15 €/kg
+- **frutos vermelhos** (`frutos vermelhos`, escrita à mão)
+  - apolonia: Frutos Vermelhos Bio Origens 300g — 13.97 €/kg
+- **lava loiça** (`lava loiça`, escrita à mão) — nenhuma
+- **ariel** (`ariel`, escrita à mão)
+  - continente: Intensificador Perfume Pérolas Unstoppables Ariel Lenor — 26.24 €/kg
