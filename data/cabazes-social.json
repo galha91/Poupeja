@@ -154,7 +154,16 @@
       { "q": "beterraba", "nome": "Beterraba", "qtd": 0.5, "rotulo": "500 g" },
       { "q": "peras", "nome": "Peras", "qtd": 1, "rotulo": "1 kg" },
       { "q": "manga", "nome": "Manga", "qtd": 1, "rotulo": "1 kg" },
-      { "q": "melão", "nome": "Melão", "qtd": 1, "rotulo": "1 kg" }
+      { "q": "melão", "nome": "Melão", "qtd": 1, "rotulo": "1 kg" },
+      { "q": "brócolos", "nome": "Brócolos", "qtd": 0.5, "rotulo": "500 g" },
+      { "q": "cogumelos", "nome": "Cogumelos", "qtd": 0.3, "rotulo": "300 g" },
+      { "q": "couve coração", "nome": "Couve-coração", "qtd": 1, "rotulo": "1 kg" },
+      { "q": "laranja", "nome": "Laranjas", "qtd": 2, "rotulo": "2 kg" },
+      { "q": "maçã fuji", "nome": "Maçã Fuji", "qtd": 1, "rotulo": "1 kg" },
+      { "q": "papaia", "nome": "Papaia", "qtd": 0.5, "rotulo": "500 g" },
+      { "q": "morangos", "nome": "Morangos", "qtd": 0.5, "rotulo": "500 g" },
+      { "q": "pimento vermelho", "nome": "Pimento vermelho", "qtd": 0.5, "rotulo": "500 g" },
+      { "q": "salsa", "nome": "Salsa", "qtd": 1, "rotulo": "1 molho" }
     ] }
   }
 }
